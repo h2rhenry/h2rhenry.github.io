@@ -103,6 +103,12 @@ textarea.w,input.w{width:100%;font:inherit;color:var(--text);background:#0b1020;
 #confetti{position:fixed;inset:0;pointer-events:none;z-index:80}
 @media(max-width:560px){.hist{grid-template-columns:1.4fr .5fr .8fr .7fr;font-size:.85rem}.card{padding:16px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.qtext{white-space:pre-line}
+.task{font-weight:700;font-size:.9rem;margin:12px 0 4px;color:#cbd5e1}
+.passage{white-space:pre-line;background:rgba(0,0,0,.4);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0;font-size:.95rem;line-height:1.65}
+.rc.info{border-color:rgba(96,165,250,.6);background:rgba(37,99,235,.06)}.info .badge{color:#93c5fd}
+.tr{white-space:pre-line}.tr summary{cursor:pointer}
+u{text-decoration-thickness:2px;text-underline-offset:3px}
 </style>
 </head>
 <body>
@@ -112,393 +118,404 @@ textarea.w,input.w{width:100%;font:inherit;color:var(--text);background:#0b1020;
 <div id="toast" role="status" aria-live="polite"></div>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <script>
-/* ===================== QUESTION BANK ===================== */
+/* ===================== QUESTION BANK: helpers & listening scripts ===================== */
 const QUESTION_SETS = {};
-/* helpers: MC = multiple choice, LA = listening with real audio, LT = listening with text-to-speech script, WR = writing */
+/* helpers
+   MC    = multiple choice (opts: o, index of the right one: a)
+   TF    = True/False (fixed order)
+   FILL  = one-word gap fill
+   WR    = sentence writing (accept = full sentences that are fully correct, key = fragments for partial credit,
+           pre = the beginning that is already given in the task, so learners may type only the rest)
+   ESSAY = paragraph / letter, not auto-graded (self-check with a sample answer)
+   grp(x, [...]) adds shared fields: g (group id; ids starting with "S:" may be shuffled), task, passage, listen, fix */
 const MC = (topic, q, o, a, en, vi) => ({ type: "mc", topic, q, o, a, en, vi });
-const LA = (audio, notes, q, o, a, en, vi) => ({ type: "listen", topic: "Listening", audio, notes, q, o, a, en, vi });
-const LT = (tts, q, o, a, en, vi) => ({ type: "listen", topic: "Listening", tts, q, o, a, en, vi });
-const WR = (topic, q, src, accept, key, model, en, vi) => ({ type: "write", topic, q, src, accept, key, model, en, vi });
+const TF = (topic, q, isTrue, en, vi) => ({ type: "mc", topic, q, o: ["True", "False"], a: isTrue ? 0 : 1, en, vi, fix: true });
+const FILL = (topic, q, accept, en, vi) => ({ type: "write", topic, q, src: "", accept, key: [], model: accept[0], en, vi });
+const WR = (topic, q, src, accept, key, model, en, vi, pre) => ({ type: "write", topic, q, src, accept, key, model, en, vi, pre: pre || "" });
+const ESSAY = (topic, q, model, en, vi) => ({ type: "essay", topic, q, model, en, vi });
+const grp = (x, arr) => arr.map(q => ({ ...q, ...x }));
 
-/* Real audio used in Set A (VOA Learning English – public web page, direct MP3 taken from the page's own player) */
-const VOA_L44 = {
-  src: "https://voa-audio.voanews.eu/vle/2017/01/30/e8edcdf8-a252-41eb-af50-d1337bbb614f.mp3",
-  page: "https://learningenglish.voanews.com/a/3699145.html",
-  transcriptPage: "https://learningenglish.voanews.com/a/lets-learn-english-lesson-44-making-healthy-choices/3688552.html",
-  label: "VOA Learning English · Let's Learn English, Lesson 44: Making Healthy Choices (3:34)"
+/* ---------- Listening scripts (AI voice). w = speaker name, f = female / m = male voice ---------- */
+const LISTEN = {};
+const mkListen = (key, intro, segs) => {
+  LISTEN[key] = { intro, segs, transcript: segs.map(s => (s.w ? s.w + ": " : "") + s.t).join("\n") };
 };
-const VOA_L44_NOTES = "Notes (paraphrased): Anna is hungry. Two voices in her head, “Healthy” and “Junky”, argue about what she should eat (frozen peas versus ice cream). At the bakery, “Healthy” suggests a fresh loaf of whole wheat, organic bread. At the end, Anna says she is going to buy both her healthy food and her junk food. Full transcript on the VOA page.";
 
-/* ===================== SET A ===================== */
-QUESTION_SETS.A = {
-  name: "Set A",
-  focus: "Daily life · Travel · Environment",
+mkListen("L1a",
+  "Practice Test One. Part A, Listening. Task One. You are going to listen to an announcement. Decide whether the statements are True or False. You will hear the recording twice. Get ready. The recording starts after the beep.",
+  [{ g: "f", t: "Good morning, everyone. The school Green Club is organising a community clean-up event this Saturday. All participants should meet at the school gate at seven o'clock in the morning. We will collect rubbish and plant flowers in the local park. The club will provide reusable gloves and rubbish bags. However, students should bring their own reusable water bottles. We expect to finish the activities before eleven thirty. Thank you for helping us make our community greener." }]);
+
+mkListen("L1b",
+  "Practice Test One. Part A, Listening. Task Two. You are going to listen to an interview between Susan and Mister Johnson about school achievements. Choose the correct answer A, B or C. You will hear the recording twice. Get ready. The recording starts after the beep.",
+  [{ w: "Susan", g: "f", t: "Good morning, Mr Johnson. Thank you for spending time with us today. As the school principal, could you share with us the secret behind our school's great achievements over the past seven years?" },
+   { w: "Mr Johnson", g: "m", t: "Hello Susan. Well, it's a combination of many factors, but the most essential element is our well-rounded curriculum and diverse extra-curricular activities. We believe education is not just about academic subjects." },
+   { w: "Susan", g: "f", t: "I notice that all students are encouraged to learn a musical instrument. Why is that?" },
+   { w: "Mr Johnson", g: "m", t: "Playing musical instruments isn't just about becoming professional musicians. Research shows it sharpens students' brain function, improves concentration, and helps them express themselves better in daily life." }]);
+
+mkListen("L2a",
+  "Practice Test Two. Part A, Listening. Task One. You are going to listen to a conversation between Ben and Anna about volunteering. Choose A, B or C. You will hear the recording twice. Get ready. The recording starts after the beep.",
+  [{ w: "Ben", g: "m", t: "Hi, Anna. I heard you did some volunteer work last month." },
+   { w: "Anna", g: "f", t: "Yes, I volunteered at a community centre near my house." },
+   { w: "Ben", g: "m", t: "What did you do there?" },
+   { w: "Anna", g: "f", t: "I taught English to young children who needed extra support." },
+   { w: "Ben", g: "m", t: "Did you go there every day?" },
+   { w: "Anna", g: "f", t: "No, I went there every Saturday morning." },
+   { w: "Ben", g: "m", t: "What did you learn from the experience?" },
+   { w: "Anna", g: "f", t: "I became more confident and improved my communication skills. I also learned how to work with other volunteers." },
+   { w: "Ben", g: "m", t: "That sounds great!" }]);
+
+mkListen("L2b",
+  "Practice Test Two. Part A, Listening. Task Two. You are going to listen to a talk about medicine. Complete the summary. Write ONE WORD ONLY in each blank. You will hear the recording twice. Get ready. The recording starts after the beep.",
+  [{ g: "m", t: "One of the first vaccines was invented in 1796. Then Louis Pasteur developed other vaccines with new techniques. However, not all serious diseases can be cured with vaccines. Therefore, having a good immunity is one of the best ways to stay away from illness. Hopefully, with the medical advancement, various kinds of vaccines will be invented successfully to save more children and vulnerable people in society." }]);
+
+mkListen("L3a",
+  "Practice Test Three. Part A, Listening. Task One. You are going to listen to an interview about preparations for an International Music Festival. Decide whether the statements are True or False. You will hear the recording twice. Get ready. The recording starts after the beep.",
+  [{ w: "Interviewer", g: "f", t: "Welcome to our show! Today we are talking about the preparations for the upcoming International Youth Music Festival. Is this the second year of the festival?" },
+   { w: "Organizer", g: "m", t: "Actually, this is the third International Youth Music Festival! We are so excited. We have completed all the preparations for stage setup and sound systems. Last year, we held the festival on the beach, but this year it takes place in the central city park. Tickets are available online and at the park gates." }]);
+
+mkListen("L3b",
+  "Practice Test Three. Part A, Listening. Task Two. You are going to listen to an announcement for volunteer positions. Choose the correct answer A, B, C or D. You will hear the recording twice. Get ready. The recording starts after the beep.",
+  [{ g: "f", t: "The City Centre for Community Development is a non-profit organisation dedicated to improving local livelihoods. We are currently recruiting energetic volunteers for our new autumn project. All selected volunteers will receive comprehensive training from experienced volunteers before starting their tasks. To apply, candidates must submit an online application form on our website before the deadline on thirty-first December." }]);
+
+/* ===================== PRACTICE TEST 1 ===================== */
+const PASS_T1_CLOZE = "Living green does not always require major changes. People can start by developing simple daily habits. For example, they can reduce plastic waste by (21) ______ reusable shopping bags. Turning off electrical devices when they are not in use also helps save (22) ______. At school, students can take part (23) ______ environmental projects. These activities encourage them to work together and become more (24) ______ for their actions. Small changes may seem unimportant, (25) ______ they can make a significant difference when many people practise them.";
+const PASS_T1_TABLET = "Technology has changed the way students learn. One useful invention is the tablet, which allows learners to access digital textbooks, educational videos and online dictionaries. Instead of carrying several heavy books, students can store learning materials on a single device.\n\nTablets also support independent learning. Students can review difficult lessons at their own pace, practise pronunciation and complete interactive exercises. Teachers can use these devices to share materials and provide feedback more efficiently.\n\nHowever, tablets do not automatically improve learning outcomes. Students may become distracted by games or social media if they do not manage their time effectively. Therefore, technology should be used with clear learning goals and appropriate guidance from teachers and parents.";
+
+const ESSAY_T1 = "One of the most useful inventions in education is the interactive whiteboard. Firstly, it makes lessons more attractive because teachers can show pictures, videos and games on a large screen. As a result, students feel more interested and pay more attention in class. Secondly, it saves time. Teachers can prepare slides in advance and save them, so students do not have to copy everything from the board. Moreover, learners can touch the screen to answer questions, which helps them become more active and confident. In short, the interactive whiteboard makes teaching and learning more effective, and I think every classroom should have one.";
+
+QUESTION_SETS.T1 = {
+  name: "Practice Test 1", focus: "Green living · School life · Technology in learning",
   A: [
-    MC("Present Perfect", "My cousin ____ in Da Nang since 2019.",
-      ["lives", "has lived", "lived", "is living"], 1,
-      "Correct: has lived. “Since 2019” gives the starting point of a situation that continues until now, so we use the present perfect (has + past participle). “lives” and “is living” do not link the past to now with “since”; “lived” (past simple) would mean he no longer lives there.",
-      "Đáp án đúng: has lived. “Since 2019” là mốc bắt đầu của một tình trạng kéo dài đến hiện tại nên dùng hiện tại hoàn thành (has + V3). “lives” và “is living” không đi với “since” theo cách này; “lived” (quá khứ đơn) ngụ ý anh ấy không còn sống ở đó nữa."),
-    MC("To + V1", "We got up early ____ some fresh fruit at the market.",
-      ["buying", "buy", "to buy", "bought"], 2,
-      "Correct: to buy. The to-infinitive expresses purpose and answers the question “why?”. “buy” and “bought” cannot follow “early” directly, and “buying” describes an activity rather than a purpose.",
-      "Đáp án đúng: to buy. To + V1 diễn tả mục đích, trả lời cho câu hỏi “để làm gì?”. “buy” và “bought” không thể đứng ngay sau “early”; “buying” chỉ hoạt động chứ không chỉ mục đích."),
-    MC("V-ing (gerund)", "She is very interested in ____ foreign languages.",
-      ["learn", "to learn", "learned", "learning"], 3,
-      "Correct: learning. After a preposition (in) we use a gerund (V-ing). The base form, the to-infinitive and the past form are not used after a preposition.",
-      "Đáp án đúng: learning. Sau giới từ (in) ta dùng danh động từ (V-ing). Động từ nguyên mẫu, to-V và dạng quá khứ không đứng sau giới từ."),
-    MC("Adjective", "My grandfather is old, but he is still ____ enough to walk to the park every morning.",
-      ["strongly", "strong", "strength", "strengthen"], 1,
-      "Correct: strong. The pattern is adjective + enough + to-V. We need an adjective here; “strongly” is an adverb, “strength” is a noun and “strengthen” is a verb.",
-      "Đáp án đúng: strong. Cấu trúc: tính từ + enough + to-V. Chỗ trống cần một tính từ; “strongly” là trạng từ, “strength” là danh từ, “strengthen” là động từ."),
-    MC("Simple Present", "Water ____ at 100 degrees Celsius.",
-      ["boiled", "is boiling", "boils", "has boiled"], 2,
-      "Correct: boils. General truths and scientific facts use the simple present. “is boiling” describes an action happening now, “boiled” is past, and “has boiled” links a finished action to the present.",
-      "Đáp án đúng: boils. Chân lý và sự thật khoa học dùng hiện tại đơn. “is boiling” là hành động đang diễn ra, “boiled” là quá khứ, “has boiled” là hành động đã xong có liên hệ với hiện tại."),
-    MC("Past Simple", "Last weekend, we ____ a trip to Hoi An by train.",
-      ["took", "take", "have taken", "were taking"], 0,
-      "Correct: took. “Last weekend” is a finished time in the past, so we use the past simple. The present perfect cannot be used with a finished time expression.",
-      "Đáp án đúng: took. “Last weekend” là thời điểm đã kết thúc trong quá khứ nên dùng quá khứ đơn. Hiện tại hoàn thành không đi với trạng từ chỉ thời gian đã qua."),
-    MC("Past Continuous", "I ____ along the river when it suddenly started to rain.",
-      ["was walking", "walked", "have walked", "walk"], 0,
-      "Correct: was walking. The past continuous describes a longer action in progress that was interrupted by a shorter action in the past simple (started).",
-      "Đáp án đúng: was walking. Quá khứ tiếp diễn diễn tả hành động đang diễn ra thì bị hành động ngắn hơn (chia quá khứ đơn: started) xen vào."),
-    MC("Passive Voice", "Thousands of plastic bottles ____ into the ocean every day.",
-      ["throw", "have thrown", "are thrown", "are throwing"], 2,
-      "Correct: are thrown. The bottles receive the action, so we need the passive present simple (am/is/are + past participle). “every day” signals a regular fact.",
-      "Đáp án đúng: are thrown. Những chiếc chai là đối tượng chịu tác động nên dùng bị động hiện tại đơn (am/is/are + V3). “every day” cho thấy sự việc lặp lại thường xuyên.")
+    ...grp({ g: "L1a", listen: "L1a", task: "Task 1. Listen to an announcement and decide whether the following statements are True (T) or False (F). You will hear the recording twice." }, [
+      TF("Listening · True/False", "The Green Club is organising an environmental event on Saturday.", true,
+        "The speaker says the school Green Club is organising a community clean-up event this Saturday.",
+        "Người nói cho biết Green Club của trường đang tổ chức sự kiện dọn dẹp cộng đồng vào thứ Bảy này."),
+      TF("Listening · True/False", "Students should arrive at the school gate at 7:30 a.m.", false,
+        "Participants should meet at the school gate at seven o'clock, not 7:30. (They expect to finish before 11:30.)",
+        "Mọi người tập trung ở cổng lúc 7 giờ, không phải 7:30. (7:30 chỉ gần với giờ kết thúc dự kiến 11:30 nên dễ nhầm.)"),
+      TF("Listening · True/False", "The club will provide reusable gloves for all participants.", true,
+        "“The club will provide reusable gloves and rubbish bags.”",
+        "“Câu lạc bộ sẽ cung cấp găng tay tái sử dụng và túi rác.”"),
+      TF("Listening · True/False", "Students need to bring their own reusable water bottles.", true,
+        "“Students should bring their own reusable water bottles.”",
+        "“Học sinh nên tự mang bình nước tái sử dụng.”")
+    ]),
+    ...grp({ g: "L1b", listen: "L1b", task: "Task 2. Listen to an interview between Susan and Mr. Johnson about school achievements and choose the correct answer A, B or C. You will hear the recording twice." }, [
+      MC("Listening · Multiple choice", "What is Mr. Johnson's role at the school?", ["A counsellor", "A principal", "A school manager"], 1,
+        "Susan introduces him as “the school principal”.", "Susan giới thiệu ông là “hiệu trưởng” (principal)."),
+      MC("Listening · Multiple choice", "How many years has the school won the best award?", ["One year", "Five years", "Seven years"], 2,
+        "Susan asks about the school's great achievements “over the past seven years”.", "Susan hỏi về thành tích của trường “trong bảy năm qua”."),
+      MC("Listening · Multiple choice", "According to Mr. Johnson, what is the most important factor in the school's success?", ["Teachers' effort", "Good facilities", "Curriculum and extra activities"], 2,
+        "He says the most essential element is the well-rounded curriculum and diverse extra-curricular activities.", "Ông nói yếu tố quan trọng nhất là chương trình học toàn diện và các hoạt động ngoại khóa đa dạng."),
+      MC("Listening · Multiple choice", "Why do students in the school learn to play musical instruments?", ["To become professional musicians", "To sharpen their brain function", "To complete the required programme"], 1,
+        "Mr. Johnson says playing instruments “isn't just about becoming professional musicians”; research shows it sharpens brain function.", "Ông nói học nhạc cụ không chỉ để thành nhạc sĩ chuyên nghiệp; nghiên cứu cho thấy nó rèn luyện chức năng não.")
+    ])
   ],
   B: [
-    MC("Prepositions", "Our flight to Seoul leaves ____ 6:45 a.m. ____ Friday.",
-      ["in – on", "at – on", "at – in", "on – at"], 1,
-      "Correct: at – on. We use “at” with clock times and “on” with days. “in” is used with months, years, seasons and parts of the day (in the morning).",
-      "Đáp án đúng: at – on. Dùng “at” với giờ cụ thể và “on” với các thứ trong tuần. “in” dùng với tháng, năm, mùa và các buổi trong ngày (in the morning)."),
-    MC("Gerund vs. Infinitive", "I'm tired, so I decided ____ the party tonight.",
-      ["skipping", "skip", "to skip", "skipped"], 2,
-      "Correct: to skip. The verb “decide” is followed by a to-infinitive. We do not use V-ing or the bare infinitive after it.",
-      "Đáp án đúng: to skip. Động từ “decide” đi với to-V. Không dùng V-ing hay động từ nguyên mẫu không “to” sau nó."),
-    MC("Comparison", "This laptop is ____ than the one I bought last year, but it is more expensive.",
-      ["the lightest", "light", "more light", "lighter"], 3,
-      "Correct: lighter. A one-syllable adjective forms the comparative with -er and is followed by “than”. “more light” is not used, and “the lightest” is the superlative.",
-      "Đáp án đúng: lighter. Tính từ một âm tiết tạo so sánh hơn bằng -er và đi với “than”. Không dùng “more light”; “the lightest” là so sánh nhất."),
-    MC("Wish / would rather", "I wish I ____ more free time to play the guitar.",
-      ["have", "had", "will have", "having"], 1,
-      "Correct: had. “wish” + past simple expresses an unreal or unwanted situation in the present (I don't have enough free time now).",
-      "Đáp án đúng: had. “wish” + quá khứ đơn diễn tả điều không có thật ở hiện tại (hiện giờ tôi không có đủ thời gian rảnh)."),
-    MC("Present Perfect", "Have you ____ been to Phu Quoc Island?",
-      ["yet", "since", "ever", "for"], 2,
-      "Correct: ever. “ever” is used in questions about life experience (Have you ever been…?). “yet” goes at the end of questions and negatives; “since” and “for” need a time expression.",
-      "Đáp án đúng: ever. “ever” dùng trong câu hỏi về trải nghiệm trong đời (Have you ever been…?). “yet” đứng cuối câu hỏi/phủ định; “since” và “for” cần đi kèm một khoảng/mốc thời gian."),
-    MC("Past Continuous", "While my mother ____ dinner, my father was watching the news.",
-      ["cooked", "was cooking", "cooks", "has cooked"], 1,
-      "Correct: was cooking. “While” links two actions happening at the same time in the past, so both clauses use the past continuous (was cooking … was watching).",
-      "Đáp án đúng: was cooking. “While” nối hai hành động xảy ra đồng thời trong quá khứ nên cả hai vế dùng quá khứ tiếp diễn (was cooking … was watching).")
+    ...grp({ g: "S:B1", task: "Task 1. Pronunciation — choose the word whose underlined part is pronounced differently." }, [
+      MC("Pronunciation", "Choose the word whose underlined part is pronounced differently:", ["[[br]]ead", "[[br]]own", "[[tr]]ain", "[[br]]ing"], 2,
+        "“br” in bread, brown and bring is /br/. “tr” in train is /tr/, so C is different.", "“br” trong bread, brown, bring đọc là /br/. “tr” trong train đọc /tr/ nên C khác."),
+      MC("Pronunciation", "Choose the word whose underlined part is pronounced differently:", ["[[pl]]ay", "[[pl]]ant", "[[pr]]ice", "[[pl]]ace"], 2,
+        "“pl” in play, plant and place is /pl/. “pr” in price is /pr/, so C is different.", "“pl” trong play, plant, place đọc /pl/. “pr” trong price đọc /pr/ nên C khác.")
+    ]),
+    ...grp({ g: "S:B2", task: "Task 1. Word stress — choose the word that differs in the position of primary stress." }, [
+      MC("Word stress", "Choose the word that differs in the position of primary stress:", ["enjoy", "support", "music", "perform"], 2,
+        "enjoy, support and perform are stressed on the 2nd syllable (en-JOY, sup-PORT, per-FORM). music is stressed on the 1st (MU-sic).", "enjoy, support, perform nhấn âm 2; music nhấn âm 1 (MU-sic) nên C khác."),
+      MC("Word stress", "Choose the word that differs in the position of primary stress:", ["damage", "routine", "value", "transport"], 1,
+        "damage, value and transport (noun) are stressed on the 1st syllable. routine is stressed on the 2nd (rou-TINE).", "damage, value, transport (danh từ) nhấn âm 1; routine nhấn âm 2 (rou-TINE) nên B khác.")
+    ]),
+    ...grp({ g: "S:B3", task: "Task 2. Multiple choice." }, [
+      MC("Present simple", "My father usually ______ the heavy lifting in our family.", ["does", "is doing", "do", "has done"], 0,
+        "“usually” signals a habit → simple present; “My father” is 3rd person singular → does.", "“usually” chỉ thói quen → hiện tại đơn; “My father” là ngôi thứ ba số ít → does."),
+      MC("Be going to", "Look at those dark clouds! It ______ rain.", ["is going to", "will be", "has", "was"], 0,
+        "We use “be going to” to predict something from present evidence (dark clouds): It is going to rain.", "Dùng “be going to” để dự đoán dựa trên dấu hiệu hiện tại (mây đen): It is going to rain."),
+      MC("Passive voice", "More trees ______ in our neighbourhood every year.", ["plant", "are planted", "planted", "are planting"], 1,
+        "Trees receive the action, and “every year” → passive present simple: are planted.", "Cây là đối tượng chịu tác động, “every year” → bị động hiện tại đơn: are planted."),
+      MC("Linking words", "She enjoys singing, ______ she does not want to become a professional singer.", ["so", "or", "but", "for"], 2,
+        "The two ideas contrast (enjoys singing / does not want to be a singer), so we use “but”.", "Hai ý đối lập (thích hát / không muốn thành ca sĩ) nên dùng “but”."),
+      MC("Make + O + V-bare", "The teacher made us ______ the song again.", ["to practise", "practising", "practise", "practised"], 2,
+        "make + object + bare infinitive: made us practise.", "make + tân ngữ + V nguyên mẫu không “to”: made us practise."),
+      MC("Past continuous", "While we ______ rubbish in the park, it started to rain.", ["had collected", "were collecting", "have collected", "collect"], 1,
+        "A longer action in progress (past continuous) is interrupted by a shorter one (started): While we were collecting …", "Hành động dài đang diễn ra (quá khứ tiếp diễn) bị hành động ngắn xen vào (started): While we were collecting …"),
+      MC("Vocabulary", "Parents should teach young children about ______ first before joining academic works.", ["values", "manners", "emission", "laundries"], 0,
+        "“teach children about values” fits: moral values come before academic work. “emission” and “laundries” do not fit the meaning, and “manners” is normally “teach … manners” without “about”.", "“teach children about values” (dạy trẻ về các giá trị sống) phù hợp nhất. “emission” và “laundries” sai nghĩa; “manners” thường dùng “teach … manners” không kèm “about”."),
+      MC("Vocabulary", "Tom was ______ from the final round due to a boring performance.", ["reached", "eliminated", "involved", "encouraged"], 1,
+        "“eliminated from the round” = removed from the competition because of a poor performance.", "“eliminated from the round” = bị loại khỏi vòng thi vì màn trình diễn tẻ nhạt.")
+    ])
   ],
   C: [
-    LA(VOA_L44, VOA_L44_NOTES,
-      "In Anna's thoughts, what does the “Healthy” voice suggest buying at the bakery?",
-      ["A fresh loaf of whole wheat, organic bread", "A box of ice cream", "A sugary doughnut", "A bottle of orange juice"], 0,
-      "In the conversation, the “Healthy” voice says they should buy a fresh loaf of whole wheat, organic bread. Ice cream is what “Junky” wants; the other options are distractors.",
-      "Trong đoạn hội thoại, giọng “Healthy” gợi ý mua một ổ bánh mì nguyên cám hữu cơ tươi. Kem là món “Junky” thích; các lựa chọn còn lại là đáp án nhiễu."),
-    LA(VOA_L44, VOA_L44_NOTES,
-      "Which food does the “Junky” voice say “Mmm” to?",
-      ["Frozen peas", "Ice cream", "Whole wheat bread", "Fresh vegetables"], 1,
-      "“Junky” says “Mmm, ice cream!” while “Healthy” says “Mmm, frozen peas!”. So the answer is ice cream.",
-      "“Junky” nói “Mmm, ice cream!” còn “Healthy” nói “Mmm, frozen peas!”. Vì vậy đáp án là kem."),
-    LA(VOA_L44, VOA_L44_NOTES,
-      "What does Anna say at the end of the conversation?",
-      ["She will only buy healthy food.", "She will go home without buying food.", "She will buy both healthy food and junk food.", "She will only buy junk food."], 2,
-      "Anna says she is going to buy her healthy food and her junk food, so she chooses both.",
-      "Anna nói cô ấy sẽ đi mua cả đồ ăn lành mạnh lẫn đồ ăn vặt, tức là chọn cả hai."),
-    LT("Last month, our neighborhood started a recycling project. Every Saturday morning, volunteers collect plastic bottles and old paper from each house. So far, they have collected more than two hundred kilograms. The organizers hope to double that number by the end of the year, and they are looking for more volunteers who can help on weekends.",
-      "What do the volunteers do every Saturday morning?",
-      ["They plant trees in the park.", "They collect plastic and paper from houses.", "They clean the river.", "They teach children about recycling."], 1,
-      "The speaker says volunteers collect plastic bottles and old paper from each house every Saturday morning.",
-      "Người nói cho biết các tình nguyện viên thu gom chai nhựa và giấy cũ từ từng nhà vào mỗi sáng thứ Bảy."),
-    LT("Last month, our neighborhood started a recycling project. Every Saturday morning, volunteers collect plastic bottles and old paper from each house. So far, they have collected more than two hundred kilograms. The organizers hope to double that number by the end of the year, and they are looking for more volunteers who can help on weekends.",
-      "What do the organizers hope to achieve by the end of the year?",
-      ["Collect two hundred kilograms", "Open a second recycling center", "Double the amount collected", "Find two hundred volunteers"], 2,
-      "They have already collected more than 200 kg and hope to double that number by the end of the year.",
-      "Họ đã thu gom hơn 200 kg và hy vọng tăng gấp đôi con số đó vào cuối năm.")
+    ...grp({ g: "C1", task: "Task 1. Read the passage and choose the correct answer for each blank.", passage: PASS_T1_CLOZE }, [
+      MC("Reading · Cloze", "Blank (21)", ["use", "using", "used", "to use"], 1,
+        "After the preposition “by” we use V-ing: by using reusable shopping bags.", "Sau giới từ “by” dùng V-ing: by using reusable shopping bags."),
+      MC("Reading · Cloze", "Blank (22)", ["energy", "talent", "equipment", "experience"], 0,
+        "Turning off devices helps save energy.", "Tắt thiết bị điện giúp tiết kiệm năng lượng (save energy)."),
+      MC("Reading · Cloze", "Blank (23)", ["on", "at", "in", "for"], 2,
+        "The phrase is “take part in”.", "Cụm cố định: “take part in” (tham gia)."),
+      MC("Reading · Cloze", "Blank (24)", ["responsibility", "responsibly", "irresponsible", "responsible"], 3,
+        "“become more + adjective”, and “responsible for their actions” fits the meaning. “irresponsible” has the opposite meaning.", "“become more + tính từ”, và “responsible for their actions” (có trách nhiệm với hành động của mình). “irresponsible” mang nghĩa ngược lại."),
+      MC("Reading · Cloze", "Blank (25)", ["or", "but", "because", "despite"], 1,
+        "“Small changes may seem unimportant, but they can make a significant difference” — the two clauses contrast.", "Hai vế đối lập: thay đổi nhỏ có vẻ không quan trọng, nhưng có thể tạo khác biệt lớn → but.")
+    ]),
+    ...grp({ g: "C2", task: "Task 2. Read the text and choose the correct answer A, B, C or D.", passage: PASS_T1_TABLET }, [
+      MC("Reading · Main idea", "What is the main idea of the passage?", ["Tablets should replace all teachers.", "Tablets offer educational benefits but should be used appropriately.", "Students should stop using digital textbooks.", "Social media is essential for independent learning."], 1,
+        "The text lists benefits of tablets and then warns about distraction, so they should be used with goals and guidance.", "Bài nêu lợi ích của máy tính bảng rồi cảnh báo về sự xao nhãng, nên cần dùng đúng cách (B)."),
+      MC("Reading · Detail", "According to paragraph 1, tablets help students ______.", ["carry more heavy books", "avoid all homework", "store learning materials on one device", "learn without textbooks or other materials"], 2,
+        "“Instead of carrying several heavy books, students can store learning materials on a single device.”", "“Thay vì mang nhiều sách nặng, học sinh có thể lưu tài liệu học trên một thiết bị.”"),
+      MC("Reading · Reference", "The phrase “these devices” in paragraph 2 refers to ______.", ["tablets", "dictionaries", "textbooks", "videos"], 0,
+        "Paragraph 2 begins with “Tablets also support…”, so “these devices” = tablets.", "Đoạn 2 mở đầu bằng “Tablets…”, nên “these devices” = tablets."),
+      MC("Reading · Vocabulary", "The word “distracted” in paragraph 3 is closest in meaning to ______.", ["fully prepared", "highly motivated", "unable to concentrate", "completely satisfied"], 2,
+        "“distracted by games or social media” = not able to focus on learning.", "“distracted” = bị xao nhãng, không thể tập trung."),
+      MC("Reading · True statement", "Which of the following is TRUE according to the passage?", ["Tablets always improve academic performance.", "Students should use tablets without any guidance.", "Teachers cannot provide feedback through tablets.", "Clear learning goals are important when using technology."], 3,
+        "The last sentence says technology should be used with clear learning goals and guidance. The other options contradict the text.", "Câu cuối nêu cần mục tiêu học tập rõ ràng và sự hướng dẫn. Các phương án còn lại trái với bài.")
+    ])
   ],
   D: [
-    WR("It takes + O + time + to V1 ↔ spend + time + V-ing", "Rewrite the sentence using “spend”. Begin with “I”.",
-      "It takes me 30 minutes to walk to the library.",
-      ["I spend 30 minutes walking to the library", "I spend thirty minutes walking to the library", "I spend half an hour walking to the library"],
-      ["spend", "walking"], "I spend 30 minutes walking to the library.",
-      "It takes + O + time + to-V1 has the same meaning as S + spend + time + V-ing. “It takes me 30 minutes to walk” becomes “I spend 30 minutes walking”. The verb after “spend + time” is a gerund, not an infinitive.",
-      "It takes + O + time + to-V1 có nghĩa tương đương S + spend + time + V-ing. “It takes me 30 minutes to walk” chuyển thành “I spend 30 minutes walking”. Động từ sau “spend + thời gian” ở dạng V-ing, không phải to-V."),
-    WR("Past Simple → Present Perfect", "Rewrite the sentence so that it keeps the same meaning. Use the present perfect negative.",
-      "The last time Linh visited her grandparents was in July.",
-      ["Linh hasn't visited her grandparents since July", "Linh has not visited her grandparents since July"],
-      ["has not visited", "since july"], "Linh hasn't visited her grandparents since July.",
-      "The last time + S + V2 + was + time ↔ S + haven't/hasn't + V3 + since/for + time. “since July” gives the starting point, so we use “since”.",
-      "The last time + S + V2 + was + thời gian ↔ S + haven't/hasn't + V3 + since/for + thời gian. “July” là mốc thời gian nên dùng “since”."),
-    WR("Passive Voice", "Rewrite the sentence in the passive voice.",
-      "People speak English in many countries.",
-      ["English is spoken in many countries", "In many countries English is spoken"],
-      ["is spoken"], "English is spoken in many countries.",
-      "Passive present simple: object + am/is/are + past participle. “People” is a general subject, so “by people” is left out. The past participle of “speak” is “spoken”.",
-      "Bị động hiện tại đơn: tân ngữ + am/is/are + V3. “People” là chủ ngữ chung chung nên bỏ “by people”. Quá khứ phân từ của “speak” là “spoken”."),
-    WR("Comparison", "Rewrite the sentence using a comparative form. Begin with “Ho Chi Minh City”.",
-      "Hanoi is not as big as Ho Chi Minh City.",
-      ["Ho Chi Minh City is bigger than Hanoi", "Ho Chi Minh City is larger than Hanoi"],
-      ["ho chi minh city is", "than hanoi"], "Ho Chi Minh City is bigger than Hanoi.",
-      "“A is not as + adjective + as B” means “B is + adjective-er + than A”. The two cities swap places in the sentence.",
-      "“A is not as + tính từ + as B” nghĩa là “B is + tính từ-er + than A”. Hai danh từ đổi chỗ cho nhau."),
-    WR("V-ing after “look forward to”", "Write a complete sentence from the cues. Do not change the order of the cues, but add words and change verb forms where needed.",
-      "Minh / look forward to / meet / his pen friend / next month",
-      ["Minh is looking forward to meeting his pen friend next month", "Minh looks forward to meeting his pen friend next month"],
-      ["to meeting his pen friend"], "Minh is looking forward to meeting his pen friend next month.",
-      "In “look forward to”, the word “to” is a preposition, so the next verb takes -ing: looking forward to meeting. The present continuous or simple present can both express a future plan here.",
-      "Trong “look forward to”, “to” là giới từ nên động từ theo sau thêm -ing: looking forward to meeting. Có thể dùng hiện tại tiếp diễn hoặc hiện tại đơn để nói về kế hoạch sắp tới.")
+    ...grp({ g: "D1", task: "Task 1. Rewrite the following sentences without changing their meaning." }, [
+      WR("Active → Passive", "Rewrite the sentence in the passive voice. Begin with “Paper and plastic bottles”.",
+        "People recycle paper and plastic bottles in this school.",
+        ["Paper and plastic bottles are recycled in this school", "Paper and plastic bottles are recycled in this school by people", "Paper and plastic bottles are recycled by people in this school"],
+        ["are recycled"], "Paper and plastic bottles are recycled in this school.",
+        "Present simple passive: object + am/is/are + past participle. “People” is a general agent, so “by people” is usually left out. If the agent is kept, put it after place/time: … in this school by people.",
+        "Bị động hiện tại đơn: tân ngữ + am/is/are + V3. “People” là tác nhân chung chung nên thường bỏ. Nếu giữ, đặt “by …” sau nơi chốn/thời gian: … in this school by people.",
+        "Paper and plastic bottles"),
+      WR("Present perfect", "Rewrite the sentence so that it keeps the same meaning. Begin with “She has”.",
+        "She started learning English five years ago and is still learning it.",
+        ["She has learned English for five years", "She has learnt English for five years", "She has been learning English for five years", "She has studied English for five years"],
+        ["for five years"], "She has learned English for five years.",
+        "An action that started in the past and continues now → present perfect + for + a period of time: She has learned English for five years.",
+        "Hành động bắt đầu trong quá khứ và còn tiếp diễn → hiện tại hoàn thành + for + khoảng thời gian: She has learned English for five years.",
+        "She has"),
+      WR("Past continuous + when/while", "Rewrite the sentence so that it keeps the same meaning. Begin with “While”.",
+        "The students were cleaning the classroom when the teacher arrived.",
+        ["While the students were cleaning the classroom, the teacher arrived"],
+        ["were cleaning the classroom", "the teacher arrived"], "While the students were cleaning the classroom, the teacher arrived.",
+        "“While” + past continuous (the longer action in progress), then the past simple for the interrupting action: While the students were cleaning …, the teacher arrived.",
+        "“While” + quá khứ tiếp diễn (hành động đang diễn ra), vế sau dùng quá khứ đơn cho hành động xen vào: While the students were cleaning …, the teacher arrived.",
+        "While")
+    ]),
+    ...grp({ g: "D2", task: "Task 2. Combine the sentences or make sentences using prompts." }, [
+      WR("Enjoy + V-ing", "Make a complete sentence from the prompts. Add words and change verb forms where needed.",
+        "My sister / enjoy / listen / music / free time.",
+        ["My sister enjoys listening to music in her free time"],
+        ["enjoys listening to music"], "My sister enjoys listening to music in her free time.",
+        "enjoy + V-ing; “listen” needs “to”; “My sister” is 3rd person singular → enjoys; “in her free time”.",
+        "enjoy + V-ing; “listen” đi với “to”; “My sister” ngôi thứ ba số ít → enjoys; “in her free time”."),
+      WR("Linking with “or”", "Combine the two sentences into one with “or”.",
+        "You can vote online for your favourite singer. You can send text messages. (or)",
+        ["You can vote online for your favourite singer or you can send text messages", "You can vote online for your favourite singer or send text messages", "You can vote online for your favorite singer or you can send text messages", "You can vote online for your favorite singer or send text messages"],
+        ["or"], "You can vote online for your favourite singer or you can send text messages.",
+        "“or” links two alternatives. The repeated subject and modal (you can) can be kept or omitted.",
+        "“or” nối hai lựa chọn. Có thể giữ hoặc lược bỏ phần lặp lại “you can”.")
+    ]),
+    ...grp({ g: "D3", task: "Task 3. Paragraph writing (self-check, not scored)." }, [
+      ESSAY("Paragraph writing", "Write a paragraph of 100–120 words about the benefits of a useful invention in education.", ESSAY_T1,
+        "Self-check: (1) a clear topic sentence, (2) two or three benefits with linking words (Firstly, Moreover, As a result), (3) a short conclusion, (4) 100–120 words, (5) correct tenses (mostly present simple).",
+        "Tự kiểm tra: (1) câu chủ đề rõ ràng, (2) 2–3 lợi ích có từ nối (Firstly, Moreover, As a result), (3) câu kết ngắn, (4) 100–120 từ, (5) dùng đúng thì (chủ yếu hiện tại đơn).")
+    ])
   ]
 };
 
-/* ===================== SET B ===================== */
-const SCRIPT_B1 = "Mai bought a new smartphone last week. It has a better camera than her old one, and the battery lasts for two days. However, she says the screen is too small for watching videos. Next month, she is going to buy a tablet instead, because it is cheaper than a large phone.";
-const SCRIPT_B2 = "We are taking the train from Da Nang to Hue on Sunday. It leaves at half past seven in the morning, so we need to be at the station by seven. The trip takes about three hours, and tickets cost eight dollars each. We are going to visit the old royal city and have lunch near the river.";
-const SCRIPT_B3 = "Doctor Nam says that sleeping less than six hours a night can make you feel tired and stressed. He suggests going to bed at the same time every day and avoiding coffee after four o'clock in the afternoon.";
+/* ===================== PRACTICE TEST 2 ===================== */
+const PASS_T2_SUMMARY = "One of the first vaccines was invented in 1796. Then Louis Pasteur developed other vaccines with new (5) ____________. However, not all serious diseases can be cured with vaccines. Therefore, having a good (6) ____________ is one of the best ways to stay away from illness. Hopefully, with the (7) ____________ advancement, various kinds of vaccines will be invented successfully to save more children and (8) ____________ people in society.";
+const PASS_T2_BLUES = "Blues is a kind of slow sad music with strong rhythms. It was (19) ________ by African-American musicians in the American South. Early blues often took the form of a story about unkind treatment. Many elements of the blues (20) ________ from the music of Africa and religious music.\nThe blues started at the end of the 19th century. (21) ________ then, it has developed into many styles. Several decades later, electric blues appeared (22) ________ electrical equipment replaced traditional instruments. A mixture of blues styles and rock music reached a wider (23) ________.";
+const PASS_T2_VOL = "In the European Union, almost 100 million citizens of all ages invest their time, talents and money to make a positive contribution to their community by volunteering in civil society organisations, youth clubs, hospitals, and schools. For the Commission, volunteering is an active expression of civic participation which strengthens common European values such as solidarity and social cohesion. Volunteering also provides important learning opportunities because involvement in voluntary activities can provide people with new skills and competences that can even improve their employability. This is especially important at this time of economic crisis. Volunteering plays an important role in sectors as varied and diverse as education, youth, culture, sport, environment, health, and social care.";
+const ORDER_T2 = "Choose the correct arrangement of sentences to make a meaningful application letter:\na. I saw your advert in the local newspaper last Monday and I would like to volunteer to help.\nb. I am writing to apply for a volunteer position at the local food bank.\nc. My summer holiday starts next week, so I will be free all afternoons.\nd. I am young and energetic, and always interested in voluntary activities.\ne. I am available for an interview on any weekday afternoon.";
 
-QUESTION_SETS.B = {
-  name: "Set B",
-  focus: "Technology · Health · Travel",
+const ESSAY_T2 = "Dear Sir or Madam,\n\nI am writing to apply for the volunteer position at your charitable centre, which I saw advertised on your website last week.\n\nI am sixteen years old, energetic and always interested in helping others. At home, I often cook meals for my grandparents and look after my younger brother. At school, I took part in a campaign to collect old books for children in remote areas, so I know how rewarding community work can be. I am also good at working in a team, and I can speak English quite well, which may be useful when I meet foreign visitors.\n\nI am free every weekend and during the summer holiday, so I can work for several hours each day. I am available for an interview at any time that suits you.\n\nThank you for considering my application. I look forward to hearing from you.\n\nYours faithfully,\nNguyen Minh Anh";
+
+QUESTION_SETS.T2 = {
+  name: "Practice Test 2", focus: "Volunteering · Medicine · Blues music",
   A: [
-    MC("Present Perfect", "They ____ each other for more than ten years.",
-      ["know", "knew", "have known", "are knowing"], 2,
-      "Correct: have known. “for more than ten years” shows a period lasting until now, so we use the present perfect. “know” is a state verb and is not used in continuous forms; “knew” would mean they no longer know each other.",
-      "Đáp án đúng: have known. “for more than ten years” là khoảng thời gian kéo dài đến hiện tại nên dùng hiện tại hoàn thành. “know” là động từ chỉ trạng thái, không dùng ở thì tiếp diễn; “knew” ngụ ý họ không còn quen nhau."),
-    MC("To + V1", "It is important ____ enough water every day, especially in hot weather.",
-      ["drinking", "drink", "drank", "to drink"], 3,
-      "Correct: to drink. The pattern is It is + adjective + to-V1. The adjective “important” is followed by a to-infinitive.",
-      "Đáp án đúng: to drink. Cấu trúc: It is + tính từ + to-V1. Sau tính từ “important” ta dùng to-V."),
-    MC("V-ing (gerund)", "Would you mind ____ the window? It's a bit cold in here.",
-      ["close", "to close", "closed", "closing"], 3,
-      "Correct: closing. “mind” is followed by a gerund (V-ing). “Would you mind + V-ing?” is a polite request.",
-      "Đáp án đúng: closing. Sau “mind” ta dùng V-ing. “Would you mind + V-ing?” là cách yêu cầu lịch sự."),
-    MC("Adjective", "Everyone was ____ that the festival had to be cancelled because of the storm.",
-      ["disappointing", "disappointed", "disappoint", "disappointment"], 1,
-      "Correct: disappointed. Adjectives ending in -ed describe how people feel; -ing adjectives describe what causes the feeling. Here it is adjective + that-clause.",
-      "Đáp án đúng: disappointed. Tính từ đuôi -ed mô tả cảm xúc của người; đuôi -ing mô tả thứ gây ra cảm xúc. Ở đây là tính từ + mệnh đề that."),
-    MC("Simple Present", "My brother usually ____ his bike to work, but today he is taking the bus.",
-      ["rode", "is riding", "has ridden", "rides"], 3,
-      "Correct: rides. “usually” signals a habit, which uses the simple present. “is taking” in the second clause shows today is an exception.",
-      "Đáp án đúng: rides. “usually” chỉ thói quen nên dùng hiện tại đơn. “is taking” ở vế sau cho thấy hôm nay là ngoại lệ."),
-    MC("Past Simple", "My family ____ to a new apartment two years ago.",
-      ["has moved", "moved", "were moving", "move"], 1,
-      "Correct: moved. “two years ago” is a finished point in time, so the past simple is used. The present perfect cannot be used with “ago”.",
-      "Đáp án đúng: moved. “two years ago” là thời điểm đã qua nên dùng quá khứ đơn. Hiện tại hoàn thành không đi với “ago”."),
-    MC("Past Continuous", "At 8 p.m. yesterday, we ____ a movie at the cinema.",
-      ["were watching", "watched", "have watched", "watch"], 0,
-      "Correct: were watching. A specific moment in the past (8 p.m. yesterday) with an action in progress calls for the past continuous.",
-      "Đáp án đúng: were watching. Một thời điểm cụ thể trong quá khứ (8 giờ tối qua) với hành động đang diễn ra dùng quá khứ tiếp diễn."),
-    MC("Passive Voice", "The old bridge ____ in 1998.",
-      ["built", "is built", "was built", "has built"], 2,
-      "Correct: was built. The bridge receives the action and the time (1998) is in the past, so we use the passive past simple (was/were + past participle).",
-      "Đáp án đúng: was built. Cây cầu chịu tác động và thời gian (1998) là quá khứ nên dùng bị động quá khứ đơn (was/were + V3).")
+    ...grp({ g: "L2a", listen: "L2a", task: "Task 1. Listen to a conversation between Ben and Anna about volunteering and choose A, B or C. You will hear the recording twice." }, [
+      MC("Listening · Multiple choice", "Where did Anna volunteer last month?", ["At a hospital", "At a community centre", "At an animal shelter"], 1,
+        "Anna says: “I volunteered at a community centre near my house.”", "Anna nói: “Mình làm tình nguyện ở một trung tâm cộng đồng gần nhà.”"),
+      MC("Listening · Multiple choice", "What did Anna teach the children?", ["English", "Music", "Maths"], 0,
+        "“I taught English to young children who needed extra support.”", "“Mình dạy tiếng Anh cho trẻ nhỏ cần được hỗ trợ thêm.”"),
+      MC("Listening · Multiple choice", "How often did she volunteer?", ["Every day", "Every Saturday", "Twice a week"], 1,
+        "Ben asks if she went every day. Anna answers: “No, I went there every Saturday morning.”", "Ben hỏi có đi mỗi ngày không; Anna đáp: “Không, mình đi vào mỗi sáng thứ Bảy.”"),
+      MC("Listening · Multiple choice", "What skill did Anna improve?", ["Computer skills", "Drawing skills", "Communication skills"], 2,
+        "“I became more confident and improved my communication skills.”", "“Mình tự tin hơn và cải thiện kỹ năng giao tiếp.”")
+    ]),
+    ...grp({ g: "L2b", listen: "L2b", task: "Task 2. Listen to a talk about medicine and complete the summary. Write ONE WORD ONLY in each blank. You will hear the recording twice.", passage: PASS_T2_SUMMARY }, [
+      FILL("Listening · Gap fill", "Blank (5)", ["techniques", "technique"],
+        "“Louis Pasteur developed other vaccines with new techniques.”", "“Louis Pasteur phát triển các vắc-xin khác bằng những kỹ thuật mới.”"),
+      FILL("Listening · Gap fill", "Blank (6)", ["immunity"],
+        "“having a good immunity is one of the best ways to stay away from illness.”", "“có hệ miễn dịch tốt là một trong những cách tốt nhất để tránh bệnh.”"),
+      FILL("Listening · Gap fill", "Blank (7)", ["medical"],
+        "“with the medical advancement” — an adjective before the noun “advancement”.", "“with the medical advancement” — tính từ đứng trước danh từ “advancement”."),
+      FILL("Listening · Gap fill", "Blank (8)", ["vulnerable"],
+        "“to save more children and vulnerable people in society.”", "“để cứu thêm trẻ em và những người dễ bị tổn thương trong xã hội.”")
+    ])
   ],
   B: [
-    MC("Prepositions", "She is very good ____ solving puzzles, but she is afraid ____ speaking in public.",
-      ["in – of", "with – from", "at – of", "at – about"], 2,
-      "Correct: at – of. The fixed phrases are “good at + V-ing” and “afraid of + V-ing”.",
-      "Đáp án đúng: at – of. Các cụm cố định: “good at + V-ing” và “afraid of + V-ing”."),
-    MC("Gerund vs. Infinitive", "He promised ____ me the report by Friday.",
-      ["sending", "to send", "send", "sent"], 1,
-      "Correct: to send. “promise” is followed by a to-infinitive. Verbs such as enjoy, avoid and mind take a gerund instead.",
-      "Đáp án đúng: to send. “promise” đi với to-V. Các động từ như enjoy, avoid, mind lại đi với V-ing."),
-    MC("Comparison", "Of all the places we visited, the old town was ____ interesting.",
-      ["more", "the more", "most", "the most"], 3,
-      "Correct: the most. The superlative of a long adjective is “the most + adjective”. “Of all the places” shows we compare more than two things.",
-      "Đáp án đúng: the most. So sánh nhất của tính từ dài là “the most + tính từ”. “Of all the places” cho thấy so sánh từ ba đối tượng trở lên."),
-    MC("Wish / would rather", "I'd rather ____ at home than go out in this heavy rain.",
-      ["stay", "to stay", "staying", "stayed"], 0,
-      "Correct: stay. “would rather” is followed by the base form of the verb (without “to”).",
-      "Đáp án đúng: stay. Sau “would rather” là động từ nguyên mẫu không “to”."),
-    MC("Present Perfect", "I've ____ finished packing my bags, so we can leave now.",
-      ["yet", "ever", "never", "just"], 3,
-      "Correct: just. “just” means a very short time ago and goes between have and the past participle. “yet” is for questions and negatives; “ever” and “never” do not fit the meaning.",
-      "Đáp án đúng: just. “just” nghĩa là vừa mới và đứng giữa have và V3. “yet” dùng cho câu hỏi/phủ định; “ever” và “never” không hợp nghĩa."),
-    MC("Past Simple + Past Continuous", "I ____ my keys while I was running for the bus.",
-      ["was losing", "lost", "have lost", "lose"], 1,
-      "Correct: lost. The short, completed action (lost) happened during the longer action (was running), so it uses the past simple.",
-      "Đáp án đúng: lost. Hành động ngắn đã hoàn thành (lost) xảy ra trong lúc hành động dài hơn (was running) đang diễn ra nên chia quá khứ đơn.")
+    ...grp({ g: "S:B1", task: "Task 1. Pronunciation — choose the word whose underlined part is pronounced differently." }, [
+      MC("Pronunciation", "Choose the word whose underlined part is pronounced differently:", ["m[[a]]nner", "c[[a]]lculate", "c[[a]]rbon", "l[[a]]ptop"], 2,
+        "“a” in manner, calculate and laptop is /æ/. “a” in carbon is /ɑː/.", "“a” trong manner, calculate, laptop đọc /æ/. “a” trong carbon đọc /ɑː/ nên C khác."),
+      MC("Pronunciation", "Choose the word whose underlined part is pronounced differently:", ["d[[i]]splay", "dev[[i]]ce", "dr[[i]]verless", "p[[i]]lot"], 0,
+        "“i” in device, driverless and pilot is /aɪ/. “i” in display is /ɪ/.", "“i” trong device, driverless, pilot đọc /aɪ/. “i” trong display đọc /ɪ/ nên A khác.")
+    ]),
+    ...grp({ g: "S:B2", task: "Task 1. Word stress — choose the word which has a different stress pattern." }, [
+      MC("Word stress", "Choose the word which has a different stress pattern:", ["invention", "computer", "volunteer", "convenient"], 2,
+        "inVENtion, comPUter and conVEnient are stressed on the 2nd syllable. volunTEER is stressed on the 3rd.", "invention, computer, convenient nhấn âm 2. volunteer nhấn âm 3 nên C khác."),
+      MC("Word stress", "Choose the word which has a different stress pattern:", ["awareness", "chemical", "spotlessly", "gratitude"], 0,
+        "chemical, spotlessly and gratitude are stressed on the 1st syllable. aWAREness is stressed on the 2nd.", "chemical, spotlessly, gratitude nhấn âm 1. awareness nhấn âm 2 nên A khác.")
+    ]),
+    ...grp({ g: "S:B3", task: "Task 2. Multiple choice." }, [
+      MC("Vocabulary · Chores", "My mother told me to do the ______ yesterday, but I forgot about it since I had much homework.", ["floor", "laundry", "grocery", "rubbish"], 1,
+        "The collocation is “do the laundry” (wash clothes). We do not say “do the floor/grocery/rubbish”.", "Cụm cố định: “do the laundry” (giặt đồ). Không nói “do the floor/grocery/rubbish”."),
+      MC("Vocabulary", "More people turn to organic products because they do not contain harmful ______.", ["chemistry", "chemicals", "chemical", "chemic"], 1,
+        "We need a plural noun after the adjective “harmful”: chemicals (substances).", "Sau tính từ “harmful” cần danh từ số nhiều: chemicals (hóa chất)."),
+      MC("Remind + to-V", "His father reminded him ______ off all household appliances when they are not in use.", ["turning", "turn", "to turn", "turned"], 2,
+        "remind + O + to-infinitive: reminded him to turn off.", "remind + tân ngữ + to-V: reminded him to turn off."),
+      MC("Past continuous / past simple", "While we were cleaning her kitchen, we ______ a knock at the door.", ["are hearing", "were hearing", "hear", "heard"], 3,
+        "A short event interrupts a longer action in progress → past simple: heard. “hear” is also a state verb, rarely used in continuous forms.", "Hành động ngắn xen vào hành động đang diễn ra → quá khứ đơn: heard. “hear” cũng là động từ chỉ trạng thái, ít dùng thì tiếp diễn."),
+      MC("Present perfect · since/for", "We have worked at this volunteer organization ______ 2002.", ["for", "since", "in", "to"], 1,
+        "2002 is a point in time → since 2002.", "2002 là mốc thời gian → since 2002."),
+      MC("Word form", "Participating in volunteer activities is a ______ experience for teenagers.", ["meaning", "meaningful", "meaningfully", "mean"], 1,
+        "An adjective is needed before the noun “experience”: meaningful (full of meaning).", "Cần tính từ đứng trước danh từ “experience”: meaningful (ý nghĩa).")
+    ])
   ],
   C: [
-    LT(SCRIPT_B1, "What problem does Mai have with her new phone?",
-      ["Its battery dies quickly.", "Its camera is poor.", "Its screen is too small for videos.", "It is too expensive."], 2,
-      "Mai says the screen is too small for watching videos. The battery lasts two days and the camera is better than her old one.",
-      "Mai nói màn hình quá nhỏ để xem video. Pin dùng được hai ngày và camera tốt hơn máy cũ."),
-    LT(SCRIPT_B1, "What is Mai going to do next month?",
-      ["Buy a tablet", "Sell her phone", "Return the phone to the shop", "Buy a better camera"], 0,
-      "She is going to buy a tablet instead, because it is cheaper than a large phone.",
-      "Cô ấy sẽ mua một chiếc máy tính bảng vì nó rẻ hơn điện thoại cỡ lớn."),
-    LT(SCRIPT_B2, "What time should they be at the station?",
-      ["At 6:30", "At 7:00", "At 7:30", "At 8:00"], 1,
-      "The train leaves at 7:30, but they need to be at the station by seven o'clock.",
-      "Tàu chạy lúc 7:30 nhưng họ cần có mặt ở ga trước 7 giờ."),
-    LT(SCRIPT_B2, "How long is the train trip?",
-      ["About three hours", "About two hours", "About five hours", "About eight hours"], 0,
-      "The speaker says the trip takes about three hours.",
-      "Người nói cho biết chuyến đi mất khoảng ba tiếng."),
-    LT(SCRIPT_B3, "What does Doctor Nam advise people to avoid?",
-      ["Going to bed early", "Eating breakfast", "Walking in the evening", "Drinking coffee late in the afternoon"], 3,
-      "He suggests avoiding coffee after four o'clock in the afternoon.",
-      "Bác sĩ khuyên tránh uống cà phê sau bốn giờ chiều.")
+    ...grp({ g: "C1", task: "Task 1. Cloze test — choose the correct answer for each blank.", passage: PASS_T2_BLUES }, [
+      MC("Reading · Cloze", "Blank (19)", ["developing", "to develop", "develop", "developed"], 3,
+        "Passive past simple: It was developed by African-American musicians.", "Bị động quá khứ đơn: It was developed by …"),
+      MC("Reading · Cloze", "Blank (20)", ["has grown", "have grown", "grow", "grew"], 1,
+        "The subject “Many elements” is plural and the sentence links the past to now → have grown.", "Chủ ngữ “Many elements” số nhiều, liên hệ quá khứ–hiện tại → have grown."),
+      MC("Reading · Cloze", "Blank (21)", ["By", "For", "Since", "Despite"], 2,
+        "“Since then, it has developed…” — since + a point in time with the present perfect.", "“Since then, it has developed…” — since + mốc thời gian với hiện tại hoàn thành."),
+      MC("Reading · Cloze", "Blank (22)", ["in", "with", "to", "at"], 1,
+        "“appeared with electrical equipment replacing traditional instruments” — the preposition “with” fits here.", "“appeared with electrical equipment …” — giới từ “with” phù hợp trong ngữ cảnh này."),
+      MC("Reading · Cloze", "Blank (23)", ["listeners", "viewers", "audience", "musicians"], 2,
+        "“reached a wider audience” is the usual collocation.", "Cụm thông dụng: “reached a wider audience” (tiếp cận lượng khán giả rộng hơn).")
+    ]),
+    ...grp({ g: "C2", task: "Task 2. Reading comprehension.", passage: PASS_T2_VOL }, [
+      MC("Reading · Reference", "What does the word “their” in paragraph 1 refer to?", ["talents", "organisations", "citizens", "schools"], 2,
+        "“almost 100 million citizens … invest their time, talents and money” — “their” refers to citizens.", "“almost 100 million citizens … invest their time…” — “their” chỉ citizens (công dân)."),
+      MC("Reading · Detail", "According to the European Commission, civic participation strengthens ______.", ["society's wealth", "cultural awareness", "solidarity and social cohesion", "safe environment"], 2,
+        "“…civic participation which strengthens common European values such as solidarity and social cohesion.”", "“… sự tham gia của công dân củng cố các giá trị chung như tinh thần đoàn kết và gắn kết xã hội.”"),
+      MC("Reading · Detail", "Volunteering provides important learning opportunities because ______.", ["people have opportunities to gain new skills and competences", "it helps connect people to others", "it gives people a sense of being involved", "it allows people to travel for free"], 0,
+        "“involvement in voluntary activities can provide people with new skills and competences.”", "“tham gia hoạt động tình nguyện giúp con người có kỹ năng và năng lực mới.”"),
+      MC("Reading · Vocabulary", "The word “engagement” in volunteering is closest in meaning to ______.", ["marriage", "involvement", "vow", "appointment"], 1,
+        "In this context “engagement” means taking part, i.e. involvement.", "Trong ngữ cảnh này “engagement” = sự tham gia, tức involvement.")
+    ])
   ],
   D: [
-    WR("It takes + O + time + to V1 ↔ spend + time + V-ing", "Rewrite the sentence using “spend”. Begin with “My sister”.",
-      "It takes my sister two hours to clean the whole house every weekend.",
-      ["My sister spends two hours cleaning the whole house every weekend", "My sister spends 2 hours cleaning the whole house every weekend"],
-      ["my sister spends", "cleaning the whole house"], "My sister spends two hours cleaning the whole house every weekend.",
-      "It takes + O + time + to-V1 ↔ S + spend + time + V-ing. The tense stays the same (simple present), so “spends” is used for “my sister”.",
-      "It takes + O + time + to-V1 ↔ S + spend + time + V-ing. Thì giữ nguyên (hiện tại đơn) nên chủ ngữ “my sister” đi với “spends”."),
-    WR("Past Simple → Present Perfect", "Rewrite the sentence so that it keeps the same meaning. Use the present perfect negative.",
-      "The last time I saw a film at the cinema was three months ago.",
-      ["I haven't seen a film at the cinema for three months", "I haven't watched a film at the cinema for three months", "I haven't seen a movie at the cinema for three months"],
-      ["have not", "for three months"], "I haven't seen a film at the cinema for three months.",
-      "The last time + S + V2 + was + time ago ↔ S + haven't/hasn't + V3 + for + period of time. “three months” is a period, so we use “for”.",
-      "The last time + S + V2 + was + thời gian ago ↔ S + haven't/hasn't + V3 + for + khoảng thời gian. “three months” là một khoảng thời gian nên dùng “for”."),
-    WR("Passive Voice", "Rewrite the sentence in the passive voice. Begin with “My bicycle”.",
-      "Someone stole my bicycle last night.",
-      ["My bicycle was stolen last night"],
-      ["was stolen"], "My bicycle was stolen last night.",
-      "Passive past simple: object + was/were + past participle. “Someone” is unknown, so it is omitted. The past participle of “steal” is “stolen”.",
-      "Bị động quá khứ đơn: tân ngữ + was/were + V3. “Someone” không xác định nên bỏ đi. Quá khứ phân từ của “steal” là “stolen”."),
-    WR("Comparison (superlative)", "Rewrite the sentence using a superlative. Begin with “Fansipan”.",
-      "No other mountain in this country is higher than Fansipan.",
-      ["Fansipan is the highest mountain in this country", "Fansipan is the highest mountain in the country", "Fansipan is the highest mountain in Vietnam"],
-      ["is the highest mountain"], "Fansipan is the highest mountain in this country.",
-      "“No other … is higher than X” means “X is the highest …”. The superlative is formed with the + adjective-est.",
-      "“No other … is higher than X” nghĩa là “X is the highest …”. So sánh nhất tạo bằng the + tính từ-est."),
-    WR("V-ing after “enjoy”", "Write a complete sentence from the cues. Do not change the order of the cues, but add words and change verb forms where needed.",
-      "My brother / enjoy / play / chess / in his free time",
-      ["My brother enjoys playing chess in his free time"],
-      ["enjoys playing chess"], "My brother enjoys playing chess in his free time.",
-      "“enjoy” is followed by a gerund: enjoys playing. The subject “my brother” is third person singular, so the verb takes -s.",
-      "“enjoy” đi với V-ing: enjoys playing. Chủ ngữ “my brother” là ngôi thứ ba số ít nên động từ thêm -s.")
+    ...grp({ g: "D1", task: "Task 1. Sentence ordering." }, [
+      MC("Sentence ordering", ORDER_T2, ["b – a – d – c – e", "a – b – c – d – e", "b – d – a – c – e", "c – b – a – d – e"], 0,
+        "A letter starts with the purpose (b), then how you found the job (a), then your qualities (d), your availability (c) and finally the interview (e).", "Thư xin việc: nêu mục đích (b) → nguồn thông tin (a) → phẩm chất (d) → thời gian rảnh (c) → sẵn sàng phỏng vấn (e).")
+    ]).map(q => ({ ...q, fix: true })),
+    ...grp({ g: "D2", task: "Task 2. Sentence transformation." }, [
+      WR("Active → Passive", "Rewrite the sentence in the passive voice. Begin with “Around 100 billion plastic bags”.",
+        "Americans use around 100 billion plastic bags each year.",
+        ["Around 100 billion plastic bags are used each year", "Around 100 billion plastic bags are used each year by Americans", "Around 100 billion plastic bags are used by Americans each year"],
+        ["are used"], "Around 100 billion plastic bags are used each year by Americans.",
+        "Present simple passive: are + past participle. Word order after the verb: place and time first, then “by + agent” (… are used each year by Americans). The older order “by Americans each year” is also accepted.",
+        "Bị động hiện tại đơn: are + V3. Thứ tự phía sau: nơi chốn/thời gian trước, “by + tác nhân” sau (… are used each year by Americans). Thứ tự cũ “by Americans each year” vẫn được chấp nhận.",
+        "Around 100 billion plastic bags"),
+      WR("Let + O + V-bare", "Rewrite the sentence so that it keeps the same meaning. Begin with “The teacher let”.",
+        "The teacher allowed me to stay at home to finish the assignment.",
+        ["The teacher let me stay at home to finish the assignment"],
+        ["let me stay at home"], "The teacher let me stay at home to finish the assignment.",
+        "allow + O + to-V ↔ let + O + bare infinitive: let me stay.", "allow + O + to-V ↔ let + O + V nguyên mẫu không “to”: let me stay.",
+        "The teacher let"),
+      WR("Gerund as subject", "Rewrite the sentence so that it keeps the same meaning. Begin with “Learning”.",
+        "It is convenient to learn with smart devices.",
+        ["Learning with smart devices is convenient"],
+        ["learning with smart devices is"], "Learning with smart devices is convenient.",
+        "It is + adj + to-V ↔ V-ing (as subject) + is + adj: Learning with smart devices is convenient.", "It is + tính từ + to-V ↔ V-ing (làm chủ ngữ) + is + tính từ: Learning with smart devices is convenient.",
+        "Learning")
+    ]),
+    ...grp({ g: "D3", task: "Task 3. Application letter writing (self-check, not scored)." }, [
+      ESSAY("Letter writing", "Write an application letter to apply for volunteering at a local charitable centre (120–150 words).", ESSAY_T2,
+        "Self-check: (1) greeting and reason for writing, (2) your qualities and experience, (3) your availability, (4) polite closing (Yours faithfully), (5) 120–150 words, formal tone, no contractions.",
+        "Tự kiểm tra: (1) lời chào và lý do viết thư, (2) phẩm chất và kinh nghiệm, (3) thời gian rảnh, (4) kết thư lịch sự (Yours faithfully), (5) 120–150 từ, giọng trang trọng, hạn chế viết tắt.")
+    ])
   ]
 };
 
-/* ===================== SET C ===================== */
-const SCRIPT_C1 = "The lantern festival in Hoi An takes place on the full moon night of every lunar month. On that evening, the old town turns off its electric lights and people use colorful paper lanterns instead. Visitors can also release small candles on the river and make a wish.";
-const SCRIPT_C2 = "Linh joined the swimming club three months ago. She practices on Tuesdays and Thursdays after work, and every session lasts about forty-five minutes. Last Saturday, she took part in her first small competition and finished second. Her coach says she is improving quickly.";
-const SCRIPT_C3 = "Welcome to Green Corner Cafe. Today's special is vegetable noodle soup with a glass of fresh orange juice for only four dollars. This offer is available until two o'clock in the afternoon. After that, you can still enjoy our usual menu.";
+/* ===================== PRACTICE TEST 3 ===================== */
+const PASS_T3_HATRU = "Preserving cultural identity during globalization is a matter of concern. Taking folk music lullaby Hat ru (15) ________ an example, Hat ru is not heard as much as it used to. The Vietnamese generation 2K hardly understand how this genre touches listeners' hearts with its sweet, soft melodies which are taken (16) ________ folklore poems. Every simple image of the country is depicted in the lyrics. (17) ________ of the artistic beauty of Hat ru, this kind of music needs to be preserved.";
+const PASS_T3_ROBOT = "Shaped into human bodies, robots are machines built to do tasks. Controlled by built-in computers, they do a series of automatic actions. These human-like machines help us explore new places, and uncover the mystery of the deep cold ocean which is dangerous for a normal body. In hospitals, they do a wide range of jobs in cooperation with doctors. With cutting-edge technology, they can even do an operation with high accuracy under professionals' control.";
 
-QUESTION_SETS.C = {
-  name: "Set C",
-  focus: "Culture · Sports · Food & City life",
+QUESTION_SETS.T3 = {
+  name: "Practice Test 3", focus: "Music festival · Volunteering · Hat ru · Robots in medicine",
   A: [
-    MC("Present Perfect", "Nam ____ for this company since 2018.",
-      ["works", "worked", "is working", "has worked"], 3,
-      "Correct: has worked. “since 2018” marks the start of a situation that continues now, so the present perfect is needed. The simple present and present continuous do not express this link, and the past simple suggests he left the company.",
-      "Đáp án đúng: has worked. “since 2018” là mốc bắt đầu của tình trạng kéo dài đến nay nên cần hiện tại hoàn thành. Hiện tại đơn và tiếp diễn không thể hiện sự liên kết này; quá khứ đơn ngụ ý anh ấy đã nghỉ việc."),
-    MC("To + V1", "My parents gave me some money ____ a birthday present for my sister.",
-      ["buying", "to buy", "buy", "bought"], 1,
-      "Correct: to buy. The to-infinitive shows the purpose of the money (in order to buy a present).",
-      "Đáp án đúng: to buy. To + V1 chỉ mục đích của số tiền (để mua một món quà)."),
-    MC("V-ing (gerund)", "____ fruit and vegetables every day is good for your health.",
-      ["Eat", "Eaten", "Ate", "Eating"], 3,
-      "Correct: Eating. A gerund can be the subject of a sentence. The base form, past participle and past form cannot start the sentence as a subject.",
-      "Đáp án đúng: Eating. Danh động từ có thể làm chủ ngữ của câu. Động từ nguyên mẫu, V3 và dạng quá khứ không thể làm chủ ngữ."),
-    MC("Adjective", "This soup tastes ____. Could you add some more salt?",
-      ["blandly", "bland", "blandness", "to bland"], 1,
-      "Correct: bland. After linking verbs such as taste, look, feel and seem, we use an adjective, not an adverb.",
-      "Đáp án đúng: bland. Sau các động từ nối như taste, look, feel, seem ta dùng tính từ, không dùng trạng từ."),
-    MC("Simple Present", "The train to Hue ____ at 7 a.m. every day.",
-      ["is leaving", "left", "has left", "leaves"], 3,
-      "Correct: leaves. Regular timetables and routines use the simple present. “every day” confirms the routine.",
-      "Đáp án đúng: leaves. Lịch trình cố định và thói quen dùng hiện tại đơn. “every day” xác nhận điều đó."),
-    MC("Past Simple", "I ____ a strange noise in the kitchen last night, so I turned on the light.",
-      ["heard", "hear", "have heard", "was hearing"], 0,
-      "Correct: heard. “last night” is a finished time and the actions happened one after another, so we use the past simple. “hear” is also a state verb that is rarely continuous.",
-      "Đáp án đúng: heard. “last night” là thời điểm đã qua và các hành động nối tiếp nhau nên dùng quá khứ đơn. “hear” cũng là động từ chỉ giác quan ít dùng ở thì tiếp diễn."),
-    MC("Past Continuous", "What ____ at 9 o'clock last night? I called you, but you didn't answer.",
-      ["did you do", "were you doing", "have you done", "do you do"], 1,
-      "Correct: were you doing. We ask about an action in progress at a specific past moment (9 o'clock last night), so we use the past continuous.",
-      "Đáp án đúng: were you doing. Ta hỏi về hành động đang diễn ra tại một thời điểm cụ thể trong quá khứ (9 giờ tối qua) nên dùng quá khứ tiếp diễn."),
-    MC("Passive Voice", "Many new trees ____ in the park this year.",
-      ["planted", "are planting", "have planted", "have been planted"], 3,
-      "Correct: have been planted. The trees receive the action and “this year” (not finished) suggests the passive present perfect: have/has been + past participle.",
-      "Đáp án đúng: have been planted. Cây cối là đối tượng chịu tác động và “this year” (chưa kết thúc) gợi bị động hiện tại hoàn thành: have/has been + V3.")
+    ...grp({ g: "L3a", listen: "L3a", task: "Task 1. Listen to an interview about preparations for an International Music Festival and decide True (T) or False (F). You will hear the recording twice." }, [
+      TF("Listening · True/False", "This is the third International Youth Music Festival.", true,
+        "The organizer says: “Actually, this is the third International Youth Music Festival!”", "Người tổ chức nói: “Thực ra đây là lễ hội âm nhạc thanh niên quốc tế lần thứ ba!”"),
+      TF("Listening · True/False", "The organizers haven't finished preparations for the festival.", false,
+        "“We have completed all the preparations for stage setup and sound systems.”", "“Chúng tôi đã hoàn tất mọi công tác chuẩn bị về sân khấu và hệ thống âm thanh.”"),
+      TF("Listening · True/False", "Last year, the festival was held on the beach.", true,
+        "“Last year, we held the festival on the beach, but this year it takes place in the central city park.”", "“Năm ngoái chúng tôi tổ chức ở bãi biển, còn năm nay ở công viên trung tâm thành phố.”"),
+      TF("Listening · True/False", "They are selling tickets for the festival at the park gates.", true,
+        "“Tickets are available online and at the park gates.”", "“Vé có bán trực tuyến và tại cổng công viên.”")
+    ]),
+    ...grp({ g: "L3b", listen: "L3b", task: "Task 2. Listen to an announcement for volunteer positions and choose A, B, C or D. You will hear the recording twice." }, [
+      MC("Listening · Multiple choice", "What type of organisation is the City Centre for Community Development?", ["A for-profit company", "An international charity", "A government agency", "A non-profit organisation"], 3,
+        "“…is a non-profit organisation dedicated to improving local livelihoods.”", "“… là một tổ chức phi lợi nhuận nhằm cải thiện sinh kế địa phương.”"),
+      MC("Listening · Multiple choice", "What benefit do volunteers receive upon selection?", ["A certificate of recognition", "Free transportation", "Training from experienced volunteers", "Discounts on local services"], 2,
+        "“All selected volunteers will receive comprehensive training from experienced volunteers.”", "“Tất cả tình nguyện viên được chọn sẽ được tập huấn toàn diện bởi các tình nguyện viên có kinh nghiệm.”"),
+      MC("Listening · Multiple choice", "What is required to become a volunteer for the organisation?", ["Submit an online application form", "Attend an in-person interview", "Have prior experience in community work", "Provide a recommendation letter"], 0,
+        "“candidates must submit an online application form on our website.”", "“ứng viên phải nộp đơn đăng ký trực tuyến trên website.”"),
+      MC("Listening · Multiple choice", "What is the latest date to submit applications?", ["31st December", "25th December", "15th January", "1st January"], 0,
+        "“…before the deadline on thirty-first December.”", "“… trước hạn chót ngày 31 tháng 12.”")
+    ])
   ],
   B: [
-    MC("Prepositions", "She is allergic ____ peanuts, so she is careful ____ what she eats.",
-      ["with – of", "at – on", "for – to", "to – about"], 3,
-      "Correct: to – about. “allergic to” and “careful about” are fixed adjective + preposition combinations.",
-      "Đáp án đúng: to – about. “allergic to” và “careful about” là các cụm tính từ + giới từ cố định."),
-    MC("Gerund vs. Infinitive", "We have finished ____ the living room, so we can relax now.",
-      ["to paint", "painting", "paint", "painted"], 1,
-      "Correct: painting. “finish” is followed by a gerund (V-ing), not a to-infinitive.",
-      "Đáp án đúng: painting. Sau “finish” ta dùng V-ing, không dùng to-V."),
-    MC("Comparison", "Her new house is not ____ big as her old one.",
-      ["as", "more", "than", "the"], 0,
-      "Correct: as. The structure is not as + adjective + as, which expresses that two things are not equal.",
-      "Đáp án đúng: as. Cấu trúc not as + tính từ + as diễn tả hai đối tượng không bằng nhau."),
-    MC("Wish / would rather", "I wish it ____ so hot today. I can't concentrate.",
-      ["isn't", "weren't", "won't be", "hadn't been"], 1,
-      "Correct: weren't. “wish” + past simple (were for all subjects in formal use) expresses an unreal present situation: it is hot now, and I wish it were not.",
-      "Đáp án đúng: weren't. “wish” + quá khứ đơn (dùng were cho mọi ngôi) diễn tả điều không có thật ở hiện tại: trời đang nóng và tôi ước nó không nóng."),
-    MC("Present Perfect", "He has ____ been to Japan, so he doesn't know much about its culture.",
-      ["yet", "never", "ever", "just"], 1,
-      "Correct: never. “has never been” means he has no experience of going there. “yet” does not go in this position, and “ever” and “just” do not fit the meaning.",
-      "Đáp án đúng: never. “has never been” nghĩa là anh ấy chưa từng đến đó. “yet” không đứng ở vị trí này; “ever” và “just” không hợp nghĩa."),
-    MC("Past Simple + Past Continuous", "She was cooking dinner when the lights ____ out.",
-      ["were going", "go", "went", "have gone"], 2,
-      "Correct: went. The short interrupting action uses the past simple (went out) while the longer action uses the past continuous (was cooking).",
-      "Đáp án đúng: went. Hành động ngắn xen vào dùng quá khứ đơn (went out), còn hành động dài đang diễn ra dùng quá khứ tiếp diễn (was cooking).")
+    ...grp({ g: "S:B1", task: "Multiple choice." }, [
+      MC("Vocabulary · Technology", "Robots assist physicians remotely to check on patients and transmit information through a ______.", ["display", "screen", "hardware", "software"], 1,
+        "Information is shown and transmitted through a screen (remote consultation).", "Thông tin được hiển thị/truyền qua màn hình (screen) trong khám từ xa."),
+      MC("Vocabulary · Music", "Chau Van singing makes use of traditional instruments such as the moon-shaped ______.", ["clapper", "piano", "lute", "drum"], 2,
+        "The “moon-shaped lute” (đàn nguyệt) is a traditional Vietnamese instrument.", "“moon-shaped lute” chính là đàn nguyệt, nhạc cụ truyền thống của Việt Nam."),
+      MC("Past continuous", "While Ann ______ up litter on the streets, she met an old friend.", ["cleaned", "was cleaning", "is cleaning", "cleans"], 1,
+        "“While” + past continuous for the longer action; the past simple (met) is the interrupting event.", "“While” + quá khứ tiếp diễn cho hành động dài; quá khứ đơn (met) là hành động xen vào."),
+      MC("Be useful for + V-ing", "Vacuum cleaners are very useful for ______ the house.", ["to clean", "cleaning", "clean", "cleaned"], 1,
+        "After a preposition (for) we use V-ing: useful for cleaning.", "Sau giới từ “for” dùng V-ing: useful for cleaning."),
+      MC("Present perfect", "Scientists ______ many useful devices over the past few decades.", ["developed", "develop", "have developed", "are developing"], 2,
+        "“over the past few decades” → present perfect: have developed.", "“over the past few decades” (suốt vài thập kỷ qua) → hiện tại hoàn thành: have developed."),
+      MC("Vocabulary · Technology", "With the development of AI, there is lots of fun when students study with educational ______ these days.", ["inventions", "resources", "processors", "apps"], 3,
+        "“educational apps” (applications on phones/tablets) is the natural collocation here.", "“educational apps” (ứng dụng học tập) là cụm tự nhiên trong ngữ cảnh này.")
+    ])
   ],
   C: [
-    LT(SCRIPT_C1, "What happens in the old town on the evening of the festival?",
-      ["Shops close early.", "Cars are allowed in the streets.", "A market opens on the river.", "Electric lights are turned off."], 3,
-      "The speaker says the old town turns off its electric lights and people use paper lanterns instead.",
-      "Người nói cho biết phố cổ tắt đèn điện và mọi người dùng đèn lồng giấy thay thế."),
-    LT(SCRIPT_C1, "What can visitors do on the river?",
-      ["Ride bicycles", "Release small candles", "Sell lanterns", "Swim"], 1,
-      "Visitors can release small candles on the river and make a wish.",
-      "Du khách có thể thả những ngọn nến nhỏ trên sông và ước một điều ước."),
-    LT(SCRIPT_C2, "How often does Linh practice swimming?",
-      ["Every day", "Once a week", "On Tuesdays and Thursdays", "Only on Saturdays"], 2,
-      "She practices on Tuesdays and Thursdays, which is twice a week.",
-      "Cô ấy luyện tập vào thứ Ba và thứ Năm, tức là hai buổi mỗi tuần."),
-    LT(SCRIPT_C2, "What happened last Saturday?",
-      ["She joined the swimming club.", "She won first prize.", "She missed her practice.", "She finished second in a competition."], 3,
-      "Last Saturday she took part in her first small competition and finished second.",
-      "Thứ Bảy tuần trước cô ấy tham gia cuộc thi nhỏ đầu tiên và về nhì."),
-    LT(SCRIPT_C3, "Until what time is today's special available?",
-      ["Until noon", "Until 2 p.m.", "Until 3 p.m.", "Until 4 p.m."], 1,
-      "The offer is available until two o'clock in the afternoon. The price of four dollars is a distractor.",
-      "Ưu đãi có đến hai giờ chiều. Giá bốn đô la là thông tin gây nhiễu.")
+    ...grp({ g: "C1", task: "Task 1. Cloze test — Hat ru folk music.", passage: PASS_T3_HATRU }, [
+      MC("Reading · Cloze", "Blank (15)", ["for", "as", "with", "like"], 1,
+        "“Taking … as an example” is a fixed phrase.", "Cụm cố định: “take … as an example” (lấy … làm ví dụ)."),
+      MC("Reading · Cloze", "Blank (16)", ["from", "in", "at", "on"], 0,
+        "“taken from folklore poems” — taken from a source.", "“taken from folklore poems” — được lấy từ thơ ca dân gian."),
+      MC("Reading · Cloze", "Blank (17)", ["Because", "Instead", "Aware", "In spite"], 2,
+        "“Aware of the artistic beauty of Hat ru, …” — adjective + of, used as a participial phrase at the start of the sentence.", "“Aware of the artistic beauty …” — tính từ + of, mở đầu câu như một cụm bổ nghĩa.")
+    ]),
+    ...grp({ g: "C2", task: "Task 2. Reading comprehension — Robots in medicine.", passage: PASS_T3_ROBOT }, [
+      MC("Reading · Main idea", "What is the passage mainly about?", ["The history of the robot invention", "The robots used in medical centres", "The various applications of robots", "How convenient a doctor controls a robot"], 2,
+        "The text describes robots exploring places, working in hospitals and doing operations — various applications.", "Bài nêu robot khám phá nơi mới, làm việc ở bệnh viện, phẫu thuật … → các ứng dụng đa dạng của robot."),
+      MC("Reading · Vocabulary", "The word “cutting-edge” in the passage is closest in meaning to ______.", ["most precise", "sharpest", "most advanced", "out of date"], 2,
+        "“cutting-edge technology” = the most advanced technology.", "“cutting-edge technology” = công nghệ tiên tiến nhất."),
+      MC("Reading · Detail", "In the field of science, a robot can assist scientists in ______.", ["preventing sea level rise", "looking for mysterious creatures", "handling life-threatening tasks of investigating marine life", "inspecting patients remotely"], 2,
+        "Robots help uncover the mystery of the deep cold ocean, which is dangerous for a normal body — i.e. dangerous marine investigation.", "Robot giúp khám phá bí ẩn đại dương lạnh sâu vốn nguy hiểm cho cơ thể người — tức xử lý nhiệm vụ nguy hiểm khi nghiên cứu sinh vật biển.")
+    ])
   ],
   D: [
-    WR("It takes + O + time + to V1 ↔ spend + time + V-ing", "Rewrite the sentence using “spend”. Begin with “Tuan”.",
-      "It takes Tuan twenty minutes to cycle to the park.",
-      ["Tuan spends twenty minutes cycling to the park", "Tuan spends 20 minutes cycling to the park"],
-      ["tuan spends", "cycling to the park"], "Tuan spends twenty minutes cycling to the park.",
-      "It takes + O + time + to-V1 ↔ S + spend + time + V-ing. Keep the simple present: “Tuan spends … cycling”.",
-      "It takes + O + time + to-V1 ↔ S + spend + time + V-ing. Giữ nguyên hiện tại đơn: “Tuan spends … cycling”."),
-    WR("Past Simple → Present Perfect", "Rewrite the sentence so that it keeps the same meaning. Use the present perfect negative.",
-      "The last time we went camping was in 2022.",
-      ["We haven't gone camping since 2022", "We haven't been camping since 2022"],
-      ["have not", "since 2022"], "We haven't gone camping since 2022.",
-      "The last time + S + V2 + was + time ↔ S + haven't + V3 + since + point in time. “2022” is a point in time, so we use “since”.",
-      "The last time + S + V2 + was + thời gian ↔ S + haven't + V3 + since + mốc thời gian. “2022” là mốc thời gian nên dùng “since”."),
-    WR("Passive Voice", "Rewrite the sentence in the passive voice. Begin with “The streets”.",
-      "Workers clean the streets every morning.",
-      ["The streets are cleaned every morning", "The streets are cleaned by workers every morning", "The streets are cleaned by the workers every morning"],
-      ["are cleaned"], "The streets are cleaned every morning.",
-      "Passive present simple: object + are + past participle. “by workers” can be kept or omitted because the agent is not important.",
-      "Bị động hiện tại đơn: tân ngữ + are + V3. Có thể giữ hoặc bỏ “by workers” vì tác nhân không quan trọng."),
-    WR("Comparison", "Rewrite the sentence so that it keeps the same meaning. Begin with “Coffee”.",
-      "Tea is cheaper than coffee here.",
-      ["Coffee is more expensive than tea here", "Coffee is not as cheap as tea here"],
-      ["coffee is", "tea here"], "Coffee is more expensive than tea here.",
-      "The opposite adjective can express the same comparison: cheaper ↔ more expensive. We can also use “not as + adjective + as”: Coffee is not as cheap as tea.",
-      "Dùng tính từ trái nghĩa vẫn giữ nguyên nghĩa: cheaper ↔ more expensive. Cũng có thể dùng “not as + tính từ + as”: Coffee is not as cheap as tea."),
-    WR("To + V1 after “ask somebody”", "Write a complete sentence from the cues. Do not change the order of the cues, but add words and change verb forms where needed.",
-      "My mother / ask / me / buy / some milk / on my way home",
-      ["My mother asked me to buy some milk on my way home", "My mother asks me to buy some milk on my way home"],
-      ["me to buy some milk"], "My mother asked me to buy some milk on my way home.",
-      "The pattern is ask + somebody + to-V1: asked me to buy. Either past simple or simple present is acceptable here.",
-      "Cấu trúc: ask + ai đó + to-V1: asked me to buy. Có thể dùng quá khứ đơn hoặc hiện tại đơn trong câu này.")
+    ...grp({ g: "D1", task: "Task 1. Word reordering — rearrange the words to make a complete sentence." }, [
+      WR("Word order · Past simple", "Rearrange the words to make a complete sentence.",
+        "Last week / I / saw / an advertisement / for / finding volunteers / to / teach / homeless children / at the local charity centre.",
+        ["Last week I saw an advertisement for finding volunteers to teach homeless children at the local charity centre"],
+        ["last week i saw an advertisement"], "Last week I saw an advertisement for finding volunteers to teach homeless children at the local charity centre.",
+        "Time expression first (Last week), then subject + past simple (I saw) + object (an advertisement for finding volunteers) + to-infinitive of purpose (to teach homeless children) + place.",
+        "Trạng từ thời gian đứng đầu (Last week), rồi chủ ngữ + quá khứ đơn (I saw) + tân ngữ (an advertisement for finding volunteers) + to-V chỉ mục đích (to teach homeless children) + nơi chốn."),
+      WR("Word order · Past continuous", "Rearrange the words to make a complete sentence.",
+        "Someone / rang the doorbell / while / I and my mother / were / cooking in the kitchen.",
+        ["Someone rang the doorbell while I and my mother were cooking in the kitchen", "Someone rang the doorbell while my mother and I were cooking in the kitchen"],
+        ["rang the doorbell while"], "Someone rang the doorbell while I and my mother were cooking in the kitchen.",
+        "Past simple for the short action (rang the doorbell), “while” + past continuous for the longer action (were cooking).",
+        "Quá khứ đơn cho hành động ngắn (rang the doorbell), “while” + quá khứ tiếp diễn cho hành động dài (were cooking)."),
+      WR("Word order · Thanks to + N", "Rearrange the words to make a complete sentence.",
+        "Thanks to / AI software, / customers / can / easily / book / flights and hotels / for / their holidays.",
+        ["Thanks to AI software customers can easily book flights and hotels for their holidays"],
+        ["thanks to ai software"], "Thanks to AI software, customers can easily book flights and hotels for their holidays.",
+        "Thanks to + noun phrase, then subject + modal + adverb + verb + object: customers can easily book flights and hotels.",
+        "Thanks to + cụm danh từ, sau đó chủ ngữ + modal + trạng từ + động từ + tân ngữ: customers can easily book flights and hotels.")
+    ])
   ]
 };
 
@@ -633,16 +650,16 @@ const DRILL_LAST = [
 const DRILL_PASS = [
   WR("Passive · present simple", "Rewrite the sentence in the passive voice. Begin with “Rice”.",
     "Farmers grow rice in the Mekong Delta.",
-    ["Rice is grown in the Mekong Delta", "Rice is grown by farmers in the Mekong Delta"],
-    ["is grown"], "Rice is grown in the Mekong Delta.",
+    ["Rice is grown in the Mekong Delta", "Rice is grown in the Mekong Delta by farmers", "Rice is grown by farmers in the Mekong Delta"],
+    ["is grown"], "Rice is grown in the Mekong Delta by farmers.",
     "Active present simple → passive: object + am/is/are + past participle. “Rice” is uncountable and singular, so “is grown”. “by farmers” can be omitted.",
     "Chủ động hiện tại đơn → bị động: tân ngữ + am/is/are + V3. “Rice” là danh từ không đếm được, số ít nên dùng “is grown”. Có thể bỏ “by farmers”."),
   WR("Passive · past simple", "Rewrite the sentence in the passive voice. Begin with “This bridge”.",
     "The company built this bridge in 2015.",
-    ["This bridge was built in 2015", "This bridge was built by the company in 2015"],
-    ["was built"], "This bridge was built by the company in 2015.",
-    "Active past simple → passive: object + was/were + past participle. “This bridge” is singular, so “was built”.",
-    "Chủ động quá khứ đơn → bị động: tân ngữ + was/were + V3. “This bridge” là số ít nên dùng “was built”."),
+    ["This bridge was built in 2015", "This bridge was built in 2015 by the company", "This bridge was built by the company in 2015"],
+    ["was built"], "This bridge was built in 2015 by the company.",
+    "Active past simple → passive: object + was/were + past participle. “This bridge” is singular, so “was built”. Put the time before the agent: … in 2015 by the company.",
+    "Chủ động quá khứ đơn → bị động: tân ngữ + was/were + V3. “This bridge” là số ít nên dùng “was built”. Thời gian đặt trước tác nhân: … in 2015 by the company."),
   WR("Passive · present perfect", "Rewrite the sentence in the passive voice. Begin with “My wallet”.",
     "Someone has stolen my wallet.",
     ["My wallet has been stolen"],
@@ -651,15 +668,15 @@ const DRILL_PASS = [
     "Chủ động hiện tại hoàn thành → bị động: tân ngữ + has/have been + V3. “Someone” không xác định nên bỏ."),
   WR("Passive · present simple", "Rewrite the sentence in the passive voice. Begin with “This library”.",
     "Students use this library every day.",
-    ["This library is used every day", "This library is used by students every day"],
-    ["is used"], "This library is used by students every day.",
+    ["This library is used every day", "This library is used every day by students", "This library is used by students every day"],
+    ["is used"], "This library is used every day by students.",
     "Present simple passive: is/are + past participle. “This library” is singular, so “is used”.",
     "Bị động hiện tại đơn: is/are + V3. “This library” là số ít nên dùng “is used”."),
   WR("Passive · past simple", "Rewrite the sentence in the passive voice. Begin with “This cake”.",
     "Her grandmother made this cake yesterday.",
-    ["This cake was made by her grandmother yesterday", "This cake was made yesterday by her grandmother"],
-    ["was made", "her grandmother"], "This cake was made by her grandmother yesterday.",
-    "Past simple passive: was/were + past participle. Here the agent “her grandmother” is useful information, so we keep it with “by”.",
+    ["This cake was made yesterday by her grandmother", "This cake was made by her grandmother yesterday"],
+    ["was made", "her grandmother"], "This cake was made yesterday by her grandmother.",
+    "Past simple passive: was/were + past participle. Here the agent “her grandmother” is useful information, so we keep it with “by” after the time word: … yesterday by her grandmother.",
     "Bị động quá khứ đơn: was/were + V3. Ở đây tác nhân “her grandmother” là thông tin quan trọng nên giữ lại với “by”."),
   WR("Passive · present perfect", "Rewrite the sentence in the passive voice. Begin with “The road”.",
     "They have repaired the road.",
@@ -669,26 +686,26 @@ const DRILL_PASS = [
     "Bị động hiện tại hoàn thành: has/have been + V3. “The road” là số ít nên dùng “has been repaired”. Thường bỏ “by them”."),
   WR("Passive · present simple", "Rewrite the sentence in the passive voice. Begin with “The beach”.",
     "People clean the beach every weekend.",
-    ["The beach is cleaned every weekend", "The beach is cleaned by people every weekend"],
+    ["The beach is cleaned every weekend", "The beach is cleaned every weekend by people", "The beach is cleaned by people every weekend"],
     ["is cleaned"], "The beach is cleaned every weekend.",
     "Present simple passive: is + past participle. “People” is a general agent, so “by people” is not needed.",
     "Bị động hiện tại đơn: is + V3. “People” là tác nhân chung chung nên không cần “by people”."),
   WR("Passive · past simple", "Rewrite the sentence in the passive voice. Begin with “The walls”.",
     "Mr. Long painted the walls last week.",
-    ["The walls were painted by Mr. Long last week", "The walls were painted last week by Mr. Long", "The walls were painted by Mr Long last week", "The walls were painted last week by Mr Long"],
-    ["were painted", "long"], "The walls were painted by Mr. Long last week.",
-    "“The walls” is plural, so we use “were painted”. The agent “Mr. Long” is kept with “by”.",
+    ["The walls were painted last week by Mr. Long", "The walls were painted by Mr. Long last week", "The walls were painted last week by Mr Long", "The walls were painted by Mr Long last week"],
+    ["were painted", "long"], "The walls were painted last week by Mr. Long.",
+    "“The walls” is plural, so we use “were painted”. The agent “Mr. Long” is kept with “by”, placed after the time: … last week by Mr. Long.",
     "“The walls” là số nhiều nên dùng “were painted”. Tác nhân “Mr. Long” được giữ lại với “by”."),
   WR("Passive · present simple", "Rewrite the sentence in the passive voice. Begin with “Ha Long Bay”.",
     "Many tourists visit Ha Long Bay every year.",
-    ["Ha Long Bay is visited by many tourists every year"],
-    ["is visited by many tourists"], "Ha Long Bay is visited by many tourists every year.",
-    "Present simple passive: is + past participle. The agent “many tourists” is meaningful, so we keep “by many tourists”.",
+    ["Ha Long Bay is visited every year by many tourists", "Ha Long Bay is visited by many tourists every year"],
+    ["is visited"], "Ha Long Bay is visited every year by many tourists.",
+    "Present simple passive: is + past participle. The agent “many tourists” is meaningful, so we keep “by many tourists”, placed after the time: … every year by many tourists.",
     "Bị động hiện tại đơn: is + V3. Tác nhân “many tourists” có ý nghĩa nên giữ lại “by many tourists”."),
   WR("Passive · present perfect", "Rewrite the sentence in the passive voice. Begin with “Hundreds of trees”.",
     "The city has planted hundreds of trees this year.",
-    ["Hundreds of trees have been planted this year", "Hundreds of trees have been planted by the city this year", "Hundreds of trees have been planted this year by the city"],
-    ["have been planted"], "Hundreds of trees have been planted by the city this year.",
+    ["Hundreds of trees have been planted this year", "Hundreds of trees have been planted this year by the city", "Hundreds of trees have been planted by the city this year"],
+    ["have been planted"], "Hundreds of trees have been planted this year by the city.",
     "Present perfect passive: have been + past participle. “Hundreds of trees” is plural, so “have been planted”.",
     "Bị động hiện tại hoàn thành: have been + V3. “Hundreds of trees” là số nhiều nên dùng “have been planted”.")
 ];
@@ -697,7 +714,7 @@ const DRILL_PASS = [
 const DRILL_DEFS = {
   "DRILL-SPEND": { name: "Drill · It takes → spend", focus: "It takes / took + time + to V ↔ S + spend(s) / spent + time + V-ing", pool: DRILL_SPEND },
   "DRILL-LAST":  { name: "Drill · last → haven't", focus: "S + last + V2 + … ago/in ↔ S + haven't/hasn't + V3 + for/since", pool: DRILL_LAST },
-  "DRILL-PASS":  { name: "Drill · Active → Passive", focus: "Active → Passive (present simple, past simple, present perfect)", pool: DRILL_PASS },
+  "DRILL-PASS":  { name: "Drill · Active → Passive", focus: "Active → Passive (present simple, past simple, present perfect) · time/place before “by”", pool: DRILL_PASS },
   "DRILL-MIX":   { name: "Drill · Mixed 3 structures", focus: "4 random questions from each of the 3 structures", pool: [] }
 };
 Object.keys(DRILL_DEFS).forEach(id => {
@@ -708,21 +725,22 @@ Object.keys(DRILL_DEFS).forEach(id => {
 /* ===================== APP ===================== */
 "use strict";
 const PART_META = {
-  A: { title: "Part A · Grammar & Vocabulary", vi: "Trắc nghiệm ngữ pháp – từ vựng", points: 3.0 },
-  B: { title: "Part B · Fill in the blank", vi: "Điền chỗ trống", points: 2.0 },
-  C: { title: "Part C · Listening", vi: "Nghe hiểu", points: 2.5 },
-  D: { title: "Part D · Sentence writing", vi: "Viết lại câu", points: 2.5 }
+  A: { title: "Part A · Listening", vi: "Nghe hiểu", points: 2.0 },
+  B: { title: "Part B · Language Focus", vi: "Ngôn ngữ (phát âm, trọng âm, ngữ pháp, từ vựng)", points: 3.0 },
+  C: { title: "Part C · Reading", vi: "Đọc hiểu", points: 2.5 },
+  D: { title: "Part D · Writing", vi: "Viết", points: 2.5 }
 };
 const SECS = ["A", "B", "C", "D"];
 const LS_KEY = "eng_practice_history", LS_LAST = "eng_practice_lastset", COOKIE = "eng_practice_meta";
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmt = s => esc(s).replace(/\[\[(.+?)\]\]/g, "<u>$1</u>");
 const round2 = n => Math.round((n + Number.EPSILON) * 100) / 100;
 const fmtTime = s => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 
-const S = { view: "home", setId: null, items: [], idx: 0, answers: {}, startedAt: 0, deadline: null, durationMin: 30, timerId: null,
-  cfg: { duration: 30, shuffle: true, set: "random" }, record: null };
+const S = { view: "home", setId: null, items: [], idx: 0, answers: {}, startedAt: 0, deadline: null, durationMin: 60, timerId: null,
+  cfg: { duration: 60, shuffle: true, set: "random" }, record: null };
 
 /* ---------- utilities ---------- */
 function shuffleArray(arr) { // Fisher–Yates, returns a new array
@@ -768,9 +786,11 @@ function normalizeText(s) { // case-insensitive, trimmed, contractions expanded,
 function checkWrite(it, text) {
   const u = normalizeText(text);
   if (!u) return { status: "blank", frac: 0 };
-  if (it.accept.map(normalizeText).includes(u)) return { status: "correct", frac: 1 };
-  const keys = (it.key || []).map(normalizeText);
-  if (keys.length && keys.every(k => u.includes(k))) return { status: "partial", frac: .5 };
+  const acc = it.accept.map(normalizeText), keys = (it.key || []).map(normalizeText);
+  const cands = [u];
+  if (it.pre) { const p = normalizeText(it.pre); if (!u.startsWith(p)) cands.push(normalizeText(it.pre + " " + text)); } // learner may type only the rest
+  if (cands.some(c => acc.includes(c))) return { status: "correct", frac: 1 };
+  if (keys.length && cands.some(c => keys.every(k => c.includes(k)))) return { status: "partial", frac: .5 };
   return { status: "wrong", frac: 0 };
 }
 function checkAnswer(it, val) {
@@ -781,6 +801,7 @@ function checkAnswer(it, val) {
 function calculateScore(items, answers) {
   const bd = {}; SECS.forEach(s => bd[s] = { earned: 0, max: 0, correct: 0, partial: 0, blank: 0, total: 0 });
   const results = items.map(it => {
+    if (it.type === "essay") return { it, status: "info", pts: 0 }; // paragraph / letter: self-check only
     const r = checkAnswer(it, answers[it.id]), pts = it.points * r.frac, b = bd[it.sec];
     b.total++; b.earned += pts; b.max += it.points;
     if (r.status === "correct") b.correct++; else if (r.status === "partial") b.partial++; else if (r.status === "blank") b.blank++;
@@ -802,11 +823,17 @@ function buildAttempt(setId, shuffle) {
   const set = QUESTION_SETS[setId], items = [];
   SECS.forEach(sec => {
     let list = set[sec].map((q, i) => ({ ...q, id: `${setId}-${sec}${i + 1}`, sec }));
-    if (shuffle && (sec !== "D" || set.drill)) list = shuffleArray(list);
-    const pts = (set.drill ? 10 : PART_META[sec].points) / (list.length || 1);
+    if (shuffle) { // drills: shuffle everything; tests: only groups whose id starts with "S:" (independent questions)
+      if (set.drill) list = shuffleArray(list);
+      else { const out = []; let i = 0;
+        while (i < list.length) { let j = i; while (j < list.length && list[j].g === list[i].g) j++;
+          let run = list.slice(i, j); if (String(list[i].g || "").startsWith("S:")) run = shuffleArray(run); out.push(...run); i = j; }
+        list = out; }
+    }
+    const scored = list.filter(q => q.type !== "essay").length, pts = (set.drill ? 10 : PART_META[sec].points) / (scored || 1);
     list.forEach(q => {
-      if (q.o) { let opts = q.o.map((t, i) => ({ t, c: i === q.a })); if (shuffle) opts = shuffleArray(opts); q.opts = opts.map(x => x.t); q.ans = opts.findIndex(x => x.c); }
-      q.points = pts; items.push(q);
+      if (q.o) { let opts = q.o.map((t, i) => ({ t, c: i === q.a })); if (shuffle && !q.fix) opts = shuffleArray(opts); q.opts = opts.map(x => x.t); q.ans = opts.findIndex(x => x.c); }
+      q.points = q.type === "essay" ? 0 : pts; items.push(q);
     });
   });
   return items;
@@ -825,17 +852,44 @@ function saveHistory(rec) {
   saveCookieMeta(rec);
 }
 
-/* ---------- listening helpers ---------- */
-function ttsSupported() { return "speechSynthesis" in window; }
-function ttsStop() { if (ttsSupported()) speechSynthesis.cancel(); $$("[data-tts-state]").forEach(b => b.textContent = "▶ Play (AI voice)"); }
-function ttsPlay(text, btn) {
+/* ---------- listening (browser AI voice): intro → beep → recording ×2 → closing ---------- */
+const TTS = { run: 0, key: null, state: "idle", label: "" };
+const ttsSupported = () => "speechSynthesis" in window;
+const wait = ms => new Promise(r => setTimeout(r, ms));
+function ttsStop() { TTS.run++; TTS.state = "idle"; TTS.key = null; if (ttsSupported()) speechSynthesis.cancel(); updateTTSUI(); }
+function updateTTSUI() {
+  const b = $("#ttsBtn"), st = $("#ttsStatus"); if (!b) return;
+  const it = S.items[S.idx], mine = TTS.state !== "idle" && it && TTS.key === it.listen;
+  b.textContent = mine ? "■ Stop" : "▶ Play (AI voice)"; if (st) st.textContent = mine ? TTS.label : "";
+}
+function pickVoices() {
+  const all = ttsSupported() ? speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang)) : [];
+  const fem = all.find(v => /female|zira|samantha|susan|karen|victoria|jenny|aria|allison|ava|serena|moira|tessa/i.test(v.name));
+  const mal = all.find(v => /(^|[^a-z])male|david|mark|guy|daniel|alex|george|james|fred|ryan|thomas/i.test(v.name) && !/female/i.test(v.name));
+  const narr = all.find(v => /^en[-_](US|GB)/i.test(v.lang)) || all[0];
+  return { n: narr, f: fem, m: mal };
+}
+function beep() { try { const c = new (window.AudioContext || window.webkitAudioContext)(), o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; g.gain.value = .15; o.connect(g); g.connect(c.destination); o.start(); setTimeout(() => { o.stop(); c.close(); }, 350); } catch (e) {} }
+async function ttsPlayScript(key) {
   if (!ttsSupported()) { toast("Trình duyệt không hỗ trợ đọc văn bản (TTS). Hãy dùng Chrome, Edge hoặc Safari."); return; }
-  ttsStop();
-  const u = new SpeechSynthesisUtterance(text), voices = speechSynthesis.getVoices();
-  u.lang = "en-US"; u.rate = parseFloat(($("#ttsRate") || {}).value || "0.9");
-  const v = voices.find(x => /^en[-_]US/i.test(x.lang)) || voices.find(x => /^en/i.test(x.lang)); if (v) u.voice = v;
-  u.onend = u.onerror = () => { btn.textContent = "▶ Play (AI voice)"; };
-  btn.textContent = "■ Stop"; speechSynthesis.speak(u);
+  ttsStop(); const run = ++TTS.run; TTS.key = key; TTS.state = "play";
+  const sc = LISTEN[key], V = pickVoices(), rate = parseFloat(($("#ttsRate") || {}).value || "0.9");
+  const speak = (text, v, p) => new Promise(res => { if (run !== TTS.run) return res(); const u = new SpeechSynthesisUtterance(text); u.lang = "en-US"; if (v) u.voice = v; u.pitch = p; u.rate = rate; u.onend = u.onerror = () => res(); speechSynthesis.speak(u); });
+  const say = async (text, kind) => {
+    const c = kind === "n" ? { v: V.n, p: 1 } : kind === "f" ? { v: V.f || V.n, p: V.f ? 1 : 1.3 } : { v: V.m || V.n, p: V.m ? 1 : .75 };
+    for (const part of (text.match(/[^.!?]+[.!?]*/g) || [text])) { if (run !== TTS.run) return; await speak(part.trim(), c.v, c.p); }
+  };
+  const label = t => { if (run === TTS.run) { TTS.label = t; updateTTSUI(); } };
+  label("Đoạn dạo đầu (hướng dẫn)…"); await say(sc.intro, "n");
+  for (let pass = 1; pass <= 2 && run === TTS.run; pass++) {
+    if (pass === 2) { label("Chuẩn bị nghe lần 2…"); await wait(2500); await say("Now, listen to the recording again.", "n"); }
+    await wait(600); beep(); await wait(700);
+    label(`Đang phát bản ghi · lần ${pass}/2`);
+    for (const seg of sc.segs) { await say(seg.t, seg.g); await wait(350); }
+  }
+  if (run !== TTS.run) return;
+  label("Kết thúc"); await wait(800); await say("That is the end of the recording. You now have time to check your answers.", "n");
+  if (run === TTS.run) { TTS.state = "idle"; TTS.key = null; updateTTSUI(); }
 }
 
 /* ---------- timer ---------- */
@@ -863,7 +917,7 @@ function renderHome() {
   <section class="card enter">
     <span class="secname">Grammar & Skills Practice</span>
     <h1>Luyện tiếng Anh tổng hợp · Thang điểm 10</h1>
-    <p class="muted">24 câu · 4 phần · lưu lịch sử · giải thích song ngữ Anh–Việt. Trình độ pre-intermediate → intermediate (B1).</p>
+    <p class="muted">3 đề Practice Test · 4 phần (Listening – Language Focus – Reading – Writing) · lưu lịch sử · giải thích song ngữ Anh–Việt. Trình độ pre-intermediate → intermediate (B1).</p>
     <h2 style="margin-top:18px">Thời gian làm bài</h2>
     <div class="chips" role="radiogroup" aria-label="Thời gian làm bài">${durs.map(d => `<button class="chip" role="radio" aria-checked="${c.duration === d}" data-d="${d}">${d ? d + " phút" : "Không giới hạn"}</button>`).join("")}</div>
     <div class="row" style="margin-top:16px;gap:20px">
@@ -873,20 +927,15 @@ function renderHome() {
     <div style="margin-top:20px"><button class="btn primary lg" id="startBtn">▶ Start / New attempt</button></div>
   </section>
   <section class="card enter"><h2>Cấu trúc bài làm</h2>
-    <table class="parts"><tr><th>Phần</th><th>Dạng bài</th><th>Số câu</th><th>Điểm</th></tr>
-    ${SECS.map(s => `<tr><td><b>${s}</b></td><td>${PART_META[s].vi}<br><span class="muted small">${PART_META[s].title}</span></td><td>${QUESTION_SETS.A[s].length}</td><td>${PART_META[s].points.toFixed(1)}</td></tr>`).join("")}
-    <tr><td></td><td><b>Tổng</b></td><td><b>24</b></td><td><b>10.0</b></td></tr></table>
-    <p class="muted small">Phần D: đúng hoàn toàn được trọn điểm, trả lời đúng một phần (vàng ⚠) được 50% điểm câu đó.</p>
+    <table class="parts"><tr><th>Phần</th><th>Dạng bài</th><th>Số câu (T1 / T2 / T3)</th><th>Điểm</th></tr>
+    ${SECS.map(s => `<tr><td><b>${s}</b></td><td>${PART_META[s].vi}<br><span class="muted small">${PART_META[s].title}</span></td><td>${["T1", "T2", "T3"].map(k => QUESTION_SETS[k][s].filter(q => q.type !== "essay").length).join(" / ")}</td><td>${PART_META[s].points.toFixed(1)}</td></tr>`).join("")}
+    <tr><td></td><td><b>Tổng</b></td><td><b>${["T1", "T2", "T3"].map(k => SECS.reduce((n, s) => n + QUESTION_SETS[k][s].filter(q => q.type !== "essay").length, 0)).join(" / ")}</b></td><td><b>10.0</b></td></tr></table>
+    <p class="muted small">Điểm mỗi phần chia đều cho các câu tự chấm của phần đó. Viết lại câu: đúng hoàn toàn được trọn điểm, đúng một phần (vàng ⚠) được 50%. Đoạn văn / thư cuối bài chỉ để tự kiểm tra (có bài mẫu), không tính điểm. Phần nghe dùng giọng đọc AI của trình duyệt, có đoạn dạo đầu và phát 2 lần.</p>
   </section>
   <section class="card enter"><h2>🎯 Luyện riêng 3 cấu trúc trọng tâm</h2>
     <p class="muted small">Mỗi bài gồm viết lại câu, tính điểm quy đổi thang 10, có lưu lịch sử và giải thích EN + VI. Dùng thời gian và tùy chọn xáo trộn ở trên.</p>
     <div class="grid">${Object.keys(DRILL_DEFS).map(id => `<button class="btn drillBtn" data-id="${id}" style="text-align:left"><b>${esc(DRILL_DEFS[id].name)}</b><br><span class="small muted">${id === "DRILL-MIX" ? "12 câu" : DRILL_DEFS[id].pool.length + " câu"} · ${esc(DRILL_DEFS[id].focus)}</span></button>`).join("")}</div></section>
-  <section class="card enter"><h2>🎧 Nguồn nghe tham khảo (luyện thêm, không chấm điểm)</h2>
-    <ul class="small">
-      <li><a href="https://learningenglish.voanews.com/a/3699145.html" target="_blank" rel="noopener">VOA Learning English – Making Healthy Choices ↗</a> (dùng trong Set A)</li>
-      <li><a href="https://learningenglish.voanews.com/a/3959331.html" target="_blank" rel="noopener">VOA Learning English – 11 Apps to Help People Eat Healthy and Stay Fit ↗</a></li>
-      <li><a href="https://www.bbc.co.uk/learningenglish" target="_blank" rel="noopener">BBC Learning English – 6 Minute English ↗</a></li>
-    </ul></section>`;
+  `;
   $("#hBtn").onclick = () => go("history");
   $$(".chip[data-d]").forEach(b => b.onclick = () => { S.cfg.duration = +b.dataset.d; $$(".chip[data-d]").forEach(x => x.setAttribute("aria-checked", x === b)); });
   $("#cShuf").onchange = e => S.cfg.shuffle = e.target.checked;
@@ -916,140 +965,4 @@ function renderQuiz() {
     <div class="in"><div class="bar" style="width:100%"><i id="prog"></i></div></div></div>
     <div class="wrap" style="padding-top:14px"><section class="card" id="qbody"></section>
     <div class="navrow"><button class="btn" id="prevBtn">← Câu trước</button><button class="btn" id="nextBtn">Câu sau →</button></div>
-    <div class="card" style="margin-top:14px"><div class="small muted">Điều hướng câu hỏi · phím tắt: A–D chọn đáp án, ←/→ chuyển câu</div><div class="nav" id="navDots"></div>
-    <div style="margin-top:16px;text-align:right"><button class="btn primary" id="submitBtn">✔ Nộp bài</button></div></div></div>`;
-  $("#prevBtn").onclick = () => gotoQ(S.idx - 1); $("#nextBtn").onclick = () => gotoQ(S.idx + 1);
-  $("#submitBtn").onclick = () => {
-    const un = S.items.filter(it => !isAnswered(it)).length;
-    showModal({ title: "Nộp bài?", body: un ? `Bạn còn <b>${un}</b> câu chưa trả lời. Câu bỏ trống sẽ được tô vàng và không có điểm.` : "Bạn đã trả lời tất cả các câu.", okText: "Nộp bài", onOk: () => submitAttempt(false) });
-  };
-  renderQuestion(); tick();
-}
-const isAnswered = it => it.type === "write" ? !!(S.answers[it.id] || "").trim() : S.answers[it.id] !== undefined;
-function gotoQ(i) { if (i < 0 || i >= S.items.length) return; ttsStop(); S.idx = i; renderQuestion(); }
-
-function renderQuestion() { // draws the current question
-  const it = S.items[S.idx], L = "ABCD";
-  const blank = t => esc(t).replace(/____/g, '<span class="blank">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>');
-  let body = `<span class="secname">${PART_META[it.sec].title}</span> <span class="muted small">· Câu ${S.idx + 1}/${S.items.length}</span>`;
-  if (it.type === "listen") {
-    body += `<div class="audiobox" style="margin-top:12px">`;
-    if (it.audio) body += `<div class="small muted">${esc(it.audio.label)}</div><audio controls preload="none" referrerpolicy="no-referrer" src="${esc(it.audio.src)}" aria-label="Audio" onerror="this.nextElementSibling.hidden=false"></audio><div class="small" hidden style="color:#fde047">Không phát được audio trong trình duyệt này.</div><a class="btn small" href="${esc(it.audio.page)}" target="_blank" rel="noopener">Open audio ↗</a>`;
-    else body += `<div class="small muted">Nghe đoạn hội thoại/độc thoại ngắn (giọng đọc AI của trình duyệt), có thể nghe lại.</div><div class="row" style="margin-top:8px"><button class="btn" data-tts-state="1" id="ttsBtn">▶ Play (AI voice)</button><label class="small muted">Tốc độ <select id="ttsRate"><option value="0.8">0.8×</option><option value="0.9" selected>0.9×</option><option value="1">1×</option></select></label></div>${ttsSupported() ? "" : `<div class="small" style="color:#fde047">Trình duyệt không hỗ trợ TTS.</div>`}`;
-    body += `</div>`;
-  }
-  if (it.type === "write") {
-    body += `<div class="qtext">${esc(it.q)}</div><div class="srcbox">${esc(it.src)}</div>
-      <textarea class="w" id="wInput" rows="2" aria-label="Câu trả lời của bạn" placeholder="Type your answer here…" autocomplete="off" spellcheck="false">${esc(S.answers[it.id] || "")}</textarea>
-      <p class="muted small">Không phân biệt hoa/thường. Có thể viết tắt (don't) hoặc đầy đủ (do not).</p>`;
-  } else {
-    body += `<div class="qtext">${blank(it.q)}</div><div class="opts" role="radiogroup" aria-label="Đáp án">${it.opts.map((o, i) => `<button class="opt" role="radio" aria-checked="${S.answers[it.id] === i}" data-i="${i}"><span class="k">${L[i]}</span><span>${esc(o)}</span></button>`).join("")}</div>`;
-  }
-  const card = $("#qbody"); card.innerHTML = body; card.classList.remove("enter"); void card.offsetWidth; card.classList.add("enter");
-  $$(".opt", card).forEach(b => { b.onpointerdown = addRipple; b.onclick = () => selectOption(+b.dataset.i); });
-  const tb = $("#ttsBtn"); if (tb) tb.onclick = () => (tb.textContent.startsWith("■") ? ttsStop() : ttsPlay(it.tts, tb));
-  const wi = $("#wInput"); if (wi) wi.oninput = () => { S.answers[it.id] = wi.value; updateProgress(); };
-  $("#prevBtn").disabled = S.idx === 0; $("#nextBtn").disabled = S.idx === S.items.length - 1;
-  updateProgress();
-}
-function selectOption(i) { const it = S.items[S.idx]; S.answers[it.id] = i; $$("#qbody .opt").forEach((b, k) => b.setAttribute("aria-checked", k === i)); updateProgress(); }
-function updateProgress() { // progress bar + navigator dots
-  const done = S.items.filter(isAnswered).length;
-  $("#prog").style.width = (done / S.items.length * 100) + "%"; $("#progTxt").textContent = `${done}/${S.items.length} đã trả lời`;
-  let html = "", cur = "";
-  S.items.forEach((it, i) => { if (it.sec !== cur) { cur = it.sec; html += `<div class="navsec">Part ${cur}</div>`; }
-    html += `<button class="dot ${isAnswered(it) ? "done" : ""} ${i === S.idx ? "cur" : ""}" data-i="${i}" aria-label="Câu ${i + 1}${isAnswered(it) ? " đã trả lời" : ""}">${i + 1}</button>`; });
-  $("#navDots").innerHTML = html; $$("#navDots .dot").forEach(b => b.onclick = () => gotoQ(+b.dataset.i));
-}
-document.addEventListener("keydown", e => {
-  if (S.view !== "quiz" || $("#modal-root").innerHTML) return;
-  if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
-  const it = S.items[S.idx]; const k = e.key.toLowerCase();
-  if (e.key === "ArrowRight") gotoQ(S.idx + 1); else if (e.key === "ArrowLeft") gotoQ(S.idx - 1);
-  else if (it && it.opts && "abcd".includes(k) && k.length === 1 && "abcd".indexOf(k) < it.opts.length) selectOption("abcd".indexOf(k));
-});
-
-function submitAttempt(auto) {
-  clearInterval(S.timerId); ttsStop();
-  const spentSec = Math.min(Math.floor((Date.now() - S.startedAt) / 1000), S.durationMin ? S.durationMin * 60 : 1e9);
-  const { score, bd, results } = calculateScore(S.items, S.answers);
-  const answers = results.map(r => { const it = r.it, v = S.answers[it.id], w = it.type === "write";
-    return { questionId: it.id, userAnswer: w ? (v || "") : (v === undefined ? "" : it.opts[v]),
-      correct: r.status === "correct" ? true : r.status === "wrong" ? false : null,
-      explanationEn: it.en, explanationVi: it.vi,
-      sec: it.sec, topic: it.topic, q: it.q, src: it.src || "", opts: it.opts || null, correctAnswer: w ? it.model : it.opts[it.ans],
-      status: r.status, points: round2(r.pts), max: round2(it.points),
-      transcript: it.tts || it.notes || "", audioPage: it.audio ? (it.audio.transcriptPage || it.audio.page) : "" }; });
-  const rec = { id: Date.now() + "-" + Math.random().toString(36).slice(2, 7), setId: S.setId, date: new Date().toISOString(), durationChosen: S.durationMin,
-    timeSpent: fmtTime(spentSec), score, breakdown: bd, answers };
-  saveHistory(rec); S.record = rec; S.auto = auto; go("result");
-}
-
-/* ---------- review cards (shared by result + history detail) ---------- */
-function renderReviewCard(a, n) {
-  const icon = { correct: "✓", wrong: "✗", partial: "⚠", blank: "⚠" }[a.status];
-  const label = { correct: "Correct · Đúng", wrong: "Incorrect · Sai", partial: "Partial · Một phần", blank: "Blank · Bỏ trống" }[a.status];
-  const L = "ABCD"; let inner = "";
-  if (a.opts) inner = `<div class="opts" style="margin-top:10px">${a.opts.map((o, i) => { const isC = o === a.correctAnswer, isU = o === a.userAnswer && a.userAnswer !== "";
-    return `<div class="opt static ${isC ? "correct" : isU ? "wrong" : ""}"><span class="k">${L[i]}</span><span>${esc(o)}</span>${isC ? " ✓" : isU ? " ✗ (bạn chọn)" : ""}</div>`; }).join("")}</div>`;
-  else inner = `<div class="srcbox">${esc(a.src)}</div><div class="ans-line"><b>Your answer:</b> ${a.userAnswer ? esc(a.userAnswer) : "<i class='muted'>(blank)</i>"}</div><div class="ans-line"><b>Model answer:</b> ${esc(a.correctAnswer)}</div>`;
-  const tr = a.transcript ? `<div class="tr"><b>Transcript / notes:</b> ${esc(a.transcript)}${a.audioPage ? ` <a href="${esc(a.audioPage)}" target="_blank" rel="noopener">Source ↗</a>` : ""}</div>` : "";
-  return `<article class="rc ${a.status} enter"><div class="row" style="justify-content:space-between"><span class="badge">${icon} ${label}</span><span class="muted small">${esc(a.sec)}${n} · ${esc(a.topic)} · ${a.points}/${a.max} pt</span></div>
-    <div class="qtext" style="font-size:1.05rem">${esc(a.q).replace(/____/g, "<span class='blank'>&nbsp;&nbsp;&nbsp;</span>")}</div>${inner}${tr}
-    <div class="ex"><b>Explanation (EN)</b>${esc(a.explanationEn)}</div><div class="ex vi"><b>Giải thích (VI)</b>${esc(a.explanationVi)}</div></article>`;
-}
-function reviewList(answers) {
-  const cnt = {}; return answers.map(a => { cnt[a.sec] = (cnt[a.sec] || 0) + 1; return renderReviewCard(a, cnt[a.sec]); }).join("");
-}
-
-function renderResult() {
-  const r = S.record, bd = r.breakdown, correct = SECS.reduce((s, k) => s + bd[k].correct, 0), partial = SECS.reduce((s, k) => s + bd[k].partial, 0), total = r.answers.length;
-  $("#app").innerHTML = `${topbar()}${S.auto ? `<div class="card" style="border-color:rgba(234,179,8,.6)">⏰ <b>Time's up!</b> Bài làm đã được nộp tự động.</div>` : ""}
-  <section class="card enter" style="text-align:center"><span class="secname">${esc(QUESTION_SETS[r.setId].name)} · ${esc(QUESTION_SETS[r.setId].focus)}</span>
-    <div class="score pulse" id="scoreNum" style="margin:14px 0 4px">0.00</div><div class="muted">/ 10</div>
-    <div class="grid" style="margin-top:18px;text-align:left">
-      <div class="stat"><span class="muted small">Thời gian</span><b>${r.timeSpent}</b></div>
-      <div class="stat"><span class="muted small">Số câu đúng</span><b>${correct}/${total}</b></div>
-      <div class="stat"><span class="muted small">Một phần / bỏ trống</span><b>${partial} / ${SECS.reduce((s, k) => s + bd[k].blank, 0)}</b></div></div></section>
-  <section class="card enter"><h2>Breakdown</h2><div class="grid">${SECS.filter(k => bd[k].total).map(k => `<div class="stat"><span class="muted small">${PART_META[k].vi}</span><b>${k}: ${bd[k].earned.toFixed(2)} / ${bd[k].max.toFixed(1)}</b><span class="small muted">${bd[k].correct}/${bd[k].total} đúng${bd[k].partial ? ` · ${bd[k].partial} một phần` : ""}</span><div class="pbar"><i style="width:${bd[k].earned / bd[k].max * 100}%"></i></div></div>`).join("")}</div>
-    <div class="row" style="margin-top:16px"><button class="btn primary" id="retry">↻ Làm lại</button><button class="btn" id="toHist">📜 Xem lịch sử</button><button class="btn" id="toHome">⌂ Về trang chủ</button></div></section>
-  <h2 style="margin-top:22px">Review &amp; explanations</h2>
-  <div class="chips" role="group" aria-label="Lọc"><button class="chip on" data-f="all">Tất cả</button><button class="chip" data-f="wrong">✗ Sai</button><button class="chip" data-f="partial">⚠ Thiếu / bỏ trống</button><button class="chip" data-f="correct">✓ Đúng</button></div>
-  <div id="rlist">${reviewList(r.answers)}</div>`;
-  animateNumber($("#scoreNum"), r.score); if (r.score >= 8) setTimeout(confetti, 600);
-  $("#retry").onclick = retryAttempt; $("#toHist").onclick = () => go("history"); $("#toHome").onclick = () => go("home");
-  bindFilter();
-}
-function bindFilter() {
-  $$(".chip[data-f]").forEach(b => b.onclick = () => { $$(".chip[data-f]").forEach(x => x.classList.toggle("on", x === b)); const f = b.dataset.f;
-    $$("#rlist .rc").forEach(c => { const st = c.classList.contains("blank") ? "partial" : [...c.classList].find(x => ["correct", "wrong", "partial"].includes(x)); c.hidden = f !== "all" && st !== f; }); });
-}
-
-/* ---------- history ---------- */
-function renderHistory() {
-  const h = loadHistory();
-  $("#app").innerHTML = `${topbar(`<button class="btn" id="hHome">⌂ Trang chủ</button>`)}<section class="card enter"><h1 style="font-size:1.6rem">Lịch sử làm bài</h1>
-  ${h.length ? `<div class="hist hd"><span>Ngày</span><span>Bộ đề</span><span>Thời gian làm</span><span>Điểm</span></div>${h.map((x, i) => `<div class="hist" tabindex="0" role="button" data-i="${i}" aria-label="Xem chi tiết lần làm ${i + 1}"><span>${new Date(x.date).toLocaleString("vi-VN")}</span><span>${esc(x.setId)}</span><span>${esc(x.timeSpent)}</span><span class="sc">${Number(x.score).toFixed(2)}/10</span></div>`).join("")}
-  <div class="row" style="margin-top:16px"><button class="btn" id="exp">⬇ Xuất JSON</button><button class="btn danger" id="del">🗑 Xóa lịch sử</button></div>` : `<p class="muted">Chưa có lần làm bài nào.</p>`}</section>`;
-  $("#hHome").onclick = () => go("home");
-  $$(".hist[data-i]").forEach(r => { const open = () => renderHistoryDetail(h[+r.dataset.i]); r.onclick = open; r.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } }; });
-  if (h.length) {
-    $("#exp").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(h, null, 2)], { type: "application/json" })); a.download = "eng_practice_history.json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
-    $("#del").onclick = () => showModal({ title: "Xóa toàn bộ lịch sử?", body: "Hành động này không thể hoàn tác.", okText: "Xóa", danger: true, onOk: () => { try { localStorage.removeItem(LS_KEY); } catch (e) {} document.cookie = COOKIE + "=;max-age=0;path=/"; renderHistory(); toast("Đã xóa lịch sử."); } });
-  }
-}
-function renderHistoryDetail(x) {
-  scrollTo(0, 0);
-  if (x.metaOnly || !x.answers.length) { toast("Chỉ có dữ liệu tóm tắt (cookie), không có chi tiết từng câu."); return; }
-  const bd = x.breakdown;
-  $("#app").innerHTML = `${topbar(`<button class="btn" id="back">← Lịch sử</button>`)}<section class="card enter"><span class="secname">${esc(x.setId)}</span> <span class="muted small">${new Date(x.date).toLocaleString("vi-VN")} · ${esc(x.timeSpent)}${x.durationChosen ? ` · giới hạn ${x.durationChosen} phút` : " · không giới hạn"}</span>
-  <div class="score" style="font-size:3.2rem;margin-top:8px">${Number(x.score).toFixed(2)} <span class="muted" style="font-size:1.2rem;-webkit-text-fill-color:#9ca3af">/ 10</span></div>
-  <div class="grid" style="margin-top:12px">${SECS.filter(k => bd[k].total).map(k => `<div class="stat"><span class="muted small">Part ${k}</span><b>${bd[k].earned.toFixed(2)} / ${bd[k].max.toFixed(1)}</b></div>`).join("")}</div></section>
-  <div id="rlist">${reviewList(x.answers)}</div>`;
-  $("#back").onclick = () => go("history");
-}
-
-go("home");
-</script>
-</body>
-</html>
+    <div class="card" style="margin-top:14px

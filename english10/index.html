@@ -965,4 +965,142 @@ function renderQuiz() {
     <div class="in"><div class="bar" style="width:100%"><i id="prog"></i></div></div></div>
     <div class="wrap" style="padding-top:14px"><section class="card" id="qbody"></section>
     <div class="navrow"><button class="btn" id="prevBtn">← Câu trước</button><button class="btn" id="nextBtn">Câu sau →</button></div>
-    <div class="card" style="margin-top:14px
+    <div class="card" style="margin-top:14px"><div class="small muted">Điều hướng câu hỏi · phím tắt: A–D chọn đáp án, ←/→ chuyển câu</div><div class="nav" id="navDots"></div>
+    <div style="margin-top:16px;text-align:right"><button class="btn primary" id="submitBtn">✔ Nộp bài</button></div></div></div>`;
+  $("#prevBtn").onclick = () => gotoQ(S.idx - 1); $("#nextBtn").onclick = () => gotoQ(S.idx + 1);
+  $("#submitBtn").onclick = () => {
+    const un = S.items.filter(it => !isAnswered(it)).length;
+    showModal({ title: "Nộp bài?", body: un ? `Bạn còn <b>${un}</b> câu chưa trả lời. Câu bỏ trống sẽ được tô vàng và không có điểm.` : "Bạn đã trả lời tất cả các câu.", okText: "Nộp bài", onOk: () => submitAttempt(false) });
+  };
+  renderQuestion(); tick();
+}
+const isAnswered = it => (it.type === "write" || it.type === "essay") ? !!(S.answers[it.id] || "").trim() : S.answers[it.id] !== undefined;
+function gotoQ(i) { if (i < 0 || i >= S.items.length) return; if (S.items[i].listen !== S.items[S.idx].listen) ttsStop(); S.idx = i; renderQuestion(); }
+
+function renderQuestion() { // draws the current question
+  const it = S.items[S.idx], L = "ABCD";
+  const blank = t => fmt(t).replace(/____/g, '<span class="blank">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>');
+  let body = `<span class="secname">${PART_META[it.sec].title}</span> <span class="muted small">· Câu ${S.idx + 1}/${S.items.length}</span>`;
+  if (it.task) body += `<div class="task">${esc(it.task)}</div>`;
+  if (it.listen) {
+    body += `<div class="audiobox"><div class="small muted">🎧 Giọng đọc AI của trình duyệt · có đoạn dạo đầu hướng dẫn, tiếng bíp báo bắt đầu và phát 2 lần. Bạn có thể nghe lại bất cứ lúc nào.</div><div class="row" style="margin-top:8px"><button class="btn" id="ttsBtn">▶ Play (AI voice)</button><label class="small muted">Tốc độ <select id="ttsRate"><option value="0.8">0.8×</option><option value="0.9" selected>0.9×</option><option value="1">1×</option></select></label><span id="ttsStatus" class="small" style="color:#93c5fd" aria-live="polite"></span></div>${ttsSupported() ? "" : `<div class="small" style="color:#fde047">Trình duyệt không hỗ trợ TTS.</div>`}</div>`;
+  }
+  if (it.passage) body += `<div class="passage">${esc(it.passage)}</div>`;
+  if (it.type === "essay") {
+    body += `<div class="qtext">${esc(it.q)}</div><textarea class="w" id="wInput" rows="9" aria-label="Bài viết của bạn" placeholder="Write here…" spellcheck="false">${esc(S.answers[it.id] || "")}</textarea>
+      <p class="muted small"><span id="wCount">0</span> từ · Bài này để tự kiểm tra, không tính điểm. Sau khi nộp bạn sẽ thấy bài mẫu.</p>`;
+  } else if (it.type === "write") {
+    body += `<div class="qtext">${esc(it.q)}</div>${it.src ? `<div class="srcbox">${esc(it.src)}</div>` : ""}
+      <textarea class="w" id="wInput" rows="2" aria-label="Câu trả lời của bạn" placeholder="${it.pre ? "Type the whole sentence, or only the rest after “" + esc(it.pre) + "”…" : "Type your answer here…"}" autocomplete="off" spellcheck="false">${esc(S.answers[it.id] || "")}</textarea>
+      <p class="muted small">Không phân biệt hoa/thường. Có thể viết tắt (don't) hoặc đầy đủ (do not).${it.pre ? " Có thể gõ cả câu hoặc chỉ phần còn lại sau “" + esc(it.pre) + "”." : ""}</p>`;
+  } else {
+    body += `<div class="qtext">${blank(it.q)}</div><div class="opts" role="radiogroup" aria-label="Đáp án">${it.opts.map((o, i) => `<button class="opt" role="radio" aria-checked="${S.answers[it.id] === i}" data-i="${i}"><span class="k">${L[i]}</span><span>${fmt(o)}</span></button>`).join("")}</div>`;
+  }
+  const card = $("#qbody"); card.innerHTML = body; card.classList.remove("enter"); void card.offsetWidth; card.classList.add("enter");
+  $$(".opt", card).forEach(b => { b.onpointerdown = addRipple; b.onclick = () => selectOption(+b.dataset.i); });
+  const tb = $("#ttsBtn"); if (tb) { tb.onclick = () => (TTS.state !== "idle" && TTS.key === it.listen ? ttsStop() : ttsPlayScript(it.listen)); updateTTSUI(); }
+  const wi = $("#wInput"); if (wi) { const cnt = () => { const c = $("#wCount"); if (c) c.textContent = (wi.value.trim().match(/\S+/g) || []).length; }; wi.oninput = () => { S.answers[it.id] = wi.value; cnt(); updateProgress(); }; cnt(); }
+  $("#prevBtn").disabled = S.idx === 0; $("#nextBtn").disabled = S.idx === S.items.length - 1;
+  updateProgress();
+}
+function selectOption(i) { const it = S.items[S.idx]; S.answers[it.id] = i; $$("#qbody .opt").forEach((b, k) => b.setAttribute("aria-checked", k === i)); updateProgress(); }
+function updateProgress() { // progress bar + navigator dots
+  const done = S.items.filter(isAnswered).length;
+  $("#prog").style.width = (done / S.items.length * 100) + "%"; $("#progTxt").textContent = `${done}/${S.items.length} đã trả lời`;
+  let html = "", cur = "";
+  S.items.forEach((it, i) => { if (it.sec !== cur) { cur = it.sec; html += `<div class="navsec">Part ${cur}</div>`; }
+    html += `<button class="dot ${isAnswered(it) ? "done" : ""} ${i === S.idx ? "cur" : ""}" data-i="${i}" aria-label="Câu ${i + 1}${isAnswered(it) ? " đã trả lời" : ""}">${i + 1}</button>`; });
+  $("#navDots").innerHTML = html; $$("#navDots .dot").forEach(b => b.onclick = () => gotoQ(+b.dataset.i));
+}
+document.addEventListener("keydown", e => {
+  if (S.view !== "quiz" || $("#modal-root").innerHTML) return;
+  if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+  const it = S.items[S.idx]; const k = e.key.toLowerCase();
+  if (e.key === "ArrowRight") gotoQ(S.idx + 1); else if (e.key === "ArrowLeft") gotoQ(S.idx - 1);
+  else if (it && it.opts && "abcd".includes(k) && k.length === 1 && "abcd".indexOf(k) < it.opts.length) selectOption("abcd".indexOf(k));
+});
+
+function submitAttempt(auto) {
+  clearInterval(S.timerId); ttsStop();
+  const spentSec = Math.min(Math.floor((Date.now() - S.startedAt) / 1000), S.durationMin ? S.durationMin * 60 : 1e9);
+  const { score, bd, results } = calculateScore(S.items, S.answers);
+  const answers = results.map(r => { const it = r.it, v = S.answers[it.id], w = it.type === "write" || it.type === "essay";
+    return { questionId: it.id, userAnswer: w ? (v || "") : (v === undefined ? "" : it.opts[v]),
+      correct: r.status === "correct" ? true : r.status === "wrong" ? false : null,
+      explanationEn: it.en, explanationVi: it.vi,
+      sec: it.sec, topic: it.topic, q: it.q, src: it.src || "", task: it.task || "", passage: it.passage || "", opts: it.opts || null, correctAnswer: w ? it.model : it.opts[it.ans],
+      status: r.status, points: round2(r.pts), max: round2(it.points),
+      transcript: it.listen ? LISTEN[it.listen].transcript : "", audioPage: "" }; });
+  const rec = { id: Date.now() + "-" + Math.random().toString(36).slice(2, 7), setId: S.setId, date: new Date().toISOString(), durationChosen: S.durationMin,
+    timeSpent: fmtTime(spentSec), score, breakdown: bd, answers };
+  saveHistory(rec); S.record = rec; S.auto = auto; go("result");
+}
+
+/* ---------- review cards (shared by result + history detail) ---------- */
+function renderReviewCard(a, n) {
+  const icon = { correct: "✓", wrong: "✗", partial: "⚠", blank: "⚠", info: "✎" }[a.status];
+  const label = { correct: "Correct · Đúng", wrong: "Incorrect · Sai", partial: "Partial · Một phần", blank: "Blank · Bỏ trống", info: "Self-check · Tự đánh giá" }[a.status];
+  const L = "ABCD"; let inner = "";
+  if (a.opts) inner = `<div class="opts" style="margin-top:10px">${a.opts.map((o, i) => { const isC = o === a.correctAnswer, isU = o === a.userAnswer && a.userAnswer !== "";
+    return `<div class="opt static ${isC ? "correct" : isU ? "wrong" : ""}"><span class="k">${L[i]}</span><span>${fmt(o)}</span>${isC ? " ✓" : isU ? " ✗ (bạn chọn)" : ""}</div>`; }).join("")}</div>`;
+  else inner = `${a.src ? `<div class="srcbox">${esc(a.src)}</div>` : ""}<div class="ans-line"><b>Your answer${a.status === "info" ? ` (${(String(a.userAnswer).match(/\S+/g) || []).length} words)` : ""}:</b> <span style="white-space:pre-line">${a.userAnswer ? esc(a.userAnswer) : "<i class='muted'>(blank)</i>"}</span></div><div class="ans-line"><b>${a.status === "info" ? "Sample answer" : "Model answer"}:</b> <span style="white-space:pre-line">${esc(a.correctAnswer)}</span></div>`;
+  const tr = (a.transcript ? `<details class="tr"><summary><b>Transcript</b></summary>${esc(a.transcript)}</details>` : "") + (a.passage ? `<details class="tr"><summary><b>Passage</b></summary>${esc(a.passage)}</details>` : "");
+  return `<article class="rc ${a.status} enter"><div class="row" style="justify-content:space-between"><span class="badge">${icon} ${label}</span><span class="muted small">${esc(a.sec)}${n} · ${esc(a.topic)} · ${a.points}/${a.max} pt</span></div>
+    <div class="qtext" style="font-size:1.05rem">${fmt(a.q).replace(/____/g, "<span class='blank'>&nbsp;&nbsp;&nbsp;</span>")}</div>${inner}${tr}
+    <div class="ex"><b>Explanation (EN)</b>${esc(a.explanationEn)}</div><div class="ex vi"><b>Giải thích (VI)</b>${esc(a.explanationVi)}</div></article>`;
+}
+function reviewList(answers) {
+  const cnt = {}; return answers.map(a => { cnt[a.sec] = (cnt[a.sec] || 0) + 1; return renderReviewCard(a, cnt[a.sec]); }).join("");
+}
+
+function renderResult() {
+  const r = S.record, bd = r.breakdown, correct = SECS.reduce((s, k) => s + bd[k].correct, 0), partial = SECS.reduce((s, k) => s + bd[k].partial, 0), total = r.answers.filter(a => a.status !== "info").length;
+  $("#app").innerHTML = `${topbar()}${S.auto ? `<div class="card" style="border-color:rgba(234,179,8,.6)">⏰ <b>Time's up!</b> Bài làm đã được nộp tự động.</div>` : ""}
+  <section class="card enter" style="text-align:center"><span class="secname">${esc(QUESTION_SETS[r.setId].name)} · ${esc(QUESTION_SETS[r.setId].focus)}</span>
+    <div class="score pulse" id="scoreNum" style="margin:14px 0 4px">0.00</div><div class="muted">/ 10</div>
+    <div class="grid" style="margin-top:18px;text-align:left">
+      <div class="stat"><span class="muted small">Thời gian</span><b>${r.timeSpent}</b></div>
+      <div class="stat"><span class="muted small">Số câu đúng</span><b>${correct}/${total}</b></div>
+      <div class="stat"><span class="muted small">Một phần / bỏ trống</span><b>${partial} / ${SECS.reduce((s, k) => s + bd[k].blank, 0)}</b></div></div></section>
+  <section class="card enter"><h2>Breakdown</h2><div class="grid">${SECS.filter(k => bd[k].total).map(k => `<div class="stat"><span class="muted small">${PART_META[k].vi}</span><b>${k}: ${bd[k].earned.toFixed(2)} / ${bd[k].max.toFixed(1)}</b><span class="small muted">${bd[k].correct}/${bd[k].total} đúng${bd[k].partial ? ` · ${bd[k].partial} một phần` : ""}</span><div class="pbar"><i style="width:${bd[k].earned / bd[k].max * 100}%"></i></div></div>`).join("")}</div>
+    <div class="row" style="margin-top:16px"><button class="btn primary" id="retry">↻ Làm lại</button><button class="btn" id="toHist">📜 Xem lịch sử</button><button class="btn" id="toHome">⌂ Về trang chủ</button></div></section>
+  <h2 style="margin-top:22px">Review &amp; explanations</h2>
+  <div class="chips" role="group" aria-label="Lọc"><button class="chip on" data-f="all">Tất cả</button><button class="chip" data-f="wrong">✗ Sai</button><button class="chip" data-f="partial">⚠ Thiếu / bỏ trống</button><button class="chip" data-f="correct">✓ Đúng</button></div>
+  <div id="rlist">${reviewList(r.answers)}</div>`;
+  animateNumber($("#scoreNum"), r.score); if (r.score >= 8) setTimeout(confetti, 600);
+  $("#retry").onclick = retryAttempt; $("#toHist").onclick = () => go("history"); $("#toHome").onclick = () => go("home");
+  bindFilter();
+}
+function bindFilter() {
+  $$(".chip[data-f]").forEach(b => b.onclick = () => { $$(".chip[data-f]").forEach(x => x.classList.toggle("on", x === b)); const f = b.dataset.f;
+    $$("#rlist .rc").forEach(c => { const st = c.classList.contains("blank") ? "partial" : [...c.classList].find(x => ["correct", "wrong", "partial", "info"].includes(x)); c.hidden = f !== "all" && st !== f; }); });
+}
+
+/* ---------- history ---------- */
+function renderHistory() {
+  const h = loadHistory();
+  $("#app").innerHTML = `${topbar(`<button class="btn" id="hHome">⌂ Trang chủ</button>`)}<section class="card enter"><h1 style="font-size:1.6rem">Lịch sử làm bài</h1>
+  ${h.length ? `<div class="hist hd"><span>Ngày</span><span>Bộ đề</span><span>Thời gian làm</span><span>Điểm</span></div>${h.map((x, i) => `<div class="hist" tabindex="0" role="button" data-i="${i}" aria-label="Xem chi tiết lần làm ${i + 1}"><span>${new Date(x.date).toLocaleString("vi-VN")}</span><span>${esc(x.setId)}</span><span>${esc(x.timeSpent)}</span><span class="sc">${Number(x.score).toFixed(2)}/10</span></div>`).join("")}
+  <div class="row" style="margin-top:16px"><button class="btn" id="exp">⬇ Xuất JSON</button><button class="btn danger" id="del">🗑 Xóa lịch sử</button></div>` : `<p class="muted">Chưa có lần làm bài nào.</p>`}</section>`;
+  $("#hHome").onclick = () => go("home");
+  $$(".hist[data-i]").forEach(r => { const open = () => renderHistoryDetail(h[+r.dataset.i]); r.onclick = open; r.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } }; });
+  if (h.length) {
+    $("#exp").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(h, null, 2)], { type: "application/json" })); a.download = "eng_practice_history.json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
+    $("#del").onclick = () => showModal({ title: "Xóa toàn bộ lịch sử?", body: "Hành động này không thể hoàn tác.", okText: "Xóa", danger: true, onOk: () => { try { localStorage.removeItem(LS_KEY); } catch (e) {} document.cookie = COOKIE + "=;max-age=0;path=/"; renderHistory(); toast("Đã xóa lịch sử."); } });
+  }
+}
+function renderHistoryDetail(x) {
+  scrollTo(0, 0);
+  if (x.metaOnly || !x.answers.length) { toast("Chỉ có dữ liệu tóm tắt (cookie), không có chi tiết từng câu."); return; }
+  const bd = x.breakdown;
+  $("#app").innerHTML = `${topbar(`<button class="btn" id="back">← Lịch sử</button>`)}<section class="card enter"><span class="secname">${esc(x.setId)}</span> <span class="muted small">${new Date(x.date).toLocaleString("vi-VN")} · ${esc(x.timeSpent)}${x.durationChosen ? ` · giới hạn ${x.durationChosen} phút` : " · không giới hạn"}</span>
+  <div class="score" style="font-size:3.2rem;margin-top:8px">${Number(x.score).toFixed(2)} <span class="muted" style="font-size:1.2rem;-webkit-text-fill-color:#9ca3af">/ 10</span></div>
+  <div class="grid" style="margin-top:12px">${SECS.filter(k => bd[k].total).map(k => `<div class="stat"><span class="muted small">Part ${k}</span><b>${bd[k].earned.toFixed(2)} / ${bd[k].max.toFixed(1)}</b></div>`).join("")}</div></section>
+  <div id="rlist">${reviewList(x.answers)}</div>`;
+  $("#back").onclick = () => go("history");
+}
+
+go("home");
+</script>
+</body>
+</html>

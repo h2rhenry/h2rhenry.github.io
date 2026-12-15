@@ -1208,7 +1208,7 @@
             <div>
               <div class="hero-eyebrow">Hóa học 10 · Chương trình GDPT 2018 · Kết Nối Tri Thức</div>
               <h1 class="hero-title">Chinh phục Chương Liên kết hóa học</h1>
-              <p class="hero-desc">Hệ thống học tập trực quan gồm 5 chuyên đề lý thuyết chuẩn sách giáo khoa, sơ đồ Lewis &amp; electron sắc nét, ngân hàng 85 câu hỏi phân tầng độ khó, flashcards ghi nhớ nhanh và đề kiểm tra 30 phút.</p>
+              <p class="hero-desc">Hệ thống học tập trực quan gồm 5 chuyên đề lý thuyết chuẩn sách giáo khoa, sơ đồ Lewis &amp; electron sắc nét, ngân hàng 95 câu hỏi phân tầng độ khó, flashcards ghi nhớ nhanh và đề kiểm tra 30 phút.</p>
               <div class="hero-actions">
                 <button type="button" class="btn btn-primary" id="continueLearningBtn">Tiếp tục học</button>
                 <button type="button" class="btn btn-outline" id="quickPracticeBtn">Luyện bài tập ngay</button>
@@ -1246,7 +1246,7 @@
             <div class="kpi-card">
               <div class="kpi-label"><span>Số câu hỏi đã làm</span><span class="badge badge-blue">Thực hành</span></div>
               <div class="kpi-value" id="kpiAnswered">0</div>
-              <div class="kpi-sub" id="kpiBankMeta">Ngân hàng 85 câu hỏi</div>
+              <div class="kpi-sub" id="kpiBankMeta">Ngân hàng 95 câu hỏi</div>
             </div>
             <div class="kpi-card">
               <div class="kpi-label"><span>Tỷ lệ trả lời đúng</span><span class="badge badge-amber">Chính xác</span></div>
@@ -1300,7 +1300,7 @@
           <div class="section-header">
             <div>
               <h1 style="font-size:22px; margin-bottom:4px;">Ngân hàng &amp; Chế độ Luyện tập</h1>
-              <p style="color:var(--text-secondary); margin:0;" id="practiceBankSubtitle">85 câu hỏi đa dạng theo chủ đề và 4 mức độ tư duy.</p>
+              <p style="color:var(--text-secondary); margin:0;" id="practiceBankSubtitle">95 câu hỏi đa dạng theo chủ đề và 4 mức độ tư duy.</p>
             </div>
           </div>
 
@@ -1348,7 +1348,7 @@
               </div>
             </div>
             <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
-              <span style="font-size:13.5px; color:var(--text-secondary);" id="pracMatchCount">Tìm thấy 85 câu hỏi phù hợp.</span>
+              <span style="font-size:13.5px; color:var(--text-secondary);" id="pracMatchCount">Tìm thấy 95 câu hỏi phù hợp.</span>
               <div style="display:flex; gap:10px; flex-wrap:wrap;">
                 <button type="button" class="btn btn-outline" id="retryWrongQuickBtn">Làm lại câu sai (<span id="wrongCountBadge">0</span>)</button>
                 <button type="button" class="btn btn-primary" id="startPracticeBtn">Bắt đầu luyện tập</button>
@@ -1369,7 +1369,7 @@
             </div>
             <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
               <select id="fcFilterTopic" class="form-select" style="width:auto; min-width:190px;">
-                <option value="all">Tất cả chủ đề (30 thẻ)</option>
+                <option value="all">Tất cả chủ đề (34 thẻ)</option>
                 <option value="1">1. Quy tắc octet</option>
                 <option value="2">2. Liên kết ion</option>
                 <option value="3">3. Liên kết cộng hóa trị</option>
@@ -1383,8 +1383,8 @@
 
           <div class="card">
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
-              <span class="badge badge-blue" id="fcCounter">Thẻ 1 / 30</span>
-              <span style="font-size:13.5px; color:var(--text-secondary);" id="fcMasteredText">Đã thuộc: 0 / 30 thẻ</span>
+              <span class="badge badge-blue" id="fcCounter">Thẻ 1 / 34</span>
+              <span style="font-size:13.5px; color:var(--text-secondary);" id="fcMasteredText">Đã thuộc: 0 / 34 thẻ</span>
             </div>
             <div class="progress-track" style="margin-bottom:8px;">
               <div class="progress-fill" id="fcProgressBar" style="width:0%"></div>
@@ -1687,6 +1687,49 @@
         </g>
       </svg>`;
 
+    const SVG_ORBITAL_OVERLAP = `
+      <svg viewBox="0 0 660 200" role="img" aria-label="Sơ đồ xen phủ trục tạo liên kết sigma và xen phủ bên tạo liên kết pi">
+        <g transform="translate(8,8)">
+          <rect width="314" height="184" rx="10" fill="rgba(37,99,235,0.05)" stroke="#60A5FA" stroke-width="1.3"/>
+          <text x="157" y="23" text-anchor="middle" font-size="12.5" font-weight="800" fill="#2563EB">Xen phủ trục → Liên kết sigma (σ)</text>
+          <!-- s-s -->
+          <circle cx="52" cy="64" r="19" fill="rgba(37,99,235,0.16)" stroke="#2563EB" stroke-width="1.5"/>
+          <circle cx="80" cy="64" r="19" fill="rgba(37,99,235,0.16)" stroke="#2563EB" stroke-width="1.5"/>
+          <ellipse cx="66" cy="64" rx="7" ry="12" fill="rgba(37,99,235,0.38)"/>
+          <line x1="25" y1="64" x2="107" y2="64" stroke="#64748B" stroke-width="1" stroke-dasharray="3 2"/>
+          <text x="66" y="97" text-anchor="middle" font-size="11" font-weight="700" fill="#172B4D">s – s (vd: H₂)</text>
+          <!-- s-p -->
+          <circle cx="152" cy="64" r="17" fill="rgba(37,99,235,0.16)" stroke="#2563EB" stroke-width="1.5"/>
+          <ellipse cx="184" cy="64" rx="17" ry="11" fill="rgba(22,163,74,0.16)" stroke="#16A34A" stroke-width="1.5"/>
+          <ellipse cx="216" cy="64" rx="17" ry="11" fill="rgba(22,163,74,0.16)" stroke="#16A34A" stroke-width="1.5"/>
+          <ellipse cx="168" cy="64" rx="6" ry="10" fill="rgba(37,99,235,0.35)"/>
+          <line x1="128" y1="64" x2="240" y2="64" stroke="#64748B" stroke-width="1" stroke-dasharray="3 2"/>
+          <text x="184" y="97" text-anchor="middle" font-size="11" font-weight="700" fill="#172B4D">s – p (vd: HCl)</text>
+          <!-- p-p -->
+          <ellipse cx="96" cy="134" rx="18" ry="11" fill="rgba(37,99,235,0.16)" stroke="#2563EB" stroke-width="1.5"/>
+          <ellipse cx="132" cy="134" rx="18" ry="11" fill="rgba(37,99,235,0.16)" stroke="#2563EB" stroke-width="1.5"/>
+          <ellipse cx="164" cy="134" rx="18" ry="11" fill="rgba(22,163,74,0.16)" stroke="#16A34A" stroke-width="1.5"/>
+          <ellipse cx="200" cy="134" rx="18" ry="11" fill="rgba(22,163,74,0.16)" stroke="#16A34A" stroke-width="1.5"/>
+          <ellipse cx="148" cy="134" rx="7" ry="9" fill="rgba(37,99,235,0.38)"/>
+          <line x1="70" y1="134" x2="226" y2="134" stroke="#64748B" stroke-width="1" stroke-dasharray="3 2"/>
+          <text x="148" y="164" text-anchor="middle" font-size="11" font-weight="700" fill="#172B4D">p – p theo trục nối tâm (vd: Cl₂)</text>
+        </g>
+
+        <g transform="translate(338,8)">
+          <rect width="314" height="184" rx="10" fill="rgba(245,158,11,0.06)" stroke="#F59E0B" stroke-width="1.3"/>
+          <text x="157" y="23" text-anchor="middle" font-size="12.5" font-weight="800" fill="#B45309">Xen phủ bên → Liên kết pi (π)</text>
+          <ellipse cx="120" cy="70" rx="15" ry="25" fill="rgba(245,158,11,0.18)" stroke="#D97706" stroke-width="1.5"/>
+          <ellipse cx="120" cy="120" rx="15" ry="25" fill="rgba(245,158,11,0.18)" stroke="#D97706" stroke-width="1.5"/>
+          <ellipse cx="146" cy="70" rx="15" ry="25" fill="rgba(37,99,235,0.16)" stroke="#2563EB" stroke-width="1.5"/>
+          <ellipse cx="146" cy="120" rx="15" ry="25" fill="rgba(37,99,235,0.16)" stroke="#2563EB" stroke-width="1.5"/>
+          <ellipse cx="133" cy="68" rx="7" ry="16" fill="rgba(217,119,6,0.35)"/>
+          <ellipse cx="133" cy="122" rx="7" ry="16" fill="rgba(217,119,6,0.35)"/>
+          <line x1="78" y1="95" x2="188" y2="95" stroke="#64748B" stroke-width="1.2" stroke-dasharray="4 3"/>
+          <text x="133" y="162" text-anchor="middle" font-size="11" font-weight="700" fill="#172B4D">Hai AO p song song, vuông góc trục nối tâm</text>
+          <text x="133" y="177" text-anchor="middle" font-size="10.5" fill="#64748B">Đơn: 1σ · Đôi: 1σ + 1π · Ba: 1σ + 2π</text>
+        </g>
+      </svg>`;
+
     const SVG_DELTA_CHI = `
       <svg viewBox="0 0 620 112" role="img" aria-label="Thang phân loại liên kết theo hiệu độ âm điện">
         <rect x="20" y="34" width="140" height="32" rx="6" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.5"/>
@@ -1782,7 +1825,7 @@
             </div>
           </div>
 
-          <div class="remember-box">
+
             <h4>Khung ghi nhớ nhanh</h4>
             <ul>
               <li>Quy tắc octet chủ yếu áp dụng cho <strong>các nguyên tố nhóm A</strong>.</li>
@@ -1867,7 +1910,7 @@
             </ul>
           </div>
 
-          <div class="remember-box">
+
             <h4>Khung ghi nhớ nhanh</h4>
             <ul>
               <li>Liên kết ion = <strong>Lực hút tĩnh điện</strong> giữa ion dương (cation) và ion âm (anion).</li>
@@ -1895,12 +1938,13 @@
         id: 3,
         shortTitle: "Liên kết cộng hóa trị",
         title: "Chuyên đề 3: Liên kết cộng hóa trị",
-        summary: "Sự hình thành cặp e chung, phân cực vs không phân cực, liên kết đơn/đôi/ba, công thức electron, Lewis, cấu tạo.",
+        summary: "Cặp e chung, công thức Lewis, sự xen phủ orbital (liên kết σ, π) và năng lượng liên kết E_b.",
         objectives: [
           "Nêu được khái niệm liên kết cộng hóa trị và phân biệt được liên kết CHT không phân cực với CHT phân cực.",
           "Phân biệt được liên kết đơn, liên kết đôi và liên kết ba.",
           "Viết thành thạo công thức electron, công thức Lewis và công thức cấu tạo của H₂, Cl₂, HCl, H₂O, NH₃, CH₄, CO₂, O₂, N₂.",
-          "Trình bày được các đặc điểm cơ bản của các chất cộng hóa trị."
+          "Trình bày được các đặc điểm cơ bản của các chất cộng hóa trị.",
+          "Mô tả được sự hình thành liên kết σ (xen phủ trục) và liên kết π (xen phủ bên); nắm được khái niệm và ý nghĩa năng lượng liên kết (E<sub>b</sub>)."
         ],
         html: `
           <div class="lesson-block">
@@ -1978,12 +2022,44 @@
             </ul>
           </div>
 
+          <div class="lesson-block">
+            <h3>5. Sự xen phủ orbital nguyên tử (Liên kết σ và Liên kết π)</h3>
+            <p>Theo thuyết liên kết hóa trị hiện đại trong SGK Hóa học 10 Kết Nối Tri Thức, liên kết cộng hóa trị hình thành khi các orbital nguyên tử (AO) chứa electron độc thân <strong>xen phủ lẫn nhau</strong>:</p>
+            <ul>
+              <li><strong>Xen phủ trục → Liên kết sigma (σ):</strong> Vùng xen phủ nằm dọc theo đường nối tâm hai nguyên tử (gồm các kiểu: <strong>s–s</strong> như trong H<sub>2</sub>, <strong>s–p</strong> như trong HCl/HF, và <strong>p–p</strong> theo trục nối tâm như trong Cl<sub>2</sub>/F<sub>2</sub>). Mật độ electron tập trung cao giữa hai hạt nhân nên <strong>liên kết σ rất bền vững</strong>.</li>
+              <li><strong>Xen phủ bên → Liên kết pi (π):</strong> Trục của hai AO p song song với nhau và vuông góc với đường nối tâm hai nguyên tử; vùng xen phủ nằm ở hai bên đường nối tâm. Do mức độ xen phủ ít hơn nên <strong>liên kết π kém bền hơn liên kết σ</strong>.</li>
+              <li><strong>Cấu tạo các loại liên kết:</strong> Mọi liên kết đơn đều gồm <strong>1 liên kết σ</strong>; liên kết đôi (=) gồm <strong>1 liên kết σ và 1 liên kết π</strong> (ví dụ O<sub>2</sub>, CO<sub>2</sub>); liên kết ba (≡) gồm <strong>1 liên kết σ và 2 liên kết π</strong> (ví dụ N<sub>2</sub>).</li>
+            </ul>
+            <div class="diagram-card" style="margin:14px 0;">
+              ${SVG_ORBITAL_OVERLAP}
+              <div class="diagram-caption">Hình 3.2: Mô hình xen phủ trục tạo liên kết σ (s–s, s–p, p–p) và xen phủ bên tạo liên kết π (p–p)</div>
+            </div>
+          </div>
+
+          <div class="lesson-block">
+            <h3>6. Năng lượng liên kết (E<sub>b</sub>)</h3>
+            <p><strong>Năng lượng liên kết (kí hiệu E<sub>b</sub>, đơn vị kJ/mol)</strong> là năng lượng cần thiết để phá vỡ một liên kết hóa học xác định trong phân tử ở thể khí thành các nguyên tử ở thể khí (ở 25 °C, 1 bar).</p>
+            <p><strong>Ý nghĩa:</strong> Giá trị E<sub>b</sub> càng lớn thì liên kết càng bền vững và phân tử càng khó bị phá vỡ khi tham gia phản ứng hóa học.</p>
+            <div class="table-wrap">
+              <table class="chem-table">
+                <thead>
+                  <tr><th>Liên kết</th><th>H–H</th><th>H–F</th><th>H–Cl</th><th>H–Br</th><th>H–I</th><th>C–C</th><th>C–H</th><th>N≡N</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><strong>E<sub>b</sub> (kJ/mol)</strong></td><td>436</td><td>565</td><td>431</td><td>364</td><td>297</td><td>347</td><td>414</td><td>946</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p style="font-size:13.5px; color:var(--text-secondary);">Nhận xét từ bảng: Độ bền liên kết giảm dần từ H–F (565) → H–Cl (431) → H–Br (364) → H–I (297); liên kết ba N≡N có E<sub>b</sub> = 946 kJ/mol rất lớn nên N<sub>2</sub> đặc biệt bền và kém hoạt động ở nhiệt độ thường.</p>
+          </div>
+
           <div class="remember-box">
             <h4>Khung ghi nhớ nhanh</h4>
             <ul>
               <li><strong>Lewis = Cấu tạo + Cặp electron riêng</strong>. Quên chấm cặp e riêng là lỗi mất điểm phổ biến nhất!</li>
               <li>Phân tử <strong>CO<sub>2</sub></strong> có liên kết C=O <em>phân cực</em>, nhưng vì cấu trúc thẳng đối xứng nên toàn phân tử CO<sub>2</sub> <em>không phân cực</em>.</li>
-              <li><strong>N<sub>2</sub></strong> có liên kết ba (N≡N) rất bền nên ở điều kiện thường khí nitrogen khá trơ về mặt hóa học.</li>
+              <li><strong>N<sub>2</sub></strong> có liên kết ba (N≡N: 1σ + 2π, E<sub>b</sub> = 946 kJ/mol) rất bền nên ở điều kiện thường khí nitrogen khá trơ.</li>
+              <li><strong>Xen phủ trục</strong> tạo liên kết <strong>σ</strong> (bền); <strong>xen phủ bên</strong> tạo liên kết <strong>π</strong> (kém bền hơn).</li>
             </ul>
           </div>
         `,
@@ -2187,6 +2263,77 @@
             exp: "CO₂ có cấu trúc thẳng O=C=O, hai vectơ độ phân cực của hai liên kết C=O ngược chiều và bằng nhau nên triệt tiêu nhau."
           }
         ]
+      },
+      /* --- BỔ SUNG: XEN PHỦ ORBITAL & NĂNG LƯỢNG LIÊN KẾT (10 CÂU: q86 - q95) --- */
+      {
+        id: "q86", topic: 3, difficulty: "nhan_biet", type: "mcq", category: "Xen phủ orbital",
+        question: "Liên kết sigma (σ) được hình thành do kiểu xen phủ nào giữa các orbital nguyên tử?",
+        options: ["Xen phủ trục dọc theo đường nối tâm hai nguyên tử", "Xen phủ bên vuông góc với đường nối tâm hai nguyên tử", "Sự chuyển hẳn electron từ kim loại sang phi kim", "Lực hút tĩnh điện giữa hai ion trái dấu"],
+        correct: 0,
+        explanation: "Xen phủ trục (vùng xen phủ nằm trên đường nối tâm hai hạt nhân) tạo nên liên kết sigma (σ)."
+      },
+      {
+        id: "q87", topic: 3, difficulty: "nhan_biet", type: "mcq", category: "Xen phủ orbital",
+        question: "Trong phân tử H<sub>2</sub>, liên kết cộng hóa trị được hình thành nhờ sự xen phủ trục của cặp orbital nào?",
+        options: ["AO 1s của H với AO 1s của H", "AO 1s của H với AO 2p của H", "AO 2p của H với AO 2p của H", "Xen phủ bên của hai AO 2p"],
+        correct: 0,
+        explanation: "Nguyên tử H (1s¹) có 1 electron độc thân trên AO 1s, nên hai nguyên tử H xen phủ trục 1s–1s tạo liên kết σ."
+      },
+      {
+        id: "q88", topic: 3, difficulty: "nhan_biet", type: "tf", category: "Đúng / Sai",
+        question: "Đúng hay Sai: Liên kết pi (π) được tạo thành do sự xen phủ bên của hai orbital p có trục song song và vuông góc với đường nối tâm hai nguyên tử.",
+        options: ["Đúng", "Sai"],
+        correct: 0,
+        explanation: "Đúng. Vùng xen phủ bên nằm hai bên đường nối tâm hai nguyên tử, tạo nên liên kết π."
+      },
+      {
+        id: "q89", topic: 3, difficulty: "thong_hieu", type: "mcq", category: "Xen phủ orbital",
+        question: "Sự hình thành liên kết đơn trong phân tử HCl là kết quả của kiểu xen phủ nào sau đây?",
+        options: ["Xen phủ trục giữa AO 1s của H và AO 3p của Cl", "Xen phủ bên giữa AO 1s của H và AO 3p của Cl", "Xen phủ trục giữa AO 1s của H và AO 3s của Cl", "Xen phủ bên giữa hai AO 3p"],
+        correct: 0,
+        explanation: "Cl (3s²3p⁵) có 1 electron độc thân trên AO 3p; H có 1e độc thân trên AO 1s. Hai AO này xen phủ trục s–p tạo 1 liên kết σ."
+      },
+      {
+        id: "q90", topic: 3, difficulty: "thong_hieu", type: "mcq", category: "Xen phủ orbital",
+        question: "Số lượng liên kết sigma (σ) và liên kết pi (π) có trong một phân tử N<sub>2</sub> (N≡N) lần lượt là:",
+        options: ["1 liên kết σ và 2 liên kết π", "2 liên kết σ và 1 liên kết π", "3 liên kết σ và 0 liên kết π", "0 liên kết σ và 3 liên kết π"],
+        correct: 0,
+        explanation: "Liên kết ba (N≡N) luôn gồm 1 liên kết σ (xen phủ trục p–p) và 2 liên kết π (xen phủ bên p–p theo hai phương vuông góc)."
+      },
+      {
+        id: "q91", topic: 3, difficulty: "thong_hieu", type: "fill", category: "Điền khuyết",
+        question: "Trong phân tử CO<sub>2</sub> (công thức cấu tạo O=C=O), tổng số liên kết pi (π) có trong toàn bộ phân tử là bao nhiêu? (Chỉ điền số)",
+        answers: ["2", "hai"],
+        hint: "Nhập một chữ số (ví dụ: 2)",
+        explanation: "Mỗi liên kết đôi C=O gồm 1σ + 1π. Phân tử CO₂ có 2 liên kết đôi nên có tổng cộng 2 liên kết σ và 2 liên kết π."
+      },
+      {
+        id: "q92", topic: 3, difficulty: "nhan_biet", type: "mcq", category: "Năng lượng liên kết",
+        question: "Năng lượng liên kết (E<sub>b</sub>) đặc trưng cho đại lượng nào của liên kết hóa học?",
+        options: ["Độ bền của liên kết", "Màu sắc của phân tử", "Khối lượng mol của phân tử", "Số lớp electron của nguyên tử"],
+        correct: 0,
+        explanation: "E_b là năng lượng cần thiết để phá vỡ liên kết ở thể khí; E_b càng lớn thì liên kết càng bền."
+      },
+      {
+        id: "q93", topic: 3, difficulty: "thong_hieu", type: "mcq", category: "Năng lượng liên kết",
+        question: "Cho năng lượng liên kết (kJ/mol) của các phân tử hydrogen halide: H–F (565), H–Cl (431), H–Br (364), H–I (297). Phân tử nào có liên kết <strong>kém bền nhất</strong> và dễ bị phân hủy nhiệt nhất?",
+        options: ["HF", "HCl", "HBr", "HI"],
+        correct: 3,
+        explanation: "E_b(H–I) = 297 kJ/mol là nhỏ nhất trong dãy, nên liên kết H–I kém bền nhất và dễ bị phá vỡ nhất."
+      },
+      {
+        id: "q94", topic: 3, difficulty: "van_dung", type: "mcq", category: "Xen phủ orbital",
+        question: "Vì sao liên kết σ luôn bền vững hơn liên kết π giữa cùng hai nguyên tử?",
+        options: ["Vì vùng xen phủ trục của liên kết σ có mức độ xen phủ lớn và nằm chắn trực tiếp giữa hai hạt nhân, làm giảm lực đẩy giữa hai hạt nhân", "Vì liên kết σ luôn có 2 cặp electron dùng chung", "Vì liên kết π chỉ tồn tại ở kim loại", "Vì liên kết σ chỉ hình thành từ AO s"],
+        correct: 0,
+        explanation: "Ở liên kết σ, vùng xen phủ trục nằm ngay trên đường nối tâm nên mức độ xen phủ lớn hơn và mật độ electron tập trung giữa hai hạt nhân lớn hơn so với xen phủ bên của liên kết π."
+      },
+      {
+        id: "q95", topic: 5, difficulty: "van_dung", type: "mcq", category: "Vận dụng tổng hợp",
+        question: "Cho năng lượng liên kết: H–H (436 kJ/mol), C–H (414 kJ/mol), C–C (347 kJ/mol), N≡N (946 kJ/mol). Phát biểu nào sau đây <strong>đúng</strong>?",
+        options: ["Để phá vỡ 1 mol liên kết N≡N cần năng lượng lớn hơn gấp đôi so với phá vỡ 1 mol liên kết H–H", "Liên kết C–C bền hơn liên kết C–H", "Liên kết H–H kém bền hơn liên kết C–C", "Liên kết đơn luôn có năng lượng lớn hơn liên kết ba"],
+        correct: 0,
+        explanation: "E_b(N≡N) = 946 kJ/mol > 2 × 436 = 872 kJ/mol, nên phá vỡ 1 mol liên kết ba N≡N cần năng lượng lớn hơn gấp đôi 1 mol liên kết H–H."
       }
     ];
 
@@ -2225,7 +2372,11 @@
       { id: "fc27", topic: 5, front: "So sánh nhanh nhiệt độ nóng chảy của NaCl và H₂O (hoặc CO₂).", back: "NaCl là hợp chất ion có lực hút tĩnh điện rất mạnh trong mạng tinh thể nên có nhiệt độ nóng chảy cao hơn rất nhiều so với các chất cộng hóa trị như H₂O, CO₂." },
       { id: "fc28", topic: 5, front: "Vì sao N₂ kém hoạt động hóa học ở điều kiện thường?", back: "Vì giữa hai nguyên tử N có liên kết ba (N≡N) rất bền vững, đòi hỏi năng lượng lớn để phá vỡ." },
       { id: "fc29", topic: 5, front: "Trong các hợp chất NH₄Cl, NaOH, KNO₃ có những loại liên kết nào?", back: "Có cả liên kết ion (giữa cation và anion đa nguyên tử) và liên kết cộng hóa trị (bên trong các ion đa nguyên tử NH₄⁺, OH⁻, NO₃⁻)." },
-      { id: "fc30", topic: 5, front: "Mẹo phân biệt nhanh hợp chất ion và chất cộng hóa trị khi không có bảng χ?", back: "Kim loại điển hình (Na, K, Ca, Mg, Ba) + Phi kim điển hình (F, Cl, O, S) → thường là liên kết ion. Phi kim + Phi kim → liên kết cộng hóa trị." }
+      { id: "fc30", topic: 5, front: "Mẹo phân biệt nhanh hợp chất ion và chất cộng hóa trị khi không có bảng χ?", back: "Kim loại điển hình (Na, K, Ca, Mg, Ba) + Phi kim điển hình (F, Cl, O, S) → thường là liên kết ion. Phi kim + Phi kim → liên kết cộng hóa trị." },
+      { id: "fc31", topic: 3, front: "Phân biệt xen phủ trục và xen phủ bên khi hình thành liên kết cộng hóa trị.", back: "Xen phủ trục: vùng xen phủ nằm trên đường nối tâm hai nguyên tử (s–s, s–p, p–p) → tạo liên kết sigma (σ) bền. Xen phủ bên: hai AO p song song, vuông góc đường nối tâm → tạo liên kết pi (π) kém bền hơn." },
+      { id: "fc32", topic: 3, front: "Số liên kết σ và liên kết π trong liên kết đơn, liên kết đôi và liên kết ba?", back: "Liên kết đơn: 1σ. Liên kết đôi: 1σ + 1π. Liên kết ba: 1σ + 2π." },
+      { id: "fc33", topic: 3, front: "Định nghĩa và ý nghĩa của năng lượng liên kết (E_b)?", back: "E_b (kJ/mol) là năng lượng cần để phá vỡ một liên kết xác định trong phân tử thể khí thành các nguyên tử thể khí. E_b càng lớn thì liên kết càng bền." },
+      { id: "fc34", topic: 3, front: "Sắp xếp độ bền liên kết của dãy H–F, H–Cl, H–Br, H–I theo năng lượng liên kết.", back: "E_b giảm dần: H–F (565 kJ/mol) > H–Cl (431) > H–Br (364) > H–I (297), nên độ bền liên kết giảm dần từ HF đến HI." }
     ];
 
     /* ==================== NGÂN HÀNG 85 CÂU HỎI CHẤT LƯỢNG CAO ==================== */

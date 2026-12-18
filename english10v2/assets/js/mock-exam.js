@@ -1,0 +1,1090 @@
+// ==================== FULL MOCK EXAM (50 MIN + A1/A2/A3 + C1 AUTOSAVE + C3 BLUEPRINT) ====================
+import { state, TYPE_LABELS } from './config.js';
+import { AUDIO_FILES } from './data.js';
+import { saveHistory, saveMockAutosave, loadMockAutosave, clearMockAutosave } from './storage.js';
+import {
+  esc, fmtTime, debounce, checkListenQ, checkRewrite, isValueAnswered,
+  showConfirmModal, toast
+} from './utils.js';
+import { t } from './i18n.js';
+import {
+  generateExamPaper, rehydrateExamPaper, serializeExamPaper,
+  computeWeightedScores, getBlueprintTotalMaxScore, validateBlueprint
+} from './exam-blueprint.js';
+import { renderQuestionNavigator, renderMarkButton, applyMarkedFilterToCards } from './question-navigator.js';
+import { recordMistake } from './mistake-notebook.js';
+
+let navCallbacks = { onGoTab: null, onResumeBannerChange: null };
+let reviewFilter = 'all';
+
+function buildAutosavePayload() {
+  if (!state.mock || state.mockSub) return null;
+  return {
+    examId: state.mockId,
+    startedAt: state.mockStartedAt,
+    deadlineAt: state.mockDeadlineAt,
+    durationSec: state.mockDurationSec,
+    blueprint: state.mockBlueprint,
+    paperIds: serializeExamPaper(state.mock),
+    answers: state.mockAns,
+    marked: Array.from(state.mockMarked),
+    playsUsed: state.mockPlaysUsed,
+    submitted: Boolean(state.mockSub),
+    savedAt: Date.now()
+  };
+}
+
+export function persistMockNow() {
+  if (!state.mock || state.mockSub) return;
+  const payload = buildAutosavePayload();
+  if (payload) {
+    saveMockAutosave(payload);
+    const ind = document.getElementById('mockAutosaveIndicator');
+    if (ind) ind.textContent = `💾 ${t('mock.autosaved')} · ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
+  }
+}
+
+const persistMockDebounced = debounce(persistMockNow, 300);
+
+export function renderMockIntro() {
+  const bp = state.blueprint;
+  const totPts = getBlueprintTotalMaxScore(bp);
+  const titleEl = document.getElementById('mockIntroTitle');
+  const descEl = document.getElementById('mockIntroDesc');
+  const startBtn = document.getElementById('startMockBtn');
+  if (titleEl) titleEl.textContent = t('mock.introTitle', { mins: bp.durationMinutes });
+  if (descEl) {
+    descEl.textContent = t('mock.introDesc', {
+      mins: bp.durationMinutes,
+      lPts: bp.sections.listening.enabled ? bp.sections.listening.maxScore : 0,
+      plays: bp.listeningMaxPlays,
+      rPts: bp.sections.reading.enabled ? bp.sections.reading.maxScore : 0,
+      uPts: bp.sections.uoe.enabled ? bp.sections.uoe.maxScore : 0,
+      wPts: bp.sections.writing.enabled ? bp.sections.writing.maxScore : 0,
+      totPts: totPts.toFixed(1)
+    });
+  }
+  if (startBtn) startBtn.textContent = t('mock.startBtn', { mins: bp.durationMinutes });
+  renderResumeBannerInMock();
+}
+
+export function getActiveAutosaveSummary() {
+  const saved = loadMockAutosave();
+  if (!saved || saved.submitted || !saved.paperIds) return null;
+  const paper = rehydrateExamPaper(saved.paperIds);
+  if (!paper) return null;
+  const items = getAllMockItems(paper);
+  const answered = items.filter(it => isValueAnswered(saved.answers?.[it.key], it.valType)).length;
+  const remainingSec = Math.max(0, Math.ceil((saved.deadlineAt - Date.now()) / 1000));
+  return {
+    saved,
+    paper,
+    total: items.length,
+    answered,
+    remainingSec,
+    expired: remainingSec <= 0,
+    playsUsed: saved.playsUsed || 0,
+    maxPlays: saved.blueprint?.listeningMaxPlays || 2
+  };
+}
+
+export function renderResumeBannerHtml(summary) {
+  if (!summary) return '';
+  return `
+    <div class="resume-banner">
+      <div class="resume-banner-info">
+        <span class="resume-banner-icon">⏳</span>
+        <div>
+          <h4>${esc(t('resume.title'))}</h4>
+          <p>${esc(t('resume.desc', {
+            answered: summary.answered,
+            total: summary.total,
+            time: fmtTime(summary.remainingSec),
+            plays: summary.playsUsed,
+            maxPlays: summary.maxPlays
+          }))}</p>
+        </div>
+      </div>
+      <div class="resume-banner-actions">
+        <button type="button" class="btn btn-primary btn-sm resume-exam-btn">${esc(t('resume.continue'))}</button>
+        <button type="button" class="btn btn-outline btn-sm discard-exam-btn">${esc(t('resume.discard'))}</button>
+      </div>
+    </div>`;
+}
+
+export function bindResumeBannerButtons(container) {
+  if (!container) return;
+  container.querySelectorAll('.resume-exam-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (navCallbacks.onGoTab) navCallbacks.onGoTab('mock');
+      resumeMockFromAutosave();
+    });
+  });
+  container.querySelectorAll('.discard-exam-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const ok = await showConfirmModal({
+        title: t('resume.discardTitle'),
+        bodyHtml: `<p>${esc(t('resume.discardBody'))}</p>`,
+        confirmLabel: t('common.delete'),
+        cancelLabel: t('common.cancel'),
+        danger: true
+      });
+      if (!ok) return;
+      clearMockAutosave();
+      stopMockTimer();
+      state.mock = null;
+      state.mockSub = false;
+      document.getElementById('mockActive')?.classList.add('hidden');
+      document.getElementById('mockIntro')?.classList.remove('hidden');
+      toast(t('resume.discarded'));
+      renderMockIntro();
+      if (navCallbacks.onResumeBannerChange) navCallbacks.onResumeBannerChange();
+    });
+  });
+}
+
+function renderResumeBannerInMock() {
+  const host = document.getElementById('mockResumeHost');
+  if (!host) return;
+  const summary = getActiveAutosaveSummary();
+  if (summary && !state.mock) {
+    host.innerHTML = renderResumeBannerHtml(summary);
+    bindResumeBannerButtons(host);
+  } else {
+    host.innerHTML = '';
+  }
+}
+
+export function checkAutosaveOnBoot() {
+  const summary = getActiveAutosaveSummary();
+  if (!summary) return false;
+  if (summary.expired) {
+    // Deadline already passed while browser was closed -> auto-submit with saved answers
+    hydrateStateFromSaved(summary.saved, summary.paper);
+    if (navCallbacks.onGoTab) navCallbacks.onGoTab('mock');
+    toast(t('resume.expiredAuto'));
+    submitMockExam(true);
+    return true;
+  }
+  return false;
+}
+
+function hydrateStateFromSaved(saved, paper) {
+  state.mock = paper;
+  state.mockId = saved.examId;
+  state.mockStartedAt = saved.startedAt;
+  state.mockDeadlineAt = saved.deadlineAt;
+  state.mockDurationSec = saved.durationSec || (saved.blueprint?.durationMinutes || 50) * 60;
+  state.mockBlueprint = saved.blueprint || structuredClone(state.blueprint);
+  state.mockSub = false;
+  state.mockAns = saved.answers && typeof saved.answers === 'object' ? { ...saved.answers } : {};
+  state.mockMarked = new Set(Array.isArray(saved.marked) ? saved.marked : []);
+  state.mockFilterMarked = false;
+  state.mockPlaysUsed = Number(saved.playsUsed) || 0;
+  state.mockSessionActive = false; // Audio stops on page reload; playsUsed is NEVER reset!
+  state.mockWarned = { m10: false, m5: false, m1: false };
+}
+
+export function resumeMockFromAutosave() {
+  const summary = getActiveAutosaveSummary();
+  if (!summary) {
+    renderMockIntro();
+    return;
+  }
+  if (summary.expired) {
+    hydrateStateFromSaved(summary.saved, summary.paper);
+    toast(t('resume.expiredAuto'));
+    submitMockExam(true);
+    return;
+  }
+  hydrateStateFromSaved(summary.saved, summary.paper);
+  document.getElementById('mockIntro').classList.add('hidden');
+  document.getElementById('mockActive').classList.remove('hidden');
+  document.getElementById('mockResultBox').classList.add('hidden');
+  document.getElementById('submitMockBtn').disabled = false;
+  document.getElementById('mockSubmitWrap').classList.remove('hidden');
+  document.getElementById('mobileMockQNavBtn')?.classList.add('visible');
+
+  startRealTimeMockTimer();
+  renderMockBody();
+  toast(t('resume.restored'));
+  if (navCallbacks.onResumeBannerChange) navCallbacks.onResumeBannerChange();
+}
+
+export function stopMockTimer() {
+  clearInterval(state.mockTimer);
+  state.mockTimer = null;
+}
+
+function startRealTimeMockTimer() {
+  stopMockTimer();
+  const tEl = document.getElementById('mockTimer');
+  const tick = () => {
+    if (!state.mock || state.mockSub) {
+      stopMockTimer();
+      return;
+    }
+    const rem = Math.max(0, Math.ceil((state.mockDeadlineAt - Date.now()) / 1000));
+    state.mockSec = rem;
+    if (tEl) {
+      tEl.textContent = `⏱ ${fmtTime(rem)}`;
+      tEl.classList.remove('warning-10', 'warning-5', 'warning-1', 'warning');
+      if (rem <= 60) tEl.classList.add('warning-1');
+      else if (rem <= 300) tEl.classList.add('warning-5');
+      else if (rem <= 600) tEl.classList.add('warning-10');
+    }
+
+    if (rem <= 600 && rem > 300 && !state.mockWarned.m10) {
+      state.mockWarned.m10 = true;
+      toast(t('mock.warn10'));
+    } else if (rem <= 300 && rem > 60 && !state.mockWarned.m5) {
+      state.mockWarned.m5 = true;
+      toast(t('mock.warn5'));
+    } else if (rem <= 60 && rem > 0 && !state.mockWarned.m1) {
+      state.mockWarned.m1 = true;
+      toast(t('mock.warn1'));
+    }
+
+    if (rem <= 0) {
+      stopMockTimer();
+      toast(t('mock.timeUpAuto'));
+      submitMockExam(true);
+    }
+  };
+  tick();
+  state.mockTimer = setInterval(tick, 1000);
+}
+
+export function startMockExam() {
+  const bp = structuredClone(state.blueprint);
+  const check = validateBlueprint(bp);
+  if (!check.valid) {
+    toast(t('mock.invalidBlueprint'));
+    return;
+  }
+  const gen = generateExamPaper(bp);
+  if (!gen.ok) {
+    toast(t('mock.invalidBlueprint'));
+    return;
+  }
+
+  stopMockTimer();
+  const now = Date.now();
+  const durSec = Math.max(5, Number(bp.durationMinutes) || 50) * 60;
+
+  state.mock = gen.paper;
+  state.mockId = `mock_${now}`;
+  state.mockStartedAt = now;
+  state.mockDeadlineAt = now + durSec * 1000;
+  state.mockDurationSec = durSec;
+  state.mockBlueprint = bp;
+  state.mockSub = false;
+  state.mockAns = {};
+  state.mockMarked = new Set();
+  state.mockFilterMarked = false;
+  state.mockPlaysUsed = 0;
+  state.mockSessionActive = false;
+  state.mockWarned = { m10: false, m5: false, m1: false };
+  state.mockLastReport = null;
+
+  document.getElementById('mockIntro').classList.add('hidden');
+  document.getElementById('mockActive').classList.remove('hidden');
+  document.getElementById('mockResultBox').classList.add('hidden');
+  document.getElementById('submitMockBtn').disabled = false;
+  document.getElementById('mockSubmitWrap').classList.remove('hidden');
+  document.getElementById('mobileMockQNavBtn')?.classList.add('visible');
+
+  persistMockNow();
+  startRealTimeMockTimer();
+  renderMockBody();
+  if (navCallbacks.onResumeBannerChange) navCallbacks.onResumeBannerChange();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function getAllMockItems(m) {
+  const items = [];
+  if (m.lp) {
+    m.lQuestions.forEach((q, idx) => items.push({
+      section: 'listening', key: `L_${q.id}`, label: `L${idx + 1}`, domId: `mk_card_L_${q.id}`, valType: q.type, q
+    }));
+  }
+  if (m.rp) {
+    m.rQuestions.forEach((q, idx) => items.push({
+      section: 'reading', key: `R_${q.id}`, label: `R${idx + 1}`, domId: `mk_card_R_${q.id}`, valType: 'mcq', q
+    }));
+  }
+  if (m.ad) {
+    m.ad.questions.forEach(q => items.push({
+      section: 'uoe', key: `A_${q.id}`, label: `A${q.num}`, domId: `mk_card_A_${q.id}`, valType: 'mcq', q
+    }));
+  }
+  if (m.cl) {
+    m.cl.questions.forEach(q => items.push({
+      section: 'uoe', key: `C_${q.id}`, label: `C${q.num}`, domId: `mk_card_C_${q.id}`, valType: 'mcq', q
+    }));
+  }
+  (m.arrs || []).forEach((it, i) => items.push({
+    section: 'uoe', key: `S_${it.id}`, label: `S${i + 1}`, domId: `mk_card_S_${it.id}`, valType: 'mcq', q: it
+  }));
+  (m.rws || []).forEach((q, i) => items.push({
+    section: 'writing', key: `W_${q.id}`, label: `W${i + 1}`, domId: `mk_card_W_${q.id}`, valType: 'text', q
+  }));
+  return items;
+}
+
+export function renderMockNavigator() {
+  const m = state.mock;
+  const navEl = document.getElementById('mockQNav');
+  if (!m || !navEl) return;
+
+  const allItems = getAllMockItems(m);
+  const groupDefs = [
+    { key: 'listening', label: '🎧 Listening' },
+    { key: 'reading', label: '📖 Reading' },
+    { key: 'uoe', label: '🧩 Use of English' },
+    { key: 'writing', label: '✍️ Writing' }
+  ];
+
+  const groups = groupDefs.map(g => {
+    const gItems = allItems.filter(it => it.section === g.key).map(it => {
+      const answered = isValueAnswered(state.mockAns[it.key], it.valType);
+      let result = null;
+      if (state.mockSub && state.mockLastReport) {
+        const rev = state.mockLastReport.items.find(r => r.key === it.key);
+        if (rev) result = rev.status;
+      }
+      return {
+        key: it.key,
+        label: it.label,
+        domId: it.domId,
+        answered,
+        marked: state.mockMarked.has(it.key),
+        result
+      };
+    });
+    return { label: g.label, items: gItems };
+  }).filter(g => g.items.length > 0);
+
+  renderQuestionNavigator(navEl, {
+    groups,
+    filterMarked: state.mockFilterMarked,
+    submitted: state.mockSub,
+    mobileFabId: 'mobileMockQNavBtn',
+    onToggleFilter: onlyMarked => {
+      state.mockFilterMarked = onlyMarked;
+      renderMockNavigator();
+      applyMarkedFilterToCards(document.getElementById('mockBody'), state.mockMarked, state.mockFilterMarked);
+    },
+    onJump: () => {
+      document.getElementById('mockQNavAside')?.classList.remove('mobile-open');
+    }
+  });
+}
+
+export function renderMockBody() {
+  const m = state.mock;
+  if (!m) return;
+  const dis = state.mockSub ? 'disabled' : '';
+  const body = document.getElementById('mockBody');
+  const maxPlays = state.mockBlueprint?.listeningMaxPlays || 2;
+
+  const mkMcq = (prefix, q, label) => {
+    const key = `${prefix}_${q.id}`;
+    const val = state.mockAns[key];
+    const isMarked = state.mockMarked.has(key);
+    let cls = `q-card${isMarked ? ' marked-card' : ''}`, fb = '';
+    if (state.mockSub) {
+      const answered = typeof val === 'number';
+      const ok = val === q.answer;
+      cls += !answered ? ' unanswered-card' : (ok ? ' correct' : ' incorrect');
+      const head = !answered
+        ? `${t('common.unanswered')} — ${t('common.answer')}: ${String.fromCharCode(65 + q.answer)}`
+        : (ok ? t('common.correct') : `${t('common.incorrect')} — ${t('common.answer')}: ${String.fromCharCode(65 + q.answer)}`);
+      fb = `<div class="q-feedback"><div class="${ok ? 'fb-ok' : (!answered ? 'fb-blank' : 'fb-bad')}">${esc(head)}</div><div>${esc(q.explanation)}</div></div>`;
+    }
+    return `
+      <div class="${cls}" id="mk_card_${esc(key)}" data-qkey="${esc(key)}">
+        <div class="q-head">
+          <div style="display:flex;flex:1;"><span class="q-num">${label}</span><div class="q-prompt">${esc(q.prompt || t('uoe.blankPrompt', { num: q.num }))}</div></div>
+          <div class="q-head-actions">${renderMarkButton(key, isMarked, state.mockSub)}</div>
+        </div>
+        <div class="opt-list">${q.options.map((o, i) => `<label class="opt-label ${val === i ? 'selected' : ''}"><input type="radio" name="mk_${key}" value="${i}" ${val === i ? 'checked' : ''} ${dis} data-mk="${key}" data-t="num" /><span><strong>${String.fromCharCode(65 + i)}.</strong> ${esc(o)}</span></label>`).join('')}</div>
+        ${fb}
+      </div>`;
+  };
+
+  let html = '';
+
+  // PART 1: LISTENING
+  if (m.lp && m.lQuestions.length) {
+    const lHtml = m.lQuestions.map((q, idx) => {
+      const key = `L_${q.id}`;
+      const val = state.mockAns[key];
+      const isMarked = state.mockMarked.has(key);
+      let inner = '';
+      if (q.type === 'mcq') {
+        inner = `<div class="opt-list">${q.options.map((o, i) => `<label class="opt-label ${val === i ? 'selected' : ''}"><input type="radio" name="mk_${key}" value="${i}" ${val === i ? 'checked' : ''} ${dis} data-mk="${key}" data-t="num"/><span><strong>${String.fromCharCode(65 + i)}.</strong> ${esc(o)}</span></label>`).join('')}</div>`;
+      } else if (q.type === 'tf') {
+        inner = `<div style="display:flex;gap:10px;">${['True', 'False'].map(c => `<label class="opt-label ${val === c ? 'selected' : ''}"><input type="radio" name="mk_${key}" value="${c}" ${val === c ? 'checked' : ''} ${dis} data-mk="${key}" data-t="str"/><span>${c}</span></label>`).join('')}</div>`;
+      } else if (q.type === 'match') {
+        const mp = val && typeof val === 'object' ? val : {};
+        inner = q.items.map((it, mi) => `<div class="match-row"><div>${esc(it.label)}</div><select class="match-select" ${dis} data-mk="${key}" data-mi="${mi}"><option value="">${esc(t('common.selectPlaceholder'))}</option>${q.choices.map(c => `<option value="${esc(c)}" ${mp[mi] === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>`).join('');
+      } else {
+        inner = `<input type="text" class="text-answer" value="${esc(val || '')}" ${dis} data-mk="${key}" placeholder="${esc(t('common.typeAnswer'))}" />`;
+      }
+      let cls = `q-card${isMarked ? ' marked-card' : ''}`, fb = '';
+      if (state.mockSub) {
+        const ck = checkListenQ(q, val);
+        cls += !ck.answered ? ' unanswered-card' : (ck.ok ? ' correct' : ' incorrect');
+        const head = !ck.answered
+          ? `${t('common.unanswered')} — ${t('common.answer')}: ${ck.disp}`
+          : (ck.ok ? t('common.correct') : `${t('common.incorrect')} — ${t('common.answer')}: ${ck.disp}`);
+        fb = `<div class="q-feedback"><div class="${ck.ok ? 'fb-ok' : (!ck.answered ? 'fb-blank' : 'fb-bad')}">${esc(head)}</div><div>${esc(q.explanation)}</div></div>`;
+      }
+      return `
+        <div class="${cls}" id="mk_card_${esc(key)}" data-qkey="${esc(key)}">
+          <div class="q-head">
+            <div style="display:flex;flex:1;"><span class="q-num">L${idx + 1}</span><div class="q-prompt">${esc(q.prompt)}</div></div>
+            <div class="q-head-actions">${renderMarkButton(key, isMarked, state.mockSub)}</div>
+          </div>
+          ${inner}${fb}
+        </div>`;
+    }).join('');
+
+    html += `
+      <div class="panel">
+        <h3 style="font-size:15.5px;font-weight:800;color:var(--primary);margin-bottom:8px;">${esc(t('mock.secListening'))} — ${esc(m.lp.title)} (Unit ${m.lp.unit})</h3>
+        <div class="player-box" style="margin-bottom:14px;">
+          <audio id="mockAudio" src="${esc(AUDIO_FILES[m.lp.id])}"></audio>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary btn-sm" id="mockPlayBtn">${esc(t('mock.playAudio'))}</button>
+            <span id="mockPlayStatus" class="play-counter"></span>
+          </div>
+        </div>
+        ${lHtml}
+      </div>`;
+  }
+
+  // PART 2: READING
+  if (m.rp && m.rQuestions.length) {
+    html += `
+      <div class="panel">
+        <h3 style="font-size:15.5px;font-weight:800;color:var(--primary);margin-bottom:8px;">${esc(t('mock.secReading'))} — ${esc(m.rp.title)}</h3>
+        <div class="passage-box" style="margin-bottom:14px;">${m.rp.paragraphs.map((p, i) => `<p><span class="para-num">${esc(t('common.para'))} ${i + 1}</span>${p}</p>`).join('')}</div>
+        ${m.rQuestions.map((q, i) => mkMcq('R', q, `R${i + 1}`)).join('')}
+      </div>`;
+  }
+
+  // PART 3: USE OF ENGLISH
+  if (m.ad || m.cl || (m.arrs && m.arrs.length)) {
+    html += `<div class="panel"><h3 style="font-size:15.5px;font-weight:800;color:var(--primary);margin-bottom:8px;">${esc(t('mock.secUoe'))}</h3>`;
+    if (m.ad) {
+      html += `<div class="passage-box" style="white-space:pre-line;margin-bottom:12px;">${m.ad.text}</div>`;
+      html += m.ad.questions.map(q => mkMcq('A', q, `A${q.num}`)).join('');
+    }
+    if (m.cl) {
+      html += `<div class="passage-box" style="white-space:pre-line;margin:14px 0 12px;">${m.cl.text}</div>`;
+      html += m.cl.questions.map(q => mkMcq('C', q, `C${q.num}`)).join('');
+    }
+    if (m.arrs && m.arrs.length) {
+      html += `<h4 style="font-size:14px;font-weight:700;margin:14px 0 8px;">${esc(t('mock.arrSubhead', { n: m.arrs.length }))}</h4>`;
+      html += m.arrs.map((it, i) => {
+        const key = `S_${it.id}`;
+        const val = state.mockAns[key];
+        const isMarked = state.mockMarked.has(key);
+        let cls = `q-card${isMarked ? ' marked-card' : ''}`, fb = '';
+        if (state.mockSub) {
+          const answered = typeof val === 'number';
+          const ok = val === it.answer;
+          cls += !answered ? ' unanswered-card' : (ok ? ' correct' : ' incorrect');
+          const head = !answered
+            ? `${t('common.unanswered')} — ${t('common.answer')}: ${String.fromCharCode(65 + it.answer)}. ${it.options[it.answer]}`
+            : (ok ? t('common.correct') : `${t('common.incorrect')} — ${t('common.answer')}: ${String.fromCharCode(65 + it.answer)}. ${it.options[it.answer]}`);
+          fb = `<div class="q-feedback"><div class="${ok ? 'fb-ok' : (!answered ? 'fb-blank' : 'fb-bad')}">${esc(head)}</div><div>${esc(it.explanation)}</div></div>`;
+        }
+        return `
+          <div class="${cls}" id="mk_card_${esc(key)}" data-qkey="${esc(key)}">
+            <div class="q-head">
+              <div style="display:flex;flex:1;"><span class="q-num">S${i + 1}</span><div class="q-prompt">${esc(it.unit)}</div></div>
+              <div class="q-head-actions">${renderMarkButton(key, isMarked, state.mockSub)}</div>
+            </div>
+            <div class="arr-list">${it.items.map(l => `<div>${esc(l)}</div>`).join('')}</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">${it.options.map((o, oi) => `<label class="opt-label ${val === oi ? 'selected' : ''}"><input type="radio" name="mk_${key}" value="${oi}" ${val === oi ? 'checked' : ''} ${dis} data-mk="${key}" data-t="num"/><span><strong>${String.fromCharCode(65 + oi)}.</strong> ${esc(o)}</span></label>`).join('')}</div>
+            ${fb}
+          </div>`;
+      }).join('');
+    }
+    html += `</div>`;
+  }
+
+  // PART 4: WRITING
+  if (m.rws && m.rws.length) {
+    html += `
+      <div class="panel">
+        <h3 style="font-size:15.5px;font-weight:800;color:var(--primary);margin-bottom:8px;">${esc(t('mock.secWriting'))} (${m.rws.length})</h3>
+        ${m.rws.map((q, i) => {
+          const key = `W_${q.id}`;
+          const val = state.mockAns[key] || '';
+          const isMarked = state.mockMarked.has(key);
+          let cls = `q-card${isMarked ? ' marked-card' : ''}`, fb = '';
+          if (state.mockSub) {
+            const answered = val.trim().length > 0;
+            const ok = checkRewrite(q, val);
+            cls += !answered ? ' unanswered-card' : (ok ? ' correct' : ' incorrect');
+            fb = `<div class="q-feedback"><div class="${ok ? 'fb-ok' : (!answered ? 'fb-blank' : 'fb-bad')}">${esc(ok ? t('common.correct') : `${!answered ? t('common.unanswered') : t('common.incorrect')} — ${t('common.answer')}: ${q.prefix} ${q.answer}`)}</div><div>${esc(q.explanation)}</div></div>`;
+          }
+          return `
+            <div class="${cls}" id="mk_card_${esc(key)}" data-qkey="${esc(key)}">
+              <div class="q-head">
+                <div style="display:flex;flex:1;"><span class="q-num">W${i + 1}</span><div class="q-prompt">${esc(q.original)}</div></div>
+                <div class="q-head-actions">${renderMarkButton(key, isMarked, state.mockSub)}</div>
+              </div>
+              <div class="rewrite-prefix">→ ${esc(q.prefix)} ...</div>
+              <input type="text" class="text-answer" value="${esc(val)}" ${dis} data-mk="${key}" placeholder="${esc(t('common.typeRewrite'))}" />
+              ${fb}
+            </div>`;
+        }).join('')}
+      </div>`;
+  }
+
+  body.innerHTML = html;
+
+  // Bind Mock Audio Player (strict play-limit synced with Autosave)
+  const ma = document.getElementById('mockAudio');
+  const mpBtn = document.getElementById('mockPlayBtn');
+  const mpSt = document.getElementById('mockPlayStatus');
+  if (ma && mpBtn && mpSt) {
+    const syncMockAudio = () => {
+      const rem = Math.max(0, maxPlays - state.mockPlaysUsed);
+      mpBtn.textContent = (!ma.paused && !ma.ended) ? t('mock.pauseAudio') : t('mock.playAudio');
+      mpBtn.disabled = !state.mockSub && rem === 0 && !state.mockSessionActive;
+      mpSt.textContent = state.mockSessionActive
+        ? t('listen.playingTurn', { used: state.mockPlaysUsed, max: maxPlays })
+        : (rem === 0
+          ? t('listen.playsOut', { used: state.mockPlaysUsed, max: maxPlays })
+          : t('listen.playsLeft', { rem, max: maxPlays }));
+      mpSt.classList.toggle('depleted', rem === 0 && !state.mockSessionActive);
+    };
+    mpBtn.addEventListener('click', () => {
+      if (!ma.paused && !ma.ended) { ma.pause(); syncMockAudio(); return; }
+      if (!state.mockSub && !state.mockSessionActive) {
+        if (state.mockPlaysUsed >= maxPlays) { toast(t('listen.noPlaysToast')); return; }
+        state.mockPlaysUsed += 1;
+        state.mockSessionActive = true;
+        ma.currentTime = 0;
+        persistMockNow();
+      }
+      ma.play().catch(() => toast(t('listen.audioError')));
+      syncMockAudio();
+    });
+    ma.addEventListener('ended', () => {
+      state.mockSessionActive = false;
+      persistMockNow();
+      syncMockAudio();
+    });
+    syncMockAudio();
+  }
+
+  // Bind answer & mark listeners with autosave + live navigator sync
+  body.querySelectorAll('input[type="radio"]').forEach(el => el.addEventListener('change', () => {
+    state.mockAns[el.dataset.mk] = el.dataset.t === 'str' ? el.value : Number(el.value);
+    el.closest('.q-card').querySelectorAll('.opt-label').forEach(l => l.classList.remove('selected'));
+    el.closest('.opt-label').classList.add('selected');
+    renderMockNavigator();
+    persistMockNow();
+  }));
+  body.querySelectorAll('input.text-answer').forEach(el => el.addEventListener('input', () => {
+    state.mockAns[el.dataset.mk] = el.value;
+    renderMockNavigator();
+    persistMockDebounced();
+  }));
+  body.querySelectorAll('select.match-select').forEach(el => el.addEventListener('change', () => {
+    if (!state.mockAns[el.dataset.mk]) state.mockAns[el.dataset.mk] = {};
+    state.mockAns[el.dataset.mk][Number(el.dataset.mi)] = el.value;
+    renderMockNavigator();
+    persistMockNow();
+  }));
+  body.querySelectorAll('.mark-btn').forEach(btn => btn.addEventListener('click', () => {
+    const k = btn.dataset.markKey;
+    if (state.mockMarked.has(k)) state.mockMarked.delete(k);
+    else state.mockMarked.add(k);
+    btn.classList.toggle('active', state.mockMarked.has(k));
+    btn.textContent = state.mockMarked.has(k) ? t('mark.remove') : t('mark.add');
+    btn.setAttribute('aria-pressed', String(state.mockMarked.has(k)));
+    applyMarkedFilterToCards(body, state.mockMarked, state.mockFilterMarked);
+    renderMockNavigator();
+    persistMockNow();
+  }));
+
+  applyMarkedFilterToCards(body, state.mockMarked, state.mockFilterMarked);
+  renderMockNavigator();
+}
+
+/**
+ * Evaluates Mock Exam, logs mistakes, clears active autosave, and renders A3 Detailed Exam Report.
+ */
+export function submitMockExam(isAuto = false) {
+  if (state.mockSub || !state.mock) return; // Anti double-submit guard
+  stopMockTimer();
+  state.mockSub = true;
+  clearMockAutosave(); // Submitted exams can NEVER be restored as active sessions
+
+  const m = state.mock;
+  const bp = state.mockBlueprint || state.blueprint;
+  const timeUsedSec = Math.min(state.mockDurationSec, Math.max(0, Math.round((Date.now() - (state.mockStartedAt || Date.now())) / 1000)));
+
+  const secStats = {
+    listening: { name: 'Listening', correct: 0, incorrect: 0, unanswered: 0, total: 0 },
+    reading: { name: 'Reading', correct: 0, incorrect: 0, unanswered: 0, total: 0 },
+    uoe: { name: 'Use of English', correct: 0, incorrect: 0, unanswered: 0, total: 0 },
+    writing: { name: 'Writing', correct: 0, incorrect: 0, unanswered: 0, total: 0 }
+  };
+
+  const reviewItems = [];
+  const errorTypeCounts = {};
+  const addErrType = typeName => { errorTypeCounts[typeName] = (errorTypeCounts[typeName] || 0) + 1; };
+
+  // 1. Listening
+  if (m.lp) {
+    m.lQuestions.forEach((q, idx) => {
+      const key = `L_${q.id}`;
+      const ck = checkListenQ(q, state.mockAns[key]);
+      const status = !ck.answered ? 'unanswered' : (ck.ok ? 'correct' : 'incorrect');
+      secStats.listening.total++;
+      secStats.listening[status]++;
+      const qType = TYPE_LABELS[q.type] || q.type;
+      if (!ck.ok) {
+        addErrType(qType);
+        const retryData = q.type === 'mcq'
+          ? { kind: 'mcq', options: q.options, answer: q.answer }
+          : (q.type === 'tf'
+            ? { kind: 'tf', answer: q.answer }
+            : (q.type === 'match'
+              ? { kind: 'match', items: q.items, choices: q.choices }
+              : { kind: 'text', answer: q.answer, accepted: q.accepted || [q.answer] }));
+        recordMistake({
+          id: `Listening_${m.lp.id}_${q.id}`,
+          questionText: q.prompt,
+          contextTitle: `Mock Exam · Listening — ${m.lp.title}`,
+          skill: 'Listening',
+          unit: `Unit ${m.lp.unit}`,
+          topic: m.lp.topic,
+          questionType: qType,
+          userAnswer: ck.userDisp,
+          correctAnswer: ck.disp,
+          explanation: q.explanation,
+          status: ck.answered ? 'wrong' : 'unanswered',
+          retryData
+        });
+      }
+      reviewItems.push({
+        key, label: `L${idx + 1}`, section: 'Listening', qType,
+        prompt: q.prompt, userAnswer: ck.userDisp, correctAnswer: ck.disp,
+        explanation: q.explanation, status, marked: state.mockMarked.has(key)
+      });
+    });
+  }
+
+  // 2. Reading
+  if (m.rp) {
+    m.rQuestions.forEach((q, idx) => {
+      const key = `R_${q.id}`;
+      const val = state.mockAns[key];
+      const answered = typeof val === 'number';
+      const ok = val === q.answer;
+      const status = !answered ? 'unanswered' : (ok ? 'correct' : 'incorrect');
+      secStats.reading.total++;
+      secStats.reading[status]++;
+      const qType = q.skill || 'Reading MCQ';
+      const userDisp = answered ? `${String.fromCharCode(65 + val)}. ${q.options[val]}` : '';
+      const corrDisp = `${String.fromCharCode(65 + q.answer)}. ${q.options[q.answer]}`;
+      if (!ok) {
+        addErrType(qType);
+        recordMistake({
+          id: `Reading_${m.rp.id}_${q.id}`,
+          questionText: q.prompt,
+          contextTitle: `Mock Exam · Reading — ${m.rp.title}`,
+          skill: 'Reading',
+          unit: m.rp.unitTag || 'Reading',
+          topic: m.rp.title,
+          questionType: qType,
+          userAnswer: userDisp,
+          correctAnswer: corrDisp,
+          explanation: q.explanation,
+          status: answered ? 'wrong' : 'unanswered',
+          retryData: { kind: 'mcq', options: q.options, answer: q.answer }
+        });
+      }
+      reviewItems.push({
+        key, label: `R${idx + 1}`, section: 'Reading', qType,
+        prompt: q.prompt, userAnswer: userDisp, correctAnswer: corrDisp,
+        explanation: q.explanation, status, marked: state.mockMarked.has(key)
+      });
+    });
+  }
+
+  // 3. Use of English
+  const gradeUoEMcq = (prefix, container, qType) => {
+    if (!container) return;
+    container.questions.forEach(q => {
+      const key = `${prefix}_${q.id}`;
+      const val = state.mockAns[key];
+      const answered = typeof val === 'number';
+      const ok = val === q.answer;
+      const status = !answered ? 'unanswered' : (ok ? 'correct' : 'incorrect');
+      secStats.uoe.total++;
+      secStats.uoe[status]++;
+      const userDisp = answered ? `${String.fromCharCode(65 + val)}. ${q.options[val]}` : '';
+      const corrDisp = `${String.fromCharCode(65 + q.answer)}. ${q.options[q.answer]}`;
+      if (!ok) {
+        addErrType(qType);
+        recordMistake({
+          id: `UoE_${container.id}_${q.id}`,
+          questionText: `${container.title} — Blank (${q.num})`,
+          contextTitle: `Mock Exam · Use of English — ${container.title}`,
+          skill: 'Use of English',
+          unit: 'Use of English',
+          topic: container.title,
+          questionType: qType,
+          userAnswer: userDisp,
+          correctAnswer: corrDisp,
+          explanation: q.explanation,
+          status: answered ? 'wrong' : 'unanswered',
+          retryData: { kind: 'mcq', options: q.options, answer: q.answer }
+        });
+      }
+      reviewItems.push({
+        key, label: `${prefix}${q.num}`, section: 'Use of English', qType,
+        prompt: `${container.title} — Blank (${q.num})`, userAnswer: userDisp, correctAnswer: corrDisp,
+        explanation: q.explanation, status, marked: state.mockMarked.has(key)
+      });
+    });
+  };
+  gradeUoEMcq('A', m.ad, 'Ads / Announcements');
+  gradeUoEMcq('C', m.cl, 'Cloze / Clauses');
+
+  (m.arrs || []).forEach((it, i) => {
+    const key = `S_${it.id}`;
+    const val = state.mockAns[key];
+    const answered = typeof val === 'number';
+    const ok = val === it.answer;
+    const status = !answered ? 'unanswered' : (ok ? 'correct' : 'incorrect');
+    secStats.uoe.total++;
+    secStats.uoe[status]++;
+    const qType = 'Sentence Arrangement';
+    const userDisp = answered ? `${String.fromCharCode(65 + val)}. ${it.options[val]}` : '';
+    const corrDisp = `${String.fromCharCode(65 + it.answer)}. ${it.options[it.answer]}`;
+    if (!ok) {
+      addErrType(qType);
+      recordMistake({
+        id: `UoE_arr_${it.id}`,
+        questionText: `${it.unit}: ${it.items.join(' / ')}`,
+        contextTitle: `Mock Exam · Sentence Arrangement`,
+        skill: 'Use of English',
+        unit: it.unit.split('·')[0].trim(),
+        topic: it.unit,
+        questionType: qType,
+        userAnswer: userDisp,
+        correctAnswer: corrDisp,
+        explanation: it.explanation,
+        status: answered ? 'wrong' : 'unanswered',
+        retryData: { kind: 'mcq', options: it.options, answer: it.answer }
+      });
+    }
+    reviewItems.push({
+      key, label: `S${i + 1}`, section: 'Use of English', qType,
+      prompt: `${it.unit}`, userAnswer: userDisp, correctAnswer: corrDisp,
+      explanation: it.explanation, status, marked: state.mockMarked.has(key)
+    });
+  });
+
+  // 4. Writing
+  (m.rws || []).forEach((q, i) => {
+    const key = `W_${q.id}`;
+    const val = (state.mockAns[key] || '').trim();
+    const answered = val.length > 0;
+    const ok = checkRewrite(q, val);
+    const status = !answered ? 'unanswered' : (ok ? 'correct' : 'incorrect');
+    secStats.writing.total++;
+    secStats.writing[status]++;
+    const qType = `Rewrite Structure ${q.structure}`;
+    const userDisp = answered ? `${q.prefix} ${val}` : '';
+    const corrDisp = `${q.prefix} ${q.answer}`;
+    if (!ok) {
+      addErrType(qType);
+      recordMistake({
+        id: `Writing_${q.id}`,
+        questionText: `${q.original} → ${q.prefix} ...`,
+        contextTitle: `Mock Exam · Sentence Rewrite`,
+        skill: 'Writing',
+        unit: `Structure ${q.structure}`,
+        topic: 'Sentence Rewrite',
+        questionType: qType,
+        userAnswer: userDisp,
+        correctAnswer: corrDisp,
+        explanation: q.explanation,
+        status: answered ? 'wrong' : 'unanswered',
+        retryData: { kind: 'rewrite', prefix: q.prefix, accepted: q.accepted }
+      });
+    }
+    reviewItems.push({
+      key, label: `W${i + 1}`, section: 'Writing', qType,
+      prompt: `${q.original} → ${q.prefix} ...`, userAnswer: userDisp, correctAnswer: corrDisp,
+      explanation: q.explanation, status, marked: state.mockMarked.has(key)
+    });
+  });
+
+  const weighted = computeWeightedScores(secStats, bp);
+  const totalQ = reviewItems.length;
+  const correctQ = reviewItems.filter(r => r.status === 'correct').length;
+  const incorrectQ = reviewItems.filter(r => r.status === 'incorrect').length;
+  const unansweredQ = reviewItems.filter(r => r.status === 'unanswered').length;
+  const accuracy = totalQ > 0 ? Math.round((correctQ / totalQ) * 100) : 0;
+
+  const report = {
+    examId: state.mockId,
+    submittedAt: new Date().toISOString(),
+    autoSubmitted: Boolean(isAuto),
+    timeUsedSec,
+    durationSec: state.mockDurationSec,
+    totalEarned: weighted.totalEarned,
+    totalMax: weighted.totalMax,
+    score10: weighted.score10,
+    totalQ,
+    correctQ,
+    incorrectQ,
+    unansweredQ,
+    accuracy,
+    sections: weighted.sections,
+    errorTypes: Object.entries(errorTypeCounts).sort((a, b) => b[1] - a[1]),
+    markedCount: reviewItems.filter(r => r.marked).length,
+    items: reviewItems
+  };
+
+  state.mockLastReport = report;
+  reviewFilter = 'all';
+
+  saveHistory({
+    skill: 'Mock Exam',
+    title: `Mock Exam (${bp.durationMinutes}m · ${weighted.totalEarned.toFixed(2)}/${weighted.totalMax.toFixed(1)})`,
+    correct: correctQ,
+    total: totalQ,
+    score10: weighted.score10,
+    accuracy,
+    markedIds: Array.from(state.mockMarked),
+    report,
+    time: new Date().toLocaleString(state.lang === 'en' ? 'en-GB' : 'vi-VN')
+  });
+
+  document.getElementById('submitMockBtn').disabled = true;
+  document.getElementById('mockSubmitWrap').classList.add('hidden');
+  renderDetailedExamReport(document.getElementById('mockResultBox'), report, { isModal: false });
+  renderMockBody();
+  if (navCallbacks.onResumeBannerChange) navCallbacks.onResumeBannerChange();
+  document.getElementById('mockResultBox')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+/**
+ * Renders A3 Detailed Exam Report (4 areas) into target container.
+ */
+export function renderDetailedExamReport(container, report, { isModal = false } = {}) {
+  if (!container || !report) return;
+  container.classList.remove('hidden');
+
+  const r = 48;
+  const circ = 2 * Math.PI * r;
+  const okLen = report.totalQ ? (report.correctQ / report.totalQ) * circ : 0;
+  const errLen = report.totalQ ? (report.incorrectQ / report.totalQ) * circ : 0;
+  const blankLen = Math.max(0, circ - okLen - errLen);
+
+  const strengths = report.sections.filter(s => s.accuracy >= 75);
+  const weak = report.sections.filter(s => s.accuracy < 60);
+
+  const wrongCnt = report.incorrectQ;
+  const blankCnt = report.unansweredQ;
+  const markedCnt = report.markedCount || report.items.filter(i => i.marked).length;
+
+  const filteredItems = report.items.filter(it => {
+    if (reviewFilter === 'wrong') return it.status === 'incorrect';
+    if (reviewFilter === 'blank') return it.status === 'unanswered';
+    if (reviewFilter === 'marked') return it.marked;
+    return true;
+  });
+
+  container.innerHTML = `
+    <div class="report-card">
+      <div class="panel-head">
+        <h3 style="font-size:18px;font-weight:800;">📊 ${esc(t('report.title'))}</h3>
+        <span class="badge badge-score" style="font-size:13px;">${report.totalEarned.toFixed(2)} / ${report.totalMax.toFixed(2)} ${esc(t('common.pts'))}</span>
+      </div>
+
+      <!-- AREA 1: OVERVIEW -->
+      <h4 class="section-title" style="font-size:14px;color:var(--primary);">${esc(t('report.overview'))}</h4>
+      <div class="report-hero">
+        <div class="report-donut-wrap">
+          <svg viewBox="0 0 120 120" width="120" height="120" aria-hidden="true">
+            <circle cx="60" cy="60" r="${r}" fill="none" stroke="var(--border)" stroke-width="12"/>
+            <circle cx="60" cy="60" r="${r}" fill="none" stroke="var(--success)" stroke-width="12"
+              stroke-dasharray="${okLen.toFixed(1)} ${circ.toFixed(1)}" transform="rotate(-90 60 60)"/>
+            <circle cx="60" cy="60" r="${r}" fill="none" stroke="var(--danger)" stroke-width="12"
+              stroke-dasharray="${errLen.toFixed(1)} ${circ.toFixed(1)}" stroke-dashoffset="${(-okLen).toFixed(1)}" transform="rotate(-90 60 60)"/>
+            <circle cx="60" cy="60" r="${r}" fill="none" stroke="var(--warning)" stroke-width="12"
+              stroke-dasharray="${blankLen.toFixed(1)} ${circ.toFixed(1)}" stroke-dashoffset="${(-(okLen + errLen)).toFixed(1)}" transform="rotate(-90 60 60)"/>
+          </svg>
+          <div class="report-donut-center">
+            <strong>${report.totalEarned.toFixed(1)}</strong>
+            <span>/ ${report.totalMax.toFixed(1)} ${esc(t('common.pts'))}</span>
+          </div>
+        </div>
+        <div class="report-kpis">
+          <div class="report-kpi ok"><span>${esc(t('report.correct'))}</span><strong>${report.correctQ}</strong></div>
+          <div class="report-kpi err"><span>${esc(t('report.incorrect'))}</span><strong>${report.incorrectQ}</strong></div>
+          <div class="report-kpi warn"><span>${esc(t('report.unanswered'))}</span><strong>${report.unansweredQ}</strong></div>
+          <div class="report-kpi"><span>${esc(t('report.accuracy'))}</span><strong>${report.accuracy}%</strong></div>
+          <div class="report-kpi"><span>${esc(t('report.timeUsed'))}</span><strong>${fmtTime(report.timeUsedSec)}</strong></div>
+        </div>
+      </div>
+
+      <!-- AREA 2: SECTION BREAKDOWN -->
+      <h4 class="section-title" style="font-size:14px;color:var(--primary);">${esc(t('report.sections'))}</h4>
+      <div class="section-breakdown-grid">
+        ${report.sections.map(sec => {
+          const fillCls = sec.accuracy >= 75 ? 'ok' : (sec.accuracy >= 50 ? 'warn' : 'err');
+          return `
+            <div class="sec-score-card">
+              <div class="sec-score-top">
+                <h4>${esc(sec.name)}</h4>
+                <span class="sec-score-val">${sec.earned.toFixed(2)} / ${sec.maxScore.toFixed(2)}</span>
+              </div>
+              <div class="sec-score-meta">${sec.correct}/${sec.total} ${esc(t('common.questions'))} · <strong>${sec.accuracy}%</strong></div>
+              <div class="bar-track"><div class="bar-fill ${fillCls}" style="width:${sec.accuracy}%"></div></div>
+            </div>`;
+        }).join('')}
+      </div>
+
+      <!-- AREA 3: COMPETENCY ANALYSIS (DATA-DRIVEN ONLY) -->
+      <h4 class="section-title" style="font-size:14px;color:var(--primary);">${esc(t('report.competency'))}</h4>
+      <div class="competency-grid">
+        <div class="comp-box">
+          <h4>${esc(t('report.strengths'))}</h4>
+          ${strengths.length
+            ? `<ul>${strengths.map(s => `<li><strong>${esc(s.name)}</strong>: ${s.accuracy}% (${s.correct}/${s.total})</li>`).join('')}</ul>`
+            : `<p style="color:var(--text-light);">${esc(t('report.noStrengths'))}</p>`}
+        </div>
+        <div class="comp-box">
+          <h4>${esc(t('report.improve'))}</h4>
+          ${weak.length
+            ? `<ul>${weak.map(s => `<li><strong>${esc(s.name)}</strong>: ${s.accuracy}% (${s.correct}/${s.total})</li>`).join('')}</ul>`
+            : `<p style="color:var(--text-light);">${esc(t('report.allStrong'))}</p>`}
+        </div>
+        <div class="comp-box">
+          <h4>${esc(t('report.errorTypes'))}</h4>
+          ${report.errorTypes.length
+            ? `<ul>${report.errorTypes.slice(0, 6).map(([tp, cnt]) => `<li><strong>${esc(tp)}</strong>: ${cnt} ${esc(t('common.questions'))}</li>`).join('')}</ul>`
+            : `<p style="color:var(--success);">${esc(t('report.noErrors'))}</p>`}
+        </div>
+      </div>
+
+      <!-- AREA 4: REVIEW ANSWERS -->
+      <div class="panel-head" style="margin-top:6px;">
+        <h4 class="section-title" style="font-size:14px;color:var(--primary);margin-bottom:0;">${esc(t('report.review'))}</h4>
+        <div class="diff-pills">
+          <button type="button" class="diff-pill rep-filter ${reviewFilter === 'all' ? 'active' : ''}" data-rf="all">${esc(t('report.filterAll', { n: report.totalQ }))}</button>
+          <button type="button" class="diff-pill rep-filter ${reviewFilter === 'wrong' ? 'active' : ''}" data-rf="wrong">${esc(t('report.filterWrong', { n: wrongCnt }))}</button>
+          <button type="button" class="diff-pill rep-filter ${reviewFilter === 'blank' ? 'active' : ''}" data-rf="blank">${esc(t('report.filterBlank', { n: blankCnt }))}</button>
+          <button type="button" class="diff-pill rep-filter ${reviewFilter === 'marked' ? 'active' : ''}" data-rf="marked">${esc(t('report.filterMarked', { n: markedCnt }))}</button>
+        </div>
+      </div>
+
+      <div style="display:grid;gap:10px;margin-bottom:16px;">
+        ${filteredItems.length ? filteredItems.map(it => {
+          const stBadge = it.status === 'correct'
+            ? `<span class="badge badge-ok">${esc(t('common.correct'))}</span>`
+            : (it.status === 'unanswered'
+              ? `<span class="badge badge-warn">${esc(t('common.unanswered'))}</span>`
+              : `<span class="badge badge-err">${esc(t('common.incorrect'))}</span>`);
+          return `
+            <div class="q-card ${it.status === 'correct' ? 'correct' : (it.status === 'unanswered' ? 'unanswered-card' : 'incorrect')}" style="margin-bottom:0;">
+              <div class="q-head">
+                <div style="display:flex;flex:1;"><span class="q-num">${esc(it.label)}</span><div class="q-prompt">${esc(it.prompt)}</div></div>
+                <div class="q-head-actions">
+                  ${it.marked ? `<span class="badge badge-warn">${esc(t('mark.badge'))}</span>` : ''}
+                  ${stBadge}
+                  <span class="q-type-tag">${esc(it.qType)}</span>
+                </div>
+              </div>
+              <div style="font-size:13px;display:grid;gap:4px;">
+                <div><strong>${esc(t('common.yourAnswer'))}:</strong> ${it.userAnswer ? esc(it.userAnswer) : `<em>${esc(t('common.unanswered'))}</em>`}</div>
+                <div><strong>${esc(t('common.answer'))}:</strong> <span style="color:var(--success);font-weight:700;">${esc(it.correctAnswer)}</span></div>
+                ${it.explanation ? `<div style="color:var(--text-muted);"><strong>${esc(t('common.explanation'))}:</strong> ${esc(it.explanation)}</div>` : ''}
+              </div>
+            </div>`;
+        }).join('') : `<p style="font-size:13px;color:var(--text-light);padding:8px 0;">${esc(t('report.noMatchFilter'))}</p>`}
+      </div>
+
+      ${!isModal ? `
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-outline rep-back-dash">${esc(t('report.backDash'))}</button>
+          <button type="button" class="btn btn-primary rep-new-mock">${esc(t('report.newMock'))}</button>
+        </div>` : ''}
+    </div>`;
+
+  container.querySelectorAll('.rep-filter').forEach(btn => {
+    btn.addEventListener('click', () => {
+      reviewFilter = btn.dataset.rf;
+      renderDetailedExamReport(container, report, { isModal });
+    });
+  });
+
+  if (!isModal) {
+    container.querySelector('.rep-back-dash')?.addEventListener('click', () => {
+      if (navCallbacks.onGoTab) navCallbacks.onGoTab('dashboard');
+    });
+    container.querySelector('.rep-new-mock')?.addEventListener('click', () => startMockExam());
+  }
+}
+
+export function initMockExamModule({ onGoTab, onResumeBannerChange }) {
+  navCallbacks = { onGoTab, onResumeBannerChange };
+
+  document.getElementById('startMockBtn')?.addEventListener('click', startMockExam);
+  document.getElementById('mockOpenBlueprintBtn')?.addEventListener('click', () => {
+    if (onGoTab) onGoTab('settings');
+  });
+
+  document.getElementById('newMockBtn')?.addEventListener('click', async () => {
+    if (state.mock && !state.mockSub) {
+      const ok = await showConfirmModal({
+        title: t('mock.confirmNewTitle'),
+        bodyHtml: `<p>${esc(t('mock.confirmNewBody'))}</p>`,
+        confirmLabel: t('common.confirm'),
+        cancelLabel: t('common.cancel'),
+        danger: true
+      });
+      if (!ok) return;
+    }
+    startMockExam();
+  });
+
+  document.getElementById('submitMockBtn')?.addEventListener('click', async () => {
+    if (!state.mock || state.mockSub) return;
+    const allItems = getAllMockItems(state.mock);
+    const total = allItems.length;
+    const answered = allItems.filter(it => isValueAnswered(state.mockAns[it.key], it.valType)).length;
+    const unanswered = total - answered;
+    const marked = state.mockMarked.size;
+
+    const ok = await showConfirmModal({
+      title: t('mock.confirmSubmitTitle'),
+      bodyHtml: `<p>${t('mock.confirmSubmitBody', { total, answered, unanswered, marked })}</p>`,
+      confirmLabel: t('common.submit'),
+      cancelLabel: t('common.cancel')
+    });
+    if (!ok) return;
+    submitMockExam(false);
+  });
+
+  document.getElementById('mobileMockQNavBtn')?.addEventListener('click', () => {
+    document.getElementById('mockQNavAside')?.classList.toggle('mobile-open');
+  });
+}

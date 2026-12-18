@@ -1,0 +1,207 @@
+// ==================== NAVIGATION, THEME, DRAWER & SHORTCUTS ====================
+import { state } from './config.js';
+import { LISTEN_PASSAGES, READING_PASSAGES, ADS_DATA, CLOZE_DATA } from './data.js';
+import { saveTheme } from './storage.js';
+import { esc, toast, resolveConfirmModal } from './utils.js';
+import { t, setLang } from './i18n.js';
+
+const ALL_TABS = ['dashboard', 'listening', 'reading', 'uoe', 'writing', 'mock', 'mistakes', 'stats', 'settings'];
+let tabRenderers = {};
+let stopAudioHook = null;
+
+export function applyTheme(isDark, announce = false) {
+  state.dark = Boolean(isDark);
+  document.body.classList.toggle('dark', state.dark);
+  const icon = state.dark ? '☀️' : '🌙';
+  const label = state.dark ? t('sb.lightMode') : t('sb.darkMode');
+  const topBtn = document.getElementById('topThemeBtn');
+  const sbIcon = document.getElementById('sbThemeIcon');
+  const sbLabel = document.getElementById('sbThemeLabel');
+  if (topBtn) topBtn.textContent = icon;
+  if (sbIcon) sbIcon.textContent = icon;
+  if (sbLabel) sbLabel.textContent = label;
+  saveTheme(state.dark);
+  if (announce) toast(state.dark ? t('toast.darkOn') : t('toast.lightOn'));
+}
+
+export function toggleTheme() {
+  applyTheme(!state.dark, true);
+}
+
+export function closeMobileSidebar() {
+  document.getElementById('sidebar')?.classList.remove('mobile-open');
+  document.getElementById('sbOverlay')?.classList.remove('open');
+}
+
+export function closeDrawer() {
+  document.getElementById('passageDrawer')?.classList.remove('open');
+}
+
+export function openDrawerWithContent(title, html) {
+  document.getElementById('drawerTitle').textContent = title;
+  document.getElementById('drawerBody').innerHTML = html;
+  document.getElementById('passageDrawer').classList.add('open');
+}
+
+export function togglePassageDrawer() {
+  const dr = document.getElementById('passageDrawer');
+  if (!dr) return;
+  if (dr.classList.contains('open')) { closeDrawer(); return; }
+
+  if (state.tab === 'reading') {
+    const r = READING_PASSAGES[state.rIdx];
+    openDrawerWithContent(`📖 ${r.title}`, `<div class="passage-box">${r.paragraphs.map((p, i) => `<p><span class="para-num">${esc(t('common.para'))} ${i + 1}</span>${p}</p>`).join('')}</div>`);
+  } else if (state.tab === 'uoe' && (state.uoeSub === 'ads' || state.uoeSub === 'cloze')) {
+    const item = state.uoeSub === 'ads' ? ADS_DATA[state.adIdx] : CLOZE_DATA[state.clIdx];
+    openDrawerWithContent(`📄 ${item.title}`, `<div class="passage-box" style="white-space:pre-line;">${item.text}</div>`);
+  } else if (state.tab === 'listening' && state.lId && !document.getElementById('listen-workspace-view').classList.contains('hidden')) {
+    if (state.lMode === 'exam' && !state.lSub) {
+      toast(t('drawer.locked'));
+      return;
+    }
+    const p = LISTEN_PASSAGES.find(x => x.id === state.lId);
+    if (!p) return;
+    state.lTrVis = true;
+    if (tabRenderers.refreshListenTranscript) tabRenderers.refreshListenTranscript();
+    openDrawerWithContent(`📄 Transcript — ${p.title}`, `<div class="transcript-box">${esc(p.transcript)}</div>`);
+  } else {
+    toast(t('drawer.hint'));
+  }
+}
+
+export function toggleShortcutsModal(forceClose = false) {
+  const m = document.getElementById('shortcutsModal');
+  if (!m) return;
+  if (forceClose) { m.classList.remove('open'); return; }
+  m.classList.toggle('open');
+}
+
+export function updateTopbarTitle() {
+  const el = document.getElementById('topbarTitle');
+  if (el) el.textContent = t(`title.${state.tab}`);
+}
+
+export function updateTopbarDrawerBtn() {
+  const btn = document.getElementById('topbarDrawerBtn');
+  if (!btn) return;
+  if (state.tab === 'reading') {
+    btn.classList.remove('hidden');
+    btn.textContent = t('topbar.drawerReading');
+  } else if (state.tab === 'uoe' && (state.uoeSub === 'ads' || state.uoeSub === 'cloze')) {
+    btn.classList.remove('hidden');
+    btn.textContent = t('topbar.drawerPassage');
+  } else if (state.tab === 'listening' && state.lId && !document.getElementById('listen-workspace-view').classList.contains('hidden')) {
+    btn.classList.remove('hidden');
+    btn.textContent = t('topbar.drawerTranscript');
+  } else {
+    btn.classList.add('hidden');
+  }
+}
+
+export function switchTab(tab) {
+  if (!ALL_TABS.includes(tab)) tab = 'dashboard';
+  if (stopAudioHook) stopAudioHook();
+  clearInterval(state.lTimer);
+  closeDrawer();
+  closeMobileSidebar();
+
+  // Hide mobile mock QNav FAB when leaving active mock exam
+  const mobFab = document.getElementById('mobileMockQNavBtn');
+  if (mobFab) {
+    mobFab.classList.toggle('visible', tab === 'mock' && Boolean(state.mock));
+  }
+
+  state.tab = tab;
+  ALL_TABS.forEach(tb => {
+    document.getElementById(`tab-${tb}`)?.classList.toggle('hidden', tb !== tab);
+  });
+  document.querySelectorAll('.sb-item[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  updateTopbarTitle();
+
+  if (tab === 'listening') {
+    document.getElementById('listen-bank-view').classList.remove('hidden');
+    document.getElementById('listen-workspace-view').classList.add('hidden');
+  }
+
+  if (tabRenderers[tab]) tabRenderers[tab]();
+  updateTopbarDrawerBtn();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+export function initNavigation({ renderers, onStopAudio }) {
+  tabRenderers = renderers || {};
+  stopAudioHook = onStopAudio;
+
+  document.querySelectorAll('.sb-item[data-tab]').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+  document.querySelectorAll('.quick-nav').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.go)));
+  document.getElementById('brandHome')?.addEventListener('click', e => { e.preventDefault(); switchTab('dashboard'); });
+
+  // Sidebar collapse & mobile drawer
+  document.getElementById('sbCollapseBtn')?.addEventListener('click', () => {
+    const sb = document.getElementById('sidebar');
+    sb.classList.toggle('collapsed');
+    const collapsed = sb.classList.contains('collapsed');
+    document.getElementById('sbCollapseBtn').textContent = collapsed ? '▶' : '◀';
+    document.getElementById('sbCollapseBtn').title = collapsed ? t('sb.expand') : t('sb.collapse');
+  });
+  document.getElementById('mobileMenuBtn')?.addEventListener('click', () => {
+    document.getElementById('sidebar').classList.add('mobile-open');
+    document.getElementById('sbOverlay').classList.add('open');
+  });
+  document.getElementById('sbOverlay')?.addEventListener('click', closeMobileSidebar);
+
+  // Theme & Language Switcher
+  document.getElementById('topThemeBtn')?.addEventListener('click', toggleTheme);
+  document.getElementById('sbThemeBtn')?.addEventListener('click', toggleTheme);
+  document.querySelectorAll('.lang-btn').forEach(btn => {
+    btn.addEventListener('click', () => setLang(btn.dataset.lang, true));
+  });
+
+  // Shortcuts & Passage Drawer
+  document.getElementById('openShortcutsBtn')?.addEventListener('click', () => toggleShortcutsModal());
+  document.getElementById('topShortcutsBtn')?.addEventListener('click', () => toggleShortcutsModal());
+  document.getElementById('closeShortcutsBtn')?.addEventListener('click', () => toggleShortcutsModal(true));
+  document.getElementById('shortcutsModal')?.addEventListener('click', e => { if (e.target.id === 'shortcutsModal') toggleShortcutsModal(true); });
+
+  document.getElementById('topbarDrawerBtn')?.addEventListener('click', togglePassageDrawer);
+  document.getElementById('openReadingDrawerBtn')?.addEventListener('click', togglePassageDrawer);
+  document.getElementById('openUoeDrawerBtn')?.addEventListener('click', togglePassageDrawer);
+  document.getElementById('closeDrawerBtn')?.addEventListener('click', closeDrawer);
+  document.getElementById('passageDrawer')?.addEventListener('click', e => { if (e.target.id === 'passageDrawer') closeDrawer(); });
+
+  // Global Keyboard Shortcuts (D, P, Space, Esc, ?)
+  document.addEventListener('keydown', e => {
+    const tag = (e.target && e.target.tagName || '').toLowerCase();
+    const typing = tag === 'input' || tag === 'textarea' || tag === 'select' || (e.target && e.target.isContentEditable);
+
+    if (e.key === 'Escape') {
+      closeDrawer();
+      toggleShortcutsModal(true);
+      closeMobileSidebar();
+      resolveConfirmModal(false);
+      document.getElementById('reportModal')?.classList.remove('open');
+      document.getElementById('mockQNavAside')?.classList.remove('mobile-open');
+      return;
+    }
+    if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
+
+    if (e.key === 'd' || e.key === 'D') {
+      e.preventDefault();
+      toggleTheme();
+    } else if (e.key === 'p' || e.key === 'P') {
+      e.preventDefault();
+      togglePassageDrawer();
+    } else if (e.key === '?') {
+      e.preventDefault();
+      toggleShortcutsModal();
+    } else if (e.code === 'Space') {
+      if (state.tab === 'listening' && state.lId && !document.getElementById('listen-workspace-view').classList.contains('hidden')) {
+        e.preventDefault();
+        document.getElementById('playPauseBtn')?.click();
+      } else if (state.tab === 'mock' && state.mock && !document.getElementById('mockActive').classList.contains('hidden')) {
+        const btn = document.getElementById('mockPlayBtn');
+        if (btn) { e.preventDefault(); btn.click(); }
+      }
+    }
+  });
+}

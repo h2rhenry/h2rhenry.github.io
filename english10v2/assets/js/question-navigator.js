@@ -1,4 +1,5 @@
 // ==================== A1 QUESTION NAVIGATOR & A2 MARK FOR REVIEW ====================
+import { icon } from './icons.js';
 import { esc } from './utils.js';
 import { t } from './i18n.js';
 
@@ -53,7 +54,7 @@ export function renderQuestionNavigator(container, opts) {
   container.innerHTML = `
     <div class="qnav-panel">
       <div class="qnav-head">
-        <span class="qnav-title">🧭 ${esc(t('qnav.title'))}</span>
+        <span class="qnav-title">${icon('compass')} ${esc(t('qnav.title'))}</span>
         <span class="badge badge-unit">${answeredCount}/${total}</span>
       </div>
       <div class="qnav-summary">

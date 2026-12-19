@@ -1,120 +1,186 @@
 // ==================== C3 EXAM BLUEPRINT & WEIGHTED SCORING ENGINE ====================
-import { DEFAULT_BLUEPRINT, state } from './config.js';
-import { LISTEN_PASSAGES, READING_PASSAGES, ADS_DATA, CLOZE_DATA, ARR_DATA, REWRITE_DATA, UNITS } from './data.js';
+import { DEFAULT_BLUEPRINT, TYPE_LABELS, state } from './config.js';
+import { LISTEN_PASSAGES, READING_PASSAGES, ADS_DATA, CLOZE_DATA, ARR_DATA, REWRITE_DATA, WPROMPTS, UNITS } from './data.js';
 import { saveBlueprint } from './storage.js';
 import { esc, shuffle, roundScore, toast } from './utils.js';
+import { icon } from './icons.js';
 import { t } from './i18n.js';
 
+const unitOf = tag => {
+  const m = /Unit\s*(\d)/i.exec(String(tag || ''));
+  return m ? Number(m[1]) : null;
+};
+const allUnitIds = () => UNITS.map(u => u.id);
+const unitSetOf = bp => new Set((bp.units && bp.units.length ? bp.units : allUnitIds()).map(Number));
+
+export const READING_SKILLS = Array.from(new Set(READING_PASSAGES.flatMap(r => r.questions.map(q => q.skill))));
+
+// Pick n random items but keep the original order (so questions stay in a natural sequence).
+function pickSubset(arr, n) {
+  const idx = shuffle(arr.map((_, i) => i)).slice(0, n).sort((a, b) => a - b);
+  return idx.map(i => arr[i]);
+}
+
+// ---------- Candidate pools (strictly follow the blueprint filters; no silent fallback) ----------
+export function getListeningCandidates(bp = state.blueprint) {
+  const units = unitSetOf(bp);
+  const types = new Set(bp.listeningTypes && bp.listeningTypes.length ? bp.listeningTypes : Object.keys(TYPE_LABELS));
+  return LISTEN_PASSAGES
+    .filter(p => units.has(p.unit) && (bp.difficulty === 'All' || p.level === bp.difficulty))
+    .map(p => ({ passage: p, questions: p.questions.filter(q => types.has(q.type)) }))
+    .filter(c => c.questions.length > 0);
+}
+
+export function getFilteredListeningPassages(bp = state.blueprint) {
+  return getListeningCandidates(bp).map(c => c.passage);
+}
+
+export function getReadingCandidates(bp = state.blueprint) {
+  const units = unitSetOf(bp);
+  const skills = new Set(bp.readingSkills || []);
+  return READING_PASSAGES
+    .filter(r => {
+      const u = unitOf(r.unitTag);
+      return u === null || units.has(u);
+    })
+    .map(r => ({ passage: r, questions: r.questions.filter(q => !skills.size || skills.has(q.skill)) }))
+    .filter(c => c.questions.length > 0);
+}
+
+export function getArrangeCandidates(bp = state.blueprint) {
+  const units = unitSetOf(bp);
+  return ARR_DATA.filter(a => {
+    const u = unitOf(a.unit);
+    return u === null || units.has(u);
+  });
+}
+
+export function getRewriteCandidates(bp = state.blueprint) {
+  const st = new Set(bp.rewriteStructures && bp.rewriteStructures.length ? bp.rewriteStructures : [1, 2, 3]);
+  return REWRITE_DATA.filter(r => st.has(r.structure));
+}
+
 export function getBlueprintTotalMaxScore(bp = state.blueprint) {
+  const s = bp.sections;
   let sum = 0;
-  if (bp.sections.listening.enabled) sum += Number(bp.sections.listening.maxScore) || 0;
-  if (bp.sections.reading.enabled) sum += Number(bp.sections.reading.maxScore) || 0;
-  if (bp.sections.uoe.enabled) sum += Number(bp.sections.uoe.maxScore) || 0;
-  if (bp.sections.writing.enabled) sum += Number(bp.sections.writing.maxScore) || 0;
+  if (s.listening.enabled) sum += Number(s.listening.maxScore) || 0;
+  if (s.reading.enabled) sum += Number(s.reading.maxScore) || 0;
+  if (s.uoe.enabled) sum += Number(s.uoe.maxScore) || 0;
+  if (s.writing.enabled) sum += Number(s.writing.maxScore) || 0;
+  if (s.writing.paragraphEnabled) sum += Number(s.writing.paragraphMaxScore) || 0;
   return roundScore(sum);
 }
 
 export function validateBlueprint(bp = state.blueprint) {
   const errors = [];
+  const s = bp.sections;
   const totalMax = getBlueprintTotalMaxScore(bp);
-  const anyEnabled = bp.sections.listening.enabled || bp.sections.reading.enabled || bp.sections.uoe.enabled || bp.sections.writing.enabled;
+  const anyEnabled = s.listening.enabled || s.reading.enabled || s.uoe.enabled || s.writing.enabled || s.writing.paragraphEnabled;
 
-  if (!anyEnabled || totalMax <= 0) {
-    errors.push(t('bp.invalidZero'));
-  }
-  if (!Number.isFinite(Number(bp.durationMinutes)) || Number(bp.durationMinutes) < 5 || Number(bp.durationMinutes) > 180) {
-    errors.push('Duration must be between 5 and 180 minutes.');
-  }
+  if (!anyEnabled || totalMax <= 0) errors.push(t('bp.invalidZero'));
+  if (!(bp.units || []).length) errors.push(t('bp.err.noUnit'));
+  if (s.listening.enabled && !(bp.listeningTypes || []).length) errors.push(t('bp.err.noType'));
+  if (s.writing.enabled && !(bp.rewriteStructures || []).length) errors.push(t('bp.err.noStructure'));
 
-  // Check listening availability
-  if (bp.sections.listening.enabled) {
-    const cands = getFilteredListeningPassages(bp);
-    if (!cands.length) {
-      errors.push(t('bp.invalidBank') + ' (Listening)');
+  const dur = Number(bp.durationMinutes);
+  if (!Number.isFinite(dur) || dur < 5 || dur > 180) errors.push(t('bp.err.duration'));
+
+  ['listening', 'reading', 'uoe', 'writing'].forEach(k => {
+    const v = Number(s[k].maxScore);
+    if (s[k].enabled && (!Number.isFinite(v) || v < 0)) errors.push(t('bp.err.negative'));
+  });
+
+  if (s.listening.enabled) {
+    const need = Math.max(1, Number(s.listening.count) || 0);
+    const cands = getListeningCandidates(bp);
+    if (!cands.length) errors.push(t('bp.err.listenNone'));
+    else {
+      const max = Math.max(...cands.map(c => c.questions.length));
+      if (need > max) errors.push(t('bp.err.listenCount', { max }));
     }
   }
-  if (bp.sections.reading.enabled) {
-    const count = Number(bp.sections.reading.count) || 0;
-    const maxR = Math.max(...READING_PASSAGES.map(r => r.questions.length));
-    if (count < 1 || count > maxR) errors.push(t('bp.invalidBank') + ` (Reading max ${maxR})`);
-  }
-  if (bp.sections.uoe.enabled) {
-    const u = bp.sections.uoe;
-    const arrCnt = Number(u.arrangeCount) || 0;
-    if (!u.includeAds && !u.includeCloze && arrCnt <= 0) {
-      errors.push(t('bp.invalidBank') + ' (Use of English)');
+  if (s.reading.enabled) {
+    const need = Math.max(1, Number(s.reading.count) || 0);
+    const cands = getReadingCandidates(bp);
+    if (!cands.length) errors.push(t('bp.err.readNone'));
+    else {
+      const max = Math.max(...cands.map(c => c.questions.length));
+      if (need > max) errors.push(t('bp.err.readCount', { max }));
     }
-    if (arrCnt > ARR_DATA.length) errors.push(t('bp.invalidBank') + ` (Arrange max ${ARR_DATA.length})`);
   }
-  if (bp.sections.writing.enabled) {
-    const wCnt = Number(bp.sections.writing.count) || 0;
-    if (wCnt < 1 || wCnt > REWRITE_DATA.length) errors.push(t('bp.invalidBank') + ` (Writing max ${REWRITE_DATA.length})`);
+  if (s.uoe.enabled) {
+    const arrCnt = Number(s.uoe.arrangeCount) || 0;
+    if (!s.uoe.includeAds && !s.uoe.includeCloze && arrCnt <= 0) errors.push(t('bp.err.uoeNone'));
+    const arrPool = getArrangeCandidates(bp).length;
+    if (arrCnt > arrPool) errors.push(t('bp.err.arrCount', { max: arrPool }));
   }
+  if (s.writing.enabled) {
+    const need = Math.max(1, Number(s.writing.count) || 0);
+    const pool = getRewriteCandidates(bp).length;
+    if (!pool) errors.push(t('bp.err.rewriteNone'));
+    else if (need > pool) errors.push(t('bp.err.rewriteCount', { max: pool }));
+  }
+  if (s.writing.paragraphEnabled && !(Number(s.writing.paragraphMaxScore) > 0)) errors.push(t('bp.err.paragraphMax'));
 
   return { valid: errors.length === 0, errors, totalMax };
 }
 
-export function getFilteredListeningPassages(bp = state.blueprint) {
-  const unitSet = new Set((bp.units && bp.units.length ? bp.units : [1, 2, 3, 4, 5]).map(Number));
-  let cands = LISTEN_PASSAGES.filter(p => unitSet.has(p.unit) && (bp.difficulty === 'All' || p.level === bp.difficulty));
-  if (!cands.length) {
-    cands = LISTEN_PASSAGES.filter(p => unitSet.has(p.unit));
-  }
-  return cands;
-}
-
 /**
- * Generates a randomized, non-duplicate Mock Exam paper strictly following Exam Blueprint.
+ * Generates a randomized, non-duplicate Mock Exam paper strictly following the Exam Blueprint.
  */
 export function generateExamPaper(bp = state.blueprint) {
   const check = validateBlueprint(bp);
   if (!check.valid) return { ok: false, errors: check.errors };
+  const s = bp.sections;
 
   const paper = {
     lp: null, lQuestions: [],
     rp: null, rQuestions: [],
     ad: null, cl: null, arrs: [],
-    rws: []
+    rws: [],
+    par: null
   };
 
-  if (bp.sections.listening.enabled) {
-    const cands = getFilteredListeningPassages(bp);
-    const lp = cands[Math.floor(Math.random() * cands.length)];
-    const reqCount = Math.min(lp.questions.length, Math.max(1, Number(bp.sections.listening.count) || lp.questions.length));
-    paper.lp = lp;
-    paper.lQuestions = lp.questions.slice(0, reqCount);
+  if (s.listening.enabled) {
+    const need = Math.max(1, Number(s.listening.count) || 1);
+    const pool = getListeningCandidates(bp).filter(c => c.questions.length >= need);
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    paper.lp = pick.passage;
+    paper.lQuestions = pickSubset(pick.questions, need);
   }
 
-  if (bp.sections.reading.enabled) {
-    const reqR = Math.max(1, Number(bp.sections.reading.count) || 6);
-    const eligibleR = READING_PASSAGES.filter(r => r.questions.length >= reqR);
-    const pool = eligibleR.length ? eligibleR : READING_PASSAGES;
-    const rp = pool[Math.floor(Math.random() * pool.length)];
-    paper.rp = rp;
-    paper.rQuestions = rp.questions.slice(0, Math.min(reqR, rp.questions.length));
+  if (s.reading.enabled) {
+    const need = Math.max(1, Number(s.reading.count) || 1);
+    const pool = getReadingCandidates(bp).filter(c => c.questions.length >= need);
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    paper.rp = pick.passage;
+    paper.rQuestions = pickSubset(pick.questions, need);
   }
 
-  if (bp.sections.uoe.enabled) {
-    const u = bp.sections.uoe;
-    if (u.includeAds) paper.ad = ADS_DATA[Math.floor(Math.random() * ADS_DATA.length)];
-    if (u.includeCloze) paper.cl = CLOZE_DATA[Math.floor(Math.random() * CLOZE_DATA.length)];
-    const arrCnt = Math.min(ARR_DATA.length, Math.max(0, Number(u.arrangeCount) || 0));
-    paper.arrs = shuffle(ARR_DATA).slice(0, arrCnt);
+  if (s.uoe.enabled) {
+    if (s.uoe.includeAds) paper.ad = ADS_DATA[Math.floor(Math.random() * ADS_DATA.length)];
+    if (s.uoe.includeCloze) paper.cl = CLOZE_DATA[Math.floor(Math.random() * CLOZE_DATA.length)];
+    const arrCnt = Math.max(0, Number(s.uoe.arrangeCount) || 0);
+    paper.arrs = shuffle(getArrangeCandidates(bp)).slice(0, arrCnt);
   }
 
-  if (bp.sections.writing.enabled) {
-    const wCnt = Math.min(REWRITE_DATA.length, Math.max(1, Number(bp.sections.writing.count) || 5));
-    paper.rws = shuffle(REWRITE_DATA).slice(0, wCnt);
+  if (s.writing.enabled) {
+    const need = Math.max(1, Number(s.writing.count) || 1);
+    paper.rws = shuffle(getRewriteCandidates(bp)).slice(0, need);
+  }
+
+  if (s.writing.paragraphEnabled) {
+    paper.par = WPROMPTS[Math.floor(Math.random() * WPROMPTS.length)];
   }
 
   return { ok: true, paper };
 }
 
 /**
- * Rehydrates an autosaved paper from stored IDs.
+ * Rehydrates an autosaved paper from stored IDs (only IDs are stored, never question text).
  */
 export function rehydrateExamPaper(savedIds) {
-  if (!savedIds) return null;
+  if (!savedIds || typeof savedIds !== 'object') return null;
   const lp = savedIds.lpId ? LISTEN_PASSAGES.find(x => x.id === savedIds.lpId) || null : null;
   const lQuestions = lp && Array.isArray(savedIds.lQIds)
     ? savedIds.lQIds.map(id => lp.questions.find(q => q.id === id)).filter(Boolean)
@@ -127,14 +193,11 @@ export function rehydrateExamPaper(savedIds) {
 
   const ad = savedIds.adId ? ADS_DATA.find(x => x.id === savedIds.adId) || null : null;
   const cl = savedIds.clId ? CLOZE_DATA.find(x => x.id === savedIds.clId) || null : null;
-  const arrs = Array.isArray(savedIds.arrIds)
-    ? savedIds.arrIds.map(id => ARR_DATA.find(x => x.id === id)).filter(Boolean)
-    : [];
-  const rws = Array.isArray(savedIds.rwIds)
-    ? savedIds.rwIds.map(id => REWRITE_DATA.find(x => x.id === id)).filter(Boolean)
-    : [];
+  const arrs = Array.isArray(savedIds.arrIds) ? savedIds.arrIds.map(id => ARR_DATA.find(x => x.id === id)).filter(Boolean) : [];
+  const rws = Array.isArray(savedIds.rwIds) ? savedIds.rwIds.map(id => REWRITE_DATA.find(x => x.id === id)).filter(Boolean) : [];
+  const par = savedIds.parId ? WPROMPTS.find(x => x.id === savedIds.parId) || null : null;
 
-  return { lp, lQuestions, rp, rQuestions, ad, cl, arrs, rws };
+  return { lp, lQuestions, rp, rQuestions, ad, cl, arrs, rws, par };
 }
 
 export function serializeExamPaper(paper) {
@@ -146,14 +209,17 @@ export function serializeExamPaper(paper) {
     adId: paper.ad ? paper.ad.id : null,
     clId: paper.cl ? paper.cl.id : null,
     arrIds: (paper.arrs || []).map(x => x.id),
-    rwIds: (paper.rws || []).map(x => x.id)
+    rwIds: (paper.rws || []).map(x => x.id),
+    parId: paper.par ? paper.par.id : null
   };
 }
 
 /**
- * Computes weighted section scores strictly according to Exam Blueprint maxScores.
+ * Weighted section scores. Every section is scored out of ITS OWN maxScore (no "all questions equal" rule).
+ * The Writing section can combine sentence rewrite (proportional) and the paragraph rubric (absolute points).
+ * @param paragraph { earned, max } | null
  */
-export function computeWeightedScores(sectionStats, bp) {
+export function computeWeightedScores(sectionStats, bp, paragraph = null) {
   const sections = [];
   let totalEarned = 0;
   let totalMax = 0;
@@ -161,12 +227,23 @@ export function computeWeightedScores(sectionStats, bp) {
   for (const key of ['listening', 'reading', 'uoe', 'writing']) {
     const cfg = bp.sections[key];
     const st = sectionStats[key];
-    if (!cfg || !cfg.enabled || !st || st.total === 0) continue;
-    const maxScore = roundScore(Number(cfg.maxScore) || 0);
-    const earned = roundScore((st.correct / st.total) * maxScore);
-    const accuracy = Math.round((st.correct / st.total) * 100);
+    let max = 0;
+    let earned = 0;
+    const hasQuestions = cfg && cfg.enabled && st && st.total > 0;
+    if (hasQuestions) {
+      max += roundScore(Number(cfg.maxScore) || 0);
+      earned += (st.correct / st.total) * (Number(cfg.maxScore) || 0);
+    }
+    if (key === 'writing' && paragraph) {
+      max += roundScore(paragraph.max);
+      earned += paragraph.earned;
+    }
+    if (!hasQuestions && !(key === 'writing' && paragraph)) continue;
+
+    earned = roundScore(earned);
+    max = roundScore(max);
     totalEarned += earned;
-    totalMax += maxScore;
+    totalMax += max;
     sections.push({
       key,
       name: st.name,
@@ -175,8 +252,9 @@ export function computeWeightedScores(sectionStats, bp) {
       unanswered: st.unanswered,
       total: st.total,
       earned,
-      maxScore,
-      accuracy
+      maxScore: max,
+      accuracy: st.total > 0 ? Math.round((st.correct / st.total) * 100) : 0,
+      pct: max > 0 ? Math.round((earned / max) * 100) : 0
     });
   }
 
@@ -188,153 +266,138 @@ export function computeWeightedScores(sectionStats, bp) {
   };
 }
 
+// ---------------------------------------------------------------------------
+// Blueprint editor UI
+// ---------------------------------------------------------------------------
+const chipGroup = (name, items, selected, labelFn) => `
+  <div class="chip-group" data-group="${name}">
+    ${items.map(v => `<label class="chip-check"><input type="checkbox" class="bp-${name}" value="${esc(v)}" ${selected.includes(v) ? 'checked' : ''} /><span>${esc(labelFn(v))}</span></label>`).join('')}
+  </div>`;
+
 export function renderBlueprintEditor(onUpdated) {
   const container = document.getElementById('blueprintEditor');
   if (!container) return;
   const bp = state.blueprint;
+  const s = bp.sections;
   const validation = validateBlueprint(bp);
+  const typeKeys = Object.keys(TYPE_LABELS);
 
   container.innerHTML = `
     <div class="panel">
-      <h3 style="font-size:16px;font-weight:800;margin-bottom:6px;">📐 ${esc(t('bp.title'))}</h3>
-      <p style="font-size:13px;color:var(--text-muted);margin-bottom:14px;">${esc(t('bp.desc'))}</p>
+      <h3 class="panel-title">${icon('compass')} ${esc(t('bp.title'))}</h3>
+      <p class="muted small bp-lead">${esc(t('bp.desc'))}</p>
 
-      <div class="bp-total-bar ${validation.valid ? '' : 'invalid'}" id="bpTotalBar">
+      <div class="bp-total-bar ${validation.valid ? '' : 'invalid'}" id="bpTotalBar" role="status" aria-live="polite">
         <span>${esc(t('bp.totalLabel'))} <strong id="bpTotalScoreVal">${validation.totalMax.toFixed(2)} ${esc(t('common.pts'))}</strong></span>
-        <span id="bpValidMsg" style="font-size:12.5px;">${validation.valid ? '✓ ' + esc(t('bp.validNote')) : '✗ ' + esc(validation.errors[0])}</span>
+        <span id="bpValidMsg" class="small">${validation.valid ? `✓ ${esc(t('bp.validNote'))}` : `✗ ${esc(validation.errors[0])}`}</span>
       </div>
+      <ul class="bp-errors ${validation.valid ? 'hidden' : ''}" id="bpErrorList">${validation.errors.map(e => `<li>${esc(e)}</li>`).join('')}</ul>
 
       <div class="bp-grid">
         <div class="bp-section-card">
-          <h4>⏱ ${esc(t('bp.duration'))} & Audio</h4>
-          <div class="bp-field">
-            <label for="bpDuration">${esc(t('bp.duration'))}</label>
-            <input type="number" id="bpDuration" class="num-input" min="5" max="180" value="${bp.durationMinutes}" />
-          </div>
-          <div class="bp-field">
-            <label for="bpPlays">${esc(t('bp.plays'))}</label>
-            <input type="number" id="bpPlays" class="num-input" min="1" max="5" value="${bp.listeningMaxPlays}" />
-          </div>
-          <div class="bp-field">
-            <label for="bpDiff">${esc(t('bp.difficulty'))}</label>
-            <select id="bpDiff">
-              ${['All', 'Easy', 'Medium', 'Hard'].map(lv => `<option value="${lv}" ${bp.difficulty === lv ? 'selected' : ''}>${lv === 'All' ? esc(t('common.all')) : lv}</option>`).join('')}
-            </select>
-          </div>
+          <h4>${icon('timer')} ${esc(t('bp.general'))}</h4>
+          <div class="bp-field"><label for="bpDuration">${esc(t('bp.duration'))}</label>
+            <input type="number" id="bpDuration" class="num-input" min="5" max="180" value="${bp.durationMinutes}" /></div>
+          <div class="bp-field"><label for="bpPlays">${esc(t('bp.plays'))}</label>
+            <input type="number" id="bpPlays" class="num-input" min="1" max="5" value="${bp.listeningMaxPlays}" /></div>
+          <div class="bp-field"><label for="bpDiff">${esc(t('bp.difficulty'))}</label>
+            <select id="bpDiff">${['All', 'Easy', 'Medium', 'Hard'].map(lv => `<option value="${lv}" ${bp.difficulty === lv ? 'selected' : ''}>${lv === 'All' ? esc(t('common.all')) : lv}</option>`).join('')}</select></div>
+          <p class="muted tiny">${esc(t('bp.diffNote'))}</p>
         </div>
 
-        <div class="bp-section-card">
-          <h4>🎧 Listening</h4>
-          <div class="bp-field">
-            <label><input type="checkbox" id="bpLEn" ${bp.sections.listening.enabled ? 'checked' : ''} /> ${esc(t('bp.enabled'))}</label>
-          </div>
-          <div class="bp-field">
-            <label for="bpLCount">${esc(t('bp.qCount'))} (1–7)</label>
-            <input type="number" id="bpLCount" class="num-input" min="1" max="7" value="${bp.sections.listening.count}" />
-          </div>
-          <div class="bp-field">
-            <label for="bpLMax">${esc(t('bp.maxScore'))}</label>
-            <input type="number" id="bpLMax" class="num-input" min="0" max="20" step="0.25" value="${bp.sections.listening.maxScore}" />
-          </div>
+        <div class="bp-section-card sk-listening">
+          <h4>${icon('headphones')} Listening</h4>
+          <div class="bp-field"><label><input type="checkbox" id="bpLEn" ${s.listening.enabled ? 'checked' : ''} /> ${esc(t('bp.enabled'))}</label></div>
+          <div class="bp-field"><label for="bpLCount">${esc(t('bp.qCount'))}</label>
+            <input type="number" id="bpLCount" class="num-input" min="1" max="12" value="${s.listening.count}" /></div>
+          <div class="bp-field"><label for="bpLMax">${esc(t('bp.maxScore'))}</label>
+            <input type="number" id="bpLMax" class="num-input" min="0" max="20" step="0.25" value="${s.listening.maxScore}" /></div>
+          <div class="bp-sub"><span class="bp-sub-label">${esc(t('bp.types'))}</span>
+            ${chipGroup('ltype', typeKeys, bp.listeningTypes, k => TYPE_LABELS[k])}</div>
         </div>
 
-        <div class="bp-section-card">
-          <h4>📖 Reading</h4>
-          <div class="bp-field">
-            <label><input type="checkbox" id="bpREn" ${bp.sections.reading.enabled ? 'checked' : ''} /> ${esc(t('bp.enabled'))}</label>
-          </div>
-          <div class="bp-field">
-            <label for="bpRCount">${esc(t('bp.qCount'))} (1–10)</label>
-            <input type="number" id="bpRCount" class="num-input" min="1" max="10" value="${bp.sections.reading.count}" />
-          </div>
-          <div class="bp-field">
-            <label for="bpRMax">${esc(t('bp.maxScore'))}</label>
-            <input type="number" id="bpRMax" class="num-input" min="0" max="20" step="0.25" value="${bp.sections.reading.maxScore}" />
-          </div>
+        <div class="bp-section-card sk-reading">
+          <h4>${icon('book-open')} Reading</h4>
+          <div class="bp-field"><label><input type="checkbox" id="bpREn" ${s.reading.enabled ? 'checked' : ''} /> ${esc(t('bp.enabled'))}</label></div>
+          <div class="bp-field"><label for="bpRCount">${esc(t('bp.qCount'))}</label>
+            <input type="number" id="bpRCount" class="num-input" min="1" max="10" value="${s.reading.count}" /></div>
+          <div class="bp-field"><label for="bpRMax">${esc(t('bp.maxScore'))}</label>
+            <input type="number" id="bpRMax" class="num-input" min="0" max="20" step="0.25" value="${s.reading.maxScore}" /></div>
+          <details class="bp-sub"><summary>${esc(t('bp.skills'))} <span class="muted tiny">(${esc(t('bp.emptyAll'))})</span></summary>
+            ${chipGroup('rskill', READING_SKILLS, bp.readingSkills || [], k => k)}</details>
         </div>
 
-        <div class="bp-section-card">
-          <h4>🧩 Use of English</h4>
-          <div class="bp-field">
-            <label><input type="checkbox" id="bpUEn" ${bp.sections.uoe.enabled ? 'checked' : ''} /> ${esc(t('bp.enabled'))}</label>
-          </div>
-          <div class="bp-field">
-            <label><input type="checkbox" id="bpUAds" ${bp.sections.uoe.includeAds ? 'checked' : ''} /> ${esc(t('bp.includeAds'))}</label>
-          </div>
-          <div class="bp-field">
-            <label><input type="checkbox" id="bpUCloze" ${bp.sections.uoe.includeCloze ? 'checked' : ''} /> ${esc(t('bp.includeCloze'))}</label>
-          </div>
-          <div class="bp-field">
-            <label for="bpUArr">${esc(t('bp.arrangeCount'))}</label>
-            <input type="number" id="bpUArr" class="num-input" min="0" max="9" value="${bp.sections.uoe.arrangeCount}" />
-          </div>
-          <div class="bp-field">
-            <label for="bpUMax">${esc(t('bp.maxScore'))}</label>
-            <input type="number" id="bpUMax" class="num-input" min="0" max="20" step="0.25" value="${bp.sections.uoe.maxScore}" />
-          </div>
+        <div class="bp-section-card sk-uoe">
+          <h4>${icon('puzzle')} Use of English</h4>
+          <div class="bp-field"><label><input type="checkbox" id="bpUEn" ${s.uoe.enabled ? 'checked' : ''} /> ${esc(t('bp.enabled'))}</label></div>
+          <div class="bp-field"><label><input type="checkbox" id="bpUAds" ${s.uoe.includeAds ? 'checked' : ''} /> ${esc(t('bp.includeAds'))}</label></div>
+          <div class="bp-field"><label><input type="checkbox" id="bpUCloze" ${s.uoe.includeCloze ? 'checked' : ''} /> ${esc(t('bp.includeCloze'))}</label></div>
+          <div class="bp-field"><label for="bpUArr">${esc(t('bp.arrangeCount'))}</label>
+            <input type="number" id="bpUArr" class="num-input" min="0" max="9" value="${s.uoe.arrangeCount}" /></div>
+          <div class="bp-field"><label for="bpUMax">${esc(t('bp.maxScore'))}</label>
+            <input type="number" id="bpUMax" class="num-input" min="0" max="20" step="0.25" value="${s.uoe.maxScore}" /></div>
         </div>
 
-        <div class="bp-section-card">
-          <h4>✍️ Writing (Rewrite)</h4>
-          <div class="bp-field">
-            <label><input type="checkbox" id="bpWEn" ${bp.sections.writing.enabled ? 'checked' : ''} /> ${esc(t('bp.enabled'))}</label>
-          </div>
-          <div class="bp-field">
-            <label for="bpWCount">${esc(t('bp.qCount'))} (1–25)</label>
-            <input type="number" id="bpWCount" class="num-input" min="1" max="25" value="${bp.sections.writing.count}" />
-          </div>
-          <div class="bp-field">
-            <label for="bpWMax">${esc(t('bp.maxScore'))}</label>
-            <input type="number" id="bpWMax" class="num-input" min="0" max="20" step="0.25" value="${bp.sections.writing.maxScore}" />
-          </div>
+        <div class="bp-section-card sk-writing">
+          <h4>${icon('pen-line')} Writing</h4>
+          <div class="bp-field"><label><input type="checkbox" id="bpWEn" ${s.writing.enabled ? 'checked' : ''} /> ${esc(t('bp.rewriteEnabled'))}</label></div>
+          <div class="bp-field"><label for="bpWCount">${esc(t('bp.qCount'))}</label>
+            <input type="number" id="bpWCount" class="num-input" min="1" max="25" value="${s.writing.count}" /></div>
+          <div class="bp-field"><label for="bpWMax">${esc(t('bp.maxScore'))}</label>
+            <input type="number" id="bpWMax" class="num-input" min="0" max="20" step="0.25" value="${s.writing.maxScore}" /></div>
+          <div class="bp-sub"><span class="bp-sub-label">${esc(t('bp.structures'))}</span>
+            ${chipGroup('wstruct', [1, 2, 3], bp.rewriteStructures, k => `${t('wr.structTag', { n: k })}`)}</div>
+          <hr class="bp-hr" />
+          <div class="bp-field"><label><input type="checkbox" id="bpPEn" ${s.writing.paragraphEnabled ? 'checked' : ''} /> ${esc(t('bp.paragraph'))}</label></div>
+          <div class="bp-field"><label for="bpPMax">${esc(t('bp.paragraphMax'))}</label>
+            <input type="number" id="bpPMax" class="num-input" min="0" max="10" step="0.25" value="${s.writing.paragraphMaxScore}" /></div>
+          <p class="muted tiny">${esc(t('bp.paragraphNote'))}</p>
         </div>
       </div>
 
-      <div style="margin-bottom:14px;">
-        <div style="font-size:13px;font-weight:700;margin-bottom:6px;">${esc(t('bp.units'))}</div>
-        <div style="display:flex;gap:10px;flex-wrap:wrap;">
-          ${UNITS.map(u => `<label style="display:inline-flex;align-items:center;gap:5px;font-size:13px;padding:5px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface-soft);cursor:pointer;">
-            <input type="checkbox" class="bp-unit-cb" value="${u.id}" ${bp.units.includes(u.id) ? 'checked' : ''} /> ${esc(u.code)}: ${esc(u.title)}
-          </label>`).join('')}
+      <div class="bp-units">
+        <div class="bp-sub-label">${esc(t('bp.units'))}</div>
+        <div class="chip-group">
+          ${UNITS.map(u => `<label class="chip-check"><input type="checkbox" class="bp-unit-cb" value="${u.id}" ${bp.units.includes(u.id) ? 'checked' : ''} /><span>${esc(u.code)}: ${esc(u.title)}</span></label>`).join('')}
         </div>
+        <p class="muted tiny">${esc(t('bp.unitNote'))}</p>
       </div>
 
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
-        <button type="button" class="btn btn-primary" id="bpSaveBtn">${esc(t('bp.saveBtn'))}</button>
-        <button type="button" class="btn btn-outline" id="bpResetBtn">${esc(t('bp.resetBtn'))}</button>
+      <div class="bp-actions">
+        <button type="button" class="btn btn-primary" id="bpSaveBtn">${icon('save')} ${esc(t('bp.saveBtn'))}</button>
+        <button type="button" class="btn btn-outline" id="bpResetBtn">${icon('rotate-ccw')} ${esc(t('bp.resetBtn'))}</button>
       </div>
-      <p style="font-size:12px;color:var(--text-light);">${esc(t('bp.disclaimer'))}</p>
+      <p class="muted tiny">${esc(t('bp.disclaimer'))}</p>
     </div>`;
 
+  const checked = sel => Array.from(container.querySelectorAll(`${sel}:checked`)).map(c => c.value);
   const readDraftFromForm = () => {
-    const selectedUnits = Array.from(container.querySelectorAll('.bp-unit-cb:checked')).map(c => Number(c.value));
+    const selectedUnits = checked('.bp-unit-cb').map(Number);
+    const q = id => document.getElementById(id);
     return {
-      durationMinutes: Number(document.getElementById('bpDuration').value) || 50,
-      listeningMaxPlays: Number(document.getElementById('bpPlays').value) || 2,
-      difficulty: document.getElementById('bpDiff').value || 'All',
-      units: selectedUnits.length ? selectedUnits : [1, 2, 3, 4, 5],
+      durationMinutes: Number(q('bpDuration').value) || 0,
+      listeningMaxPlays: Math.max(1, Number(q('bpPlays').value) || 2),
+      difficulty: q('bpDiff').value || 'All',
+      units: selectedUnits,
+      listeningTypes: checked('.bp-ltype'),
+      readingSkills: checked('.bp-rskill'),
+      rewriteStructures: checked('.bp-wstruct').map(Number),
       sections: {
-        listening: {
-          enabled: document.getElementById('bpLEn').checked,
-          count: Number(document.getElementById('bpLCount').value) || 7,
-          maxScore: Number(document.getElementById('bpLMax').value) || 0
-        },
-        reading: {
-          enabled: document.getElementById('bpREn').checked,
-          count: Number(document.getElementById('bpRCount').value) || 6,
-          maxScore: Number(document.getElementById('bpRMax').value) || 0
-        },
+        listening: { enabled: q('bpLEn').checked, count: Number(q('bpLCount').value) || 0, maxScore: Number(q('bpLMax').value) || 0 },
+        reading: { enabled: q('bpREn').checked, count: Number(q('bpRCount').value) || 0, maxScore: Number(q('bpRMax').value) || 0 },
         uoe: {
-          enabled: document.getElementById('bpUEn').checked,
-          includeAds: document.getElementById('bpUAds').checked,
-          includeCloze: document.getElementById('bpUCloze').checked,
-          arrangeCount: Number(document.getElementById('bpUArr').value) || 0,
-          maxScore: Number(document.getElementById('bpUMax').value) || 0
+          enabled: q('bpUEn').checked,
+          includeAds: q('bpUAds').checked,
+          includeCloze: q('bpUCloze').checked,
+          arrangeCount: Number(q('bpUArr').value) || 0,
+          maxScore: Number(q('bpUMax').value) || 0
         },
         writing: {
-          enabled: document.getElementById('bpWEn').checked,
-          count: Number(document.getElementById('bpWCount').value) || 5,
-          maxScore: Number(document.getElementById('bpWMax').value) || 0
+          enabled: q('bpWEn').checked,
+          count: Number(q('bpWCount').value) || 0,
+          maxScore: Number(q('bpWMax').value) || 0,
+          paragraphEnabled: q('bpPEn').checked,
+          paragraphMaxScore: Number(q('bpPMax').value) || 0
         }
       }
     };
@@ -343,12 +406,17 @@ export function renderBlueprintEditor(onUpdated) {
   const liveValidate = () => {
     const draft = readDraftFromForm();
     const res = validateBlueprint(draft);
-    const bar = document.getElementById('bpTotalBar');
+    document.getElementById('bpTotalBar')?.classList.toggle('invalid', !res.valid);
     const valEl = document.getElementById('bpTotalScoreVal');
     const msgEl = document.getElementById('bpValidMsg');
-    if (bar) bar.classList.toggle('invalid', !res.valid);
+    const list = document.getElementById('bpErrorList');
     if (valEl) valEl.textContent = `${res.totalMax.toFixed(2)} ${t('common.pts')}`;
     if (msgEl) msgEl.textContent = res.valid ? `✓ ${t('bp.validNote')}` : `✗ ${res.errors[0]}`;
+    if (list) {
+      list.classList.toggle('hidden', res.valid);
+      list.innerHTML = res.errors.map(e => `<li>${esc(e)}</li>`).join('');
+    }
+    return { valid: res.valid, errors: res.errors, draft };
   };
 
   container.querySelectorAll('input, select').forEach(el => {
@@ -357,10 +425,9 @@ export function renderBlueprintEditor(onUpdated) {
   });
 
   document.getElementById('bpSaveBtn').addEventListener('click', () => {
-    const draft = readDraftFromForm();
-    const res = validateBlueprint(draft);
-    if (!res.valid) {
-      toast(res.errors[0]);
+    const { valid, errors, draft } = liveValidate();
+    if (!valid) {
+      toast(errors[0]);
       return;
     }
     saveBlueprint(draft);

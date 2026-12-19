@@ -1,12 +1,236 @@
-// ==================== WRITING MODULE (REWRITES + PARAGRAPH & 1.0-PT RUBRIC) ====================
-import { state, LINKER_LIST } from './config.js';
+// ==================== WRITING MODULE (REWRITES + PARAGRAPH STUDIO & 1.0-PT RUBRIC) ====================
+import { state, LINKER_LIST, RUBRIC_CRITERIA, RUBRIC_PENALTIES, WRITING_LIMITS } from './config.js';
 import { REWRITE_DATA, WPROMPTS } from './data.js';
-import { saveHistory, saveDrafts } from './storage.js';
-import { esc, checkRewrite, toast } from './utils.js';
+import { saveHistory, saveDrafts, updateHistoryEntry } from './storage.js';
+import { esc, checkRewrite, toast, debounce, fmtTime } from './utils.js';
+import { icon } from './icons.js';
 import { t } from './i18n.js';
 import { renderQuestionNavigator, renderMarkButton, applyMarkedFilterToCards } from './question-navigator.js';
 import { recordMistake } from './mistake-notebook.js';
 
+// ---------------------------------------------------------------------------
+// Text analysis: ONLY things JavaScript can measure reliably (counts, patterns).
+// Anything that needs real understanding (is this a good topic sentence?) is left to the learner.
+// ---------------------------------------------------------------------------
+const SEQUENCE_RE = /\b(first(?:ly)?|first of all|to begin with|second(?:ly)?|third(?:ly)?|next|then|another|finally|lastly|in addition|moreover|furthermore|besides|also)\b/gi;
+const REASON_RE = /\b(because|since|so that|therefore|as a result|due to|thanks to|in order to|that is why|which helps|which means|this helps|this can|this will|this makes|this allows|it helps|it can help)\b/gi;
+const ADVICE_RE = /\b(should(?:n't| not)?|ought to|had better|need to|must|why don't|let's|remember to|make sure|try to|it is important to|it's important to|i advise|i suggest|my advice|we can|you can)\b/gi;
+const CONCLUSION_RE = /\b(in conclusion|to conclude|to sum up|in short|in summary|to summarize|all in all|in brief|overall)\b/i;
+
+const countMatches = (re, text) => (text.match(re) || []).length;
+const distinctMatches = (re, text) => new Set((text.match(re) || []).map(x => x.toLowerCase())).size;
+
+export function analyzeText(text) {
+  const raw = String(text || '');
+  const trimmed = raw.trim();
+  const words = (trimmed.match(/[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu) || []).length;
+  const lines = trimmed ? trimmed.split(/\n+/).map(s => s.trim()).filter(Boolean) : [];
+  const sentences = trimmed ? trimmed.split(/(?<=[.!?])\s+/).map(s => s.trim()).filter(Boolean) : [];
+  const low = trimmed.toLowerCase();
+  const linkers = LINKER_LIST.filter(l => new RegExp(`\\b${l.replace(/\s+/g, '\\s+')}\\b`, 'i').test(low));
+  const lastSentence = sentences[sentences.length - 1] || '';
+  return {
+    words,
+    sentences: sentences.length,
+    paragraphs: lines.length,
+    firstSentence: sentences[0] || '',
+    lastSentence,
+    linkers,
+    sequenceCount: distinctMatches(SEQUENCE_RE, trimmed),
+    reasonCount: countMatches(REASON_RE, trimmed),
+    adviceCount: countMatches(ADVICE_RE, trimmed),
+    hasConclusionMarker: CONCLUSION_RE.test(lastSentence) || (sentences.length > 1 && CONCLUSION_RE.test(sentences.slice(-2).join(' '))),
+    tooShort: words > 0 && words < WRITING_LIMITS.min,
+    tooLong: words > WRITING_LIMITS.max,
+    inRange: words >= WRITING_LIMITS.min && words <= WRITING_LIMITS.max,
+    structureBad: words < WRITING_LIMITS.min || lines.length > 1
+  };
+}
+
+// Returns { state: 'yes' | 'no' | 'manual', detail } -- a HINT only, never used as a score.
+export function criterionHint(c, a) {
+  const idx = Number(String(c.id).slice(-1)) || 1;
+  switch (c.auto) {
+    case 'conclusion':
+      return { state: a.hasConclusionMarker ? 'yes' : 'no', detail: '' };
+    case 'ordinal':
+      return { state: a.sequenceCount >= idx ? 'yes' : 'no', detail: t('rb.hint.seq', { n: a.sequenceCount }) };
+    case 'reason':
+      return { state: a.reasonCount >= idx ? 'yes' : 'no', detail: t('rb.hint.reasonCount', { n: a.reasonCount }) };
+    case 'advice':
+      return { state: a.adviceCount >= 1 ? 'yes' : 'no', detail: t('rb.hint.adviceCount', { n: a.adviceCount }) };
+    default:
+      return { state: 'manual', detail: a.firstSentence ? `“${a.firstSentence.slice(0, 110)}${a.firstSentence.length > 110 ? '…' : ''}”` : '' };
+  }
+}
+
+// Integer tenths avoid floating point drift (0.1 + 0.2 !== 0.3).
+export function scoreRubric({ picks = {}, linkPick = false, errors = 0, analysis }) {
+  let tenths = 0;
+  const criteria = RUBRIC_CRITERIA.map(c => {
+    const got = Boolean(picks[c.id]);
+    if (got) tenths += Math.round(c.pts * 10);
+    return { id: c.id, pts: c.pts, got };
+  });
+  const structureApplied = Boolean(analysis?.structureBad);
+  const penalties = RUBRIC_PENALTIES.map(p => {
+    const applied = p.id === 'structure' ? structureApplied : Boolean(linkPick);
+    if (applied) tenths -= Math.round(p.pts * 10);
+    return { id: p.id, pts: p.pts, applied, auto: p.id === 'structure' };
+  });
+  const errPenaltyTenths = Math.floor(Math.max(0, Number(errors) || 0) / 3);
+  tenths -= errPenaltyTenths;
+  const clamped = Math.max(0, Math.min(10, tenths));
+  return {
+    earned: clamped / 10,
+    max: 1,
+    criteria,
+    penalties,
+    errPenalty: errPenaltyTenths / 10,
+    gotCount: criteria.filter(c => c.got).length,
+    totalCount: criteria.length
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Shared rubric panel (Writing studio + Mock report + history review)
+// ---------------------------------------------------------------------------
+export function renderRubricPanel(container, { text, picks, linkPick, errors, locked = false, readonly = false, onChange }) {
+  if (!container) return;
+  const a = analyzeText(text);
+  const sc = scoreRubric({ picks, linkPick, errors, analysis: a });
+  const hintIcon = h => (h.state === 'yes' ? icon('circle-check', 'hint-yes') : (h.state === 'no' ? icon('circle-x', 'hint-no') : icon('info', 'hint-manual')));
+  const hintLabel = h => (h.state === 'yes' ? t('rb.hint.detected') : (h.state === 'no' ? t('rb.hint.notDetected') : t('rb.hint.selfCheck')));
+
+  const rows = RUBRIC_CRITERIA.map(c => {
+    const h = criterionHint(c, a);
+    const checked = Boolean(picks[c.id]);
+    return `
+      <div class="rubric-row ${checked ? 'is-got' : ''}">
+        <label>
+          <input type="checkbox" class="rb-pos" data-id="${c.id}" ${checked ? 'checked' : ''} ${readonly || !locked ? 'disabled' : ''} />
+          <span class="rb-text"><strong>${esc(t(`rb.${c.id}`))}</strong>
+            <small class="rb-hint hint-${h.state}">${hintIcon(h)} ${esc(hintLabel(h))}${h.detail ? ` · ${esc(h.detail)}` : ''}</small>
+          </span>
+        </label>
+        <span class="rubric-pts">+${c.pts.toFixed(1)}</span>
+      </div>`;
+  }).join('');
+
+  const linkHint = a.linkers.length >= 3 ? 'yes' : 'no';
+  const penRows = `
+      <div class="rubric-row is-pen ${linkPick ? 'is-got' : ''}">
+        <label>
+          <input type="checkbox" id="rbLinkPen" ${linkPick ? 'checked' : ''} ${readonly || !locked ? 'disabled' : ''} />
+          <span class="rb-text"><strong>${esc(t('rb.pen.linking'))}</strong>
+            <small class="rb-hint hint-${linkHint === 'yes' ? 'yes' : 'no'}">${linkHint === 'yes' ? icon('circle-check', 'hint-yes') : icon('circle-x', 'hint-no')} ${esc(t('rb.hint.linkers', { n: a.linkers.length }))}</small>
+          </span>
+        </label>
+        <span class="rubric-pts neg">-0.1</span>
+      </div>
+      <div class="rubric-row is-pen ${sc.penalties[1].applied ? 'is-got' : ''}">
+        <label>
+          <input type="checkbox" checked disabled />
+          <span class="rb-text"><strong>${esc(t('rb.pen.structure'))}</strong>
+            <small class="rb-hint hint-${sc.penalties[1].applied ? 'no' : 'yes'}">${sc.penalties[1].applied ? icon('circle-alert', 'hint-no') : icon('circle-check', 'hint-yes')} ${esc(sc.penalties[1].applied ? t('rb.hint.structureBad', { w: a.words, p: a.paragraphs }) : t('rb.hint.structureOk', { w: a.words }))} · ${esc(t('rb.autoApplied'))}</small>
+          </span>
+        </label>
+        <span class="rubric-pts neg">${sc.penalties[1].applied ? '-0.1' : '0.0'}</span>
+      </div>
+      <div class="rubric-row is-pen">
+        <label for="rbErrorCount"><span class="rb-text"><strong>${esc(t('rb.errors'))}</strong>
+          <small class="rb-hint hint-manual">${icon('info', 'hint-manual')} ${esc(t('rb.errorsHelp'))}</small></span></label>
+        <span class="rb-err-wrap">
+          <input type="number" id="rbErrorCount" class="num-input" min="0" max="99" value="${Number(errors) || 0}" ${readonly || !locked ? 'disabled' : ''} />
+          <span class="rubric-pts neg">-${sc.errPenalty.toFixed(1)}</span>
+        </span>
+      </div>`;
+
+  container.innerHTML = `
+    <div class="panel rubric-panel">
+      <div class="panel-head">
+        <h3 class="panel-title">${icon('list-checks')} ${esc(t('wr.rubricTitle'))}</h3>
+        <span class="badge badge-score badge-lg" id="rubricTotalBadge">${sc.earned.toFixed(1)} / 1.0${esc(t('common.pts'))}</span>
+      </div>
+      <p class="muted small rubric-note">${esc(!locked ? t('rb.lockedNote') : (readonly ? t('rb.readonlyNote') : t('rb.selfNote')))}</p>
+      ${rows}${penRows}
+    </div>`;
+
+  if (readonly || !locked) return sc;
+  const emit = () => {
+    const nextPicks = {};
+    container.querySelectorAll('.rb-pos').forEach(el => { nextPicks[el.dataset.id] = el.checked; });
+    const nextLink = Boolean(container.querySelector('#rbLinkPen')?.checked);
+    const nextErr = Math.max(0, Math.min(99, Number(container.querySelector('#rbErrorCount')?.value) || 0));
+    if (typeof onChange === 'function') onChange({ picks: nextPicks, linkPick: nextLink, errors: nextErr });
+  };
+  container.querySelectorAll('.rb-pos, #rbLinkPen').forEach(el => el.addEventListener('change', emit));
+  container.querySelector('#rbErrorCount')?.addEventListener('change', emit);
+  return sc;
+}
+
+// Readable breakdown + unmet criteria (used after submit, in history review and in mock report)
+export function renderParagraphBreakdown(sc) {
+  const unmet = sc.criteria.filter(c => !c.got);
+  const penalties = sc.penalties.filter(p => p.applied);
+  return `
+    <div class="wp-breakdown">
+      <div class="wp-bd-col">
+        <h4>${icon('circle-check')} ${esc(t('wr.achieved'))} (${sc.gotCount}/${sc.totalCount})</h4>
+        ${sc.criteria.filter(c => c.got).length
+    ? `<ul>${sc.criteria.filter(c => c.got).map(c => `<li>${esc(t(`rb.${c.id}`))} <b>+${c.pts.toFixed(1)}</b></li>`).join('')}</ul>`
+    : `<p class="muted small">${esc(t('wr.noneAchieved'))}</p>`}
+      </div>
+      <div class="wp-bd-col is-unmet">
+        <h4>${icon('target')} ${esc(t('wr.unmet'))}</h4>
+        ${unmet.length || penalties.length || sc.errPenalty > 0
+    ? `<ul>${unmet.map(c => `<li>${esc(t(`rb.${c.id}`))} <b>-${c.pts.toFixed(1)}</b></li>`).join('')}${penalties.map(p => `<li>${esc(t(`rb.pen.${p.id}`))} <b>-${p.pts.toFixed(1)}</b></li>`).join('')}${sc.errPenalty > 0 ? `<li>${esc(t('rb.errors'))} <b>-${sc.errPenalty.toFixed(1)}</b></li>` : ''}</ul>`
+    : `<p class="muted small">${esc(t('wr.allAchieved'))}</p>`}
+      </div>
+    </div>`;
+}
+
+export function renderSamplesHtml(wp) {
+  return wp.samples.map(s => `
+    <div class="sample-box">
+      <div class="sample-name">${esc(s.name)}</div>
+      <p>${esc(s.text)}</p>
+    </div>`).join('');
+}
+
+// Read-only review of a stored paragraph attempt (history modal).
+export function renderParagraphReview(container, par) {
+  if (!container || !par) return;
+  const wp = WPROMPTS.find(w => w.id === par.promptId);
+  const a = analyzeText(par.text);
+  const sc = scoreRubric({ picks: par.picks, linkPick: par.linkPick, errors: par.errors, analysis: a });
+  container.innerHTML = `
+    <div class="report-card">
+      <div class="panel-head"><h3 class="panel-title">${icon('pen-line')} ${esc(par.promptTitle || wp?.title || '')}</h3>
+        <span class="badge badge-score badge-lg">${sc.earned.toFixed(1)} / 1.0${esc(t('common.pts'))}</span></div>
+      <div class="wp-meta-row">${paragraphMetaChips(a)}</div>
+      <div class="passage-box wp-review-text">${esc(par.text) || `<em>${esc(t('common.unanswered'))}</em>`}</div>
+      ${renderParagraphBreakdown(sc)}
+      <div id="wpReviewRubric"></div>
+      ${wp ? `<h4 class="section-title">${esc(t('wr.samplesTitle'))}</h4>${renderSamplesHtml(wp)}` : ''}
+    </div>`;
+  renderRubricPanel(container.querySelector('#wpReviewRubric'), {
+    text: par.text, picks: par.picks, linkPick: par.linkPick, errors: par.errors, locked: true, readonly: true
+  });
+}
+
+function paragraphMetaChips(a) {
+  const wcCls = a.inRange ? 'ok' : (a.words === 0 ? '' : 'warn');
+  return `
+    <span class="chip ${wcCls}">${esc(t('wr.wordCount'))} <b>${a.words}</b> / ${WRITING_LIMITS.min}–${WRITING_LIMITS.max}</span>
+    <span class="chip">${esc(t('wr.sentences'))} <b>${a.sentences}</b></span>
+    <span class="chip ${a.paragraphs > 1 ? 'warn' : ''}">${esc(t('wr.paragraphs'))} <b>${a.paragraphs}</b></span>
+    <span class="chip">${esc(t('wr.linkers'))} <b>${a.linkers.length}</b></span>`;
+}
+
+// ---------------------------------------------------------------------------
+// Sentence rewrite (unchanged grading logic)
+// ---------------------------------------------------------------------------
 export function renderWriting() {
   document.querySelectorAll('#writingSubtabs .subtab').forEach(b => b.classList.toggle('active', b.dataset.wr === state.wrSub));
   document.getElementById('wr-rewrite-view').classList.toggle('hidden', state.wrSub !== 'rewrite');
@@ -58,12 +282,12 @@ export function renderRewrites() {
       const answered = val.trim().length > 0;
       const ok = checkRewrite(q, val);
       cls += !answered ? ' unanswered-card' : (ok ? ' correct' : ' incorrect');
-      fb = `<div class="q-feedback"><div class="${ok ? 'fb-ok' : (!answered ? 'fb-blank' : 'fb-bad')}">${esc(ok ? t('common.correct') : (!answered ? t('common.unanswered') : t('wr.rewriteNotMatch')))}</div><div><strong>${esc(t('wr.rewriteStandard'))}</strong> ${esc(q.prefix)} ${esc(q.answer)}</div><div style="color:var(--text-muted);">${esc(q.explanation)}</div></div>`;
+      fb = `<div class="q-feedback"><div class="${ok ? 'fb-ok' : (!answered ? 'fb-blank' : 'fb-bad')}">${esc(ok ? t('common.correct') : (!answered ? t('common.unanswered') : t('wr.rewriteNotMatch')))}</div><div><strong>${esc(t('wr.rewriteStandard'))}</strong> ${esc(q.prefix)} ${esc(q.answer)}</div><div class="muted">${esc(q.explanation)}</div></div>`;
     }
     return `
       <div class="${cls}" id="rw_card_${esc(q.id)}" data-qkey="${esc(q.id)}">
         <div class="q-head">
-          <div style="display:flex;flex:1;"><span class="q-num">${idx + 1}</span><div class="q-prompt">${esc(q.original)}</div></div>
+          <div class="q-head-main"><span class="q-num">${idx + 1}</span><div class="q-prompt">${esc(q.original)}</div></div>
           <div class="q-head-actions">
             ${renderMarkButton(q.id, isMarked, state.rwSub)}
             <span class="q-type-tag">${esc(t('wr.structTag', { n: q.structure }))}</span>
@@ -95,48 +319,257 @@ export function renderRewrites() {
   renderNav();
 }
 
+// ---------------------------------------------------------------------------
+// Paragraph studio
+// ---------------------------------------------------------------------------
+const currentPrompt = () => WPROMPTS[state.wpIdx];
+const resultFor = id => (state.wpResults[id] ||= { submitted: false, picks: {}, linkPick: false, errors: 0, historyId: null, rated: false });
+
+function stopWpTimer() {
+  clearInterval(state.wpTimer);
+  state.wpTimer = null;
+  state.wpTimerRunning = false;
+}
+
+function wpDurationSec() {
+  return (Number(document.getElementById('wpTimerSel')?.value) || 0) * 60;
+}
+
+function renderWpTimer() {
+  const el = document.getElementById('wpTimer');
+  const btn = document.getElementById('wpTimerBtn');
+  if (!el || !btn) return;
+  const unlimited = wpDurationSec() === 0;
+  const res = resultFor(currentPrompt().id);
+  const shown = unlimited ? state.wpElapsedSec : state.wpTimerSec;
+  el.textContent = `${fmtTime(shown)}`;
+  el.classList.toggle('warning', !unlimited && state.wpTimerRunning && state.wpTimerSec <= 60);
+  el.classList.toggle('running', state.wpTimerRunning);
+  btn.disabled = res.submitted;
+  btn.innerHTML = state.wpTimerRunning ? `${icon('pause')} ${esc(t('wr.timerPause'))}` : `${icon('play')} ${esc(state.wpTimerStarted ? t('wr.timerResume') : t('wr.timerStart'))}`;
+}
+
+function resetWpTimer() {
+  stopWpTimer();
+  state.wpTimerStarted = false;
+  state.wpElapsedSec = 0;
+  state.wpTimerSec = wpDurationSec();
+  renderWpTimer();
+}
+
+function startWpTimer() {
+  if (state.wpTimerRunning) return;
+  state.wpTimerRunning = true;
+  state.wpTimerStarted = true;
+  const unlimited = wpDurationSec() === 0;
+  let last = Date.now();
+  state.wpTimer = setInterval(() => {
+    const now = Date.now();
+    const dt = Math.round((now - last) / 1000);
+    if (dt < 1) return;
+    last = now;
+    if (unlimited) state.wpElapsedSec += dt;
+    else state.wpTimerSec = Math.max(0, state.wpTimerSec - dt);
+    renderWpTimer();
+    if (!unlimited && state.wpTimerSec <= 0) {
+      stopWpTimer();
+      toast(t('wr.timeUp'));
+      submitParagraph(true);
+    }
+  }, 500);
+  renderWpTimer();
+}
+
+function updateWpMetrics() {
+  const ta = document.getElementById('wpTextarea');
+  if (!ta) return null;
+  const a = analyzeText(ta.value);
+  document.getElementById('wpMetrics').innerHTML = paragraphMetaChips(a);
+
+  // Word meter with target zone
+  const maxScale = 190;
+  const pct = Math.min(100, (a.words / maxScale) * 100);
+  const meter = document.getElementById('wpMeterFill');
+  meter.style.width = `${pct}%`;
+  meter.className = `wp-meter-fill ${a.words === 0 ? '' : (a.inRange ? 'ok' : (a.tooLong ? 'over' : 'under'))}`;
+  const warn = document.getElementById('wpWarn');
+  if (a.words === 0) warn.className = 'wp-warn hidden';
+  else if (a.tooShort) { warn.className = 'wp-warn warn'; warn.innerHTML = `${icon('triangle-alert')} ${esc(t('wr.warnShort', { n: WRITING_LIMITS.min - a.words }))}`; }
+  else if (a.tooLong) { warn.className = 'wp-warn warn'; warn.innerHTML = `${icon('triangle-alert')} ${esc(t('wr.warnLong', { n: a.words - WRITING_LIMITS.max }))}`; }
+  else { warn.className = 'wp-warn ok'; warn.innerHTML = `${icon('circle-check')} ${esc(t('wr.warnOk'))}`; }
+
+  // Live checklist (hints only)
+  const items = [
+    { ok: a.inRange, label: t('wr.chk.words', { min: WRITING_LIMITS.min, max: WRITING_LIMITS.max }) },
+    { ok: a.paragraphs === 1, label: t('wr.chk.onePara') },
+    { ok: a.sentences >= 6, label: t('wr.chk.sentences') },
+    { ok: a.linkers.length >= 3, label: t('wr.chk.linkers') },
+    { ok: a.sequenceCount >= 3, label: t('wr.chk.sequence') },
+    { ok: a.reasonCount >= 3, label: t('wr.chk.reasons') },
+    { ok: a.adviceCount >= 1, label: t('wr.chk.advice') },
+    { ok: a.hasConclusionMarker, label: t('wr.chk.conclusion') }
+  ];
+  document.getElementById('wpChecklist').innerHTML = items.map(i => `<li class="${i.ok ? 'ok' : ''}">${i.ok ? icon('circle-check') : icon('circle-x')}<span>${esc(i.label)}</span></li>`).join('');
+  document.getElementById('wpLinkerChips').innerHTML = a.linkers.map(l => `<span class="badge badge-unit">${esc(l)}</span>`).join('');
+  return a;
+}
+
+const flashSaveState = (msg) => {
+  const el = document.getElementById('wpSaveState');
+  if (el) el.textContent = msg;
+};
+
+function persistDraftNow() {
+  const ta = document.getElementById('wpTextarea');
+  if (!ta) return;
+  const wp = currentPrompt();
+  if ((state.wpDrafts[wp.id] || '') === ta.value) return;
+  state.wpDrafts[wp.id] = ta.value;
+  if (saveDrafts()) flashSaveState(`${t('wr.autosaved')} · ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`);
+}
+const persistDraftDebounced = debounce(persistDraftNow, 500);
+
+export function flushWritingDraft() {
+  if (state.tab === 'writing' && state.wrSub === 'paragraph') persistDraftNow();
+}
+
+function currentParagraphPayload() {
+  const wp = currentPrompt();
+  const res = resultFor(wp.id);
+  return {
+    promptId: wp.id,
+    promptTitle: wp.title,
+    text: document.getElementById('wpTextarea').value,
+    picks: { ...res.picks },
+    linkPick: res.linkPick,
+    errors: res.errors,
+    rated: res.rated
+  };
+}
+
+function saveParagraphResult() {
+  const wp = currentPrompt();
+  const res = resultFor(wp.id);
+  const par = currentParagraphPayload();
+  const a = analyzeText(par.text);
+  const sc = scoreRubric({ picks: par.picks, linkPick: par.linkPick, errors: par.errors, analysis: a });
+  par.earned = sc.earned;
+  par.max = 1;
+  par.rated = true;
+  res.rated = true;
+  const patch = {
+    title: `${t('wr.historyTitle')}: ${wp.title.replace(/^Đề \d+:\s*/, '').slice(0, 70)}`,
+    correct: sc.gotCount,
+    total: sc.totalCount,
+    score10: Math.round(sc.earned * 100) / 10,
+    accuracy: Math.round(sc.earned * 100),
+    time: new Date().toLocaleString(state.lang === 'en' ? 'en-GB' : 'vi-VN'),
+    paragraph: par
+  };
+  if (res.historyId && updateHistoryEntry(res.historyId, patch)) return sc;
+  const entry = { skill: 'Writing', markedIds: [], ...patch };
+  saveHistory(entry);
+  res.historyId = entry.id;
+  return sc;
+}
+
+function renderParagraphResult() {
+  const wp = currentPrompt();
+  const res = resultFor(wp.id);
+  const host = document.getElementById('wpResultHost');
+  const rubricHost = document.getElementById('wpRubricHost');
+  const samples = document.getElementById('wpSamplesContainer');
+  const ta = document.getElementById('wpTextarea');
+
+  ta.readOnly = res.submitted;
+  document.getElementById('wpSubmitBtn').classList.toggle('hidden', res.submitted);
+  document.getElementById('wpEditBtn').classList.toggle('hidden', !res.submitted);
+  document.getElementById('wpClearBtn').disabled = res.submitted;
+  document.getElementById('wpSaveBtn').disabled = res.submitted;
+
+  const a = analyzeText(ta.value);
+  const sc = renderRubricPanel(rubricHost, {
+    text: ta.value, picks: res.picks, linkPick: res.linkPick, errors: res.errors, locked: res.submitted,
+    onChange: ({ picks, linkPick, errors }) => {
+      res.picks = picks; res.linkPick = linkPick; res.errors = errors;
+      if (res.rated) saveParagraphResult();
+      renderParagraphResult();
+    }
+  });
+
+  if (!res.submitted) {
+    host.innerHTML = '';
+    samples.innerHTML = `<div class="locked-box">${icon('lock')}<span>${esc(t('wr.samplesLocked'))}</span></div>`;
+    return;
+  }
+
+  host.innerHTML = `
+    <div class="result-box wp-result">
+      <div class="score-circle"><strong>${sc.earned.toFixed(1)}</strong><span>/ 1.0${esc(t('common.pts'))}</span></div>
+      <div class="result-text">
+        <h3>${esc(t('wr.submittedTitle'))}</h3>
+        <p class="muted small">${esc(res.rated ? t('wr.ratedNote') : t('wr.selfRateNote'))}</p>
+        <div class="wp-meta-row">${paragraphMetaChips(a)}</div>
+        <div class="result-actions">
+          <button type="button" class="btn btn-primary btn-sm" id="wpFinishBtn">${icon('save')} ${esc(res.rated ? t('wr.updateResult') : t('wr.saveResult'))}</button>
+        </div>
+      </div>
+    </div>
+    ${renderParagraphBreakdown(sc)}`;
+  host.querySelector('#wpFinishBtn')?.addEventListener('click', () => {
+    saveParagraphResult();
+    toast(t('wr.resultSaved'));
+    renderParagraphResult();
+  });
+  samples.innerHTML = renderSamplesHtml(wp);
+}
+
+function submitParagraph(isAuto = false) {
+  const wp = currentPrompt();
+  const res = resultFor(wp.id);
+  if (res.submitted) return;
+  const ta = document.getElementById('wpTextarea');
+  if (!ta.value.trim() && !isAuto) { toast(t('wr.emptyWarn')); return; }
+  persistDraftNow();
+  stopWpTimer();
+  res.submitted = true;
+  res.picks = {};
+  res.linkPick = false;
+  res.errors = 0;
+  res.rated = false;
+  res.historyId = null;
+  renderWpTimer();
+  renderParagraphResult();
+  document.getElementById('wpResultHost')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
 export function renderParagraphStudio() {
   const tabs = document.getElementById('wpPromptTabs');
   tabs.innerHTML = WPROMPTS.map((w, i) => `<button type="button" class="subtab ${state.wpIdx === i ? 'active' : ''}" data-wi="${i}">${esc(w.title)}</button>`).join('');
   tabs.querySelectorAll('.subtab').forEach(b => b.addEventListener('click', () => {
+    persistDraftNow();
     state.wpIdx = Number(b.dataset.wi);
+    resetWpTimer();
     renderParagraphStudio();
   }));
-  const wp = WPROMPTS[state.wpIdx];
+  const wp = currentPrompt();
   document.getElementById('wpTitle').textContent = wp.title;
   document.getElementById('wpDesc').textContent = wp.prompt;
-  document.getElementById('wpTextarea').value = state.wpDrafts[wp.id] || '';
-  analyzeParagraph();
-  document.getElementById('wpSamplesContainer').innerHTML = wp.samples.map(s => `
-    <div style="background:var(--surface-soft);border:1px solid var(--border);border-radius:12px;padding:13px 15px;margin-bottom:10px;">
-      <div style="font-size:12.5px;font-weight:700;color:var(--primary);margin-bottom:6px;">${esc(s.name)}</div>
-      <p style="font-size:13.5px;line-height:1.7;text-align:justify;">${esc(s.text)}</p>
-    </div>`).join('');
-}
-
-export function analyzeParagraph() {
   const ta = document.getElementById('wpTextarea');
-  if (!ta) return;
-  const text = ta.value;
-  document.getElementById('wpWordCount').textContent = String(text.trim() ? text.trim().split(/\s+/).length : 0);
-  const low = text.toLowerCase();
-  const found = LINKER_LIST.filter(l => new RegExp(`\\b${l.replace(/\s+/g, '\\s+')}\\b`, 'i').test(low));
-  document.getElementById('wpLinkersCount').textContent = String(found.length);
-  document.getElementById('wpLinkerChips').innerHTML = found.map(l => `<span class="badge badge-unit">${esc(l)}</span>`).join('');
-}
-
-// Preserved exact 1.0-point Rubric grading calculation (unchanged)
-export function calcRubric() {
-  let score = 0;
-  document.querySelectorAll('.rb-pos:checked').forEach(el => { score += Number(el.dataset.pts); });
-  document.querySelectorAll('.rb-neg:checked').forEach(el => { score -= Number(el.dataset.pts); });
-  score -= Math.floor(Math.max(0, Number(document.getElementById('rbErrorCount').value) || 0) / 3) * 0.1;
-  score = Math.max(0, Math.min(1, Math.round(score * 10) / 10));
-  document.getElementById('rubricTotalBadge').textContent = `${score.toFixed(1)} / 1.0${t('common.pts')}`;
+  // Do not clobber text the learner is typing when only the language / theme changed.
+  if (ta.dataset.promptId !== wp.id) {
+    ta.value = state.wpDrafts[wp.id] || '';
+    ta.dataset.promptId = wp.id;
+  }
+  flashSaveState(state.wpDrafts[wp.id] ? t('wr.draftLoaded') : '');
+  updateWpMetrics();
+  renderWpTimer();
+  renderParagraphResult();
 }
 
 export function initWritingModule() {
   document.querySelectorAll('#writingSubtabs .subtab').forEach(b => b.addEventListener('click', () => {
+    persistDraftNow();
     state.wrSub = b.dataset.wr;
     renderWriting();
   }));
@@ -188,7 +621,7 @@ export function initWritingModule() {
     });
     const rb = document.getElementById('rewriteResultBox');
     rb.classList.remove('hidden');
-    rb.innerHTML = `<div class="result-box"><div class="score-circle"><strong>${sc.toFixed(1)}</strong><span>/ 10${esc(t('common.pts'))}</span></div><div><h3>${esc(t('wr.rewriteDone'))}</h3><p style="font-size:13px;color:var(--text-muted);">${esc(t('listen.doneDesc', { c, tot, acc }))}</p></div></div>`;
+    rb.innerHTML = `<div class="result-box"><div class="score-circle"><strong>${sc.toFixed(1)}</strong><span>/ 10${esc(t('common.pts'))}</span></div><div><h3>${esc(t('wr.rewriteDone'))}</h3><p class="muted small">${esc(t('listen.doneDesc', { c, tot, acc }))}</p></div></div>`;
     renderRewrites();
   });
 
@@ -205,19 +638,45 @@ export function initWritingModule() {
     renderRewrites();
   });
 
-  document.getElementById('wpTextarea').addEventListener('input', analyzeParagraph);
+  // Paragraph studio
+  const ta = document.getElementById('wpTextarea');
+  ta.addEventListener('input', () => {
+    updateWpMetrics();
+    persistDraftDebounced();
+    flashSaveState(t('wr.saving'));
+    if (!state.wpTimerStarted && !state.wpTimerRunning && ta.value.length === 1) startWpTimer();
+  });
+  ta.addEventListener('blur', persistDraftNow);
+  window.addEventListener('beforeunload', persistDraftNow);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) persistDraftNow(); });
+
   document.getElementById('wpSaveBtn').addEventListener('click', () => {
-    state.wpDrafts[WPROMPTS[state.wpIdx].id] = document.getElementById('wpTextarea').value;
+    persistDraftNow();
+    state.wpDrafts[currentPrompt().id] = ta.value;
     saveDrafts();
     toast(t('wr.draftSaved'));
   });
   document.getElementById('wpClearBtn').addEventListener('click', () => {
-    document.getElementById('wpTextarea').value = '';
-    state.wpDrafts[WPROMPTS[state.wpIdx].id] = '';
+    ta.value = '';
+    state.wpDrafts[currentPrompt().id] = '';
     saveDrafts();
-    analyzeParagraph();
+    updateWpMetrics();
+    flashSaveState('');
   });
-
-  document.querySelectorAll('.rb-pos, .rb-neg').forEach(el => el.addEventListener('change', calcRubric));
-  document.getElementById('rbErrorCount').addEventListener('input', calcRubric);
+  document.getElementById('wpSubmitBtn').addEventListener('click', () => submitParagraph(false));
+  document.getElementById('wpEditBtn').addEventListener('click', () => {
+    const res = resultFor(currentPrompt().id);
+    res.submitted = false;
+    res.picks = {};
+    res.linkPick = false;
+    res.errors = 0;
+    renderParagraphResult();
+    ta.focus();
+  });
+  document.getElementById('wpTimerSel').addEventListener('change', resetWpTimer);
+  document.getElementById('wpTimerBtn').addEventListener('click', () => {
+    if (state.wpTimerRunning) { stopWpTimer(); renderWpTimer(); } else startWpTimer();
+  });
+  document.getElementById('wpTimerResetBtn').addEventListener('click', resetWpTimer);
+  resetWpTimer();
 }

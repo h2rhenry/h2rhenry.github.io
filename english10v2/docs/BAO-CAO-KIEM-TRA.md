@@ -1,0 +1,36 @@
+# Báo cáo kiểm tra chức năng — English 10 Lab v2.1.0
+
+**Phương pháp:** kiểm thử tự động bằng Playwright + Google Chrome (headless, Linux) trên bản **giải nén từ `English-10-Lab.zip`**, phục vụ qua `python3 -m http.server`. Các số liệu dưới đây là kết quả thực chạy; mục nào không được kiểm tra được ghi ở phần "Chưa kiểm tra".
+
+## Kết quả: 42/42 kiểm tra đạt, không có lỗi console/pageerror
+### Kịch bản bắt buộc (mục IX của lộ trình)
+| Kịch bản | Kết quả |
+|---|---|
+| Khởi động không lỗi | Đạt |
+| Đề thi 50:00 khi bắt đầu | Đạt |
+| Autosave lưu đáp án + đánh dấu | Đạt |
+| Tải lại → có thanh "Tiếp tục", đáp án và dấu đánh dấu khôi phục | Đạt |
+| Đồng hồ không bị reset sau khi tải lại | Đạt |
+| Hết giờ khi đóng tab → hiện báo cáo, lưu lịch sử 1 lần | Đạt |
+| Chống nộp bài hai lần | Đạt |
+| Báo cáo chuyển sang EN; Dark Mode trên báo cáo | Đạt |
+| Nhập JSON chứa HTML độc hại → không thực thi | Đạt |
+| Nhập JSON hỏng → báo lỗi | Đạt |
+| Khóa cũ được giữ; có bản sao trước migration | Đạt |
+| Xuất sao lưu đúng tên `English-10-Lab-Backup-YYYY-MM-DD.json`; xóa dữ liệu rồi Khôi phục (Thay thế) → lịch sử trở lại | Đạt |
+| Listening Exam: giới hạn 2 lượt nghe ("Hết lượt nghe (2/2)") | Đạt |
+| Xóa lịch sử có hộp thoại xác nhận | Đạt |
+
+### Chức năng khác
+Writing: tự lưu nháp, có nút Nộp bài và đồng hồ, số liệu trực tiếp, Rubric hiển thị và cập nhật tổng điểm (đã đối chiếu: 3 tiêu chí × 0.1 trừ 0.1 cấu trúc do <120 từ = 0.2). Reading: Navigator, Mark, nộp bài, Drawer; câu sai/bỏ trống vào Mistake Notebook và hiển thị; Use of English và Listening Practice nộp được; Thống kê có đủ dòng lịch sử; Blueprint chặn khi không chọn Unit; ngôn ngữ EN được giữ sau khi tải lại; phím P mở bài đọc trong đề thi; không có yêu cầu mạng bên ngoài (`localhost` only).
+
+### Responsive
+Không tràn ngang ở 390px và 768px trên cả 9 tab (đo `scrollWidth - clientWidth`), kể cả khi có dữ liệu chứa chuỗi dài. Đã xem ảnh chụp thủ công: Dashboard, Writing, Listening/Mock/Settings ở Dark Mode, và các tab ở 390px.
+
+## Chưa kiểm tra / hạn chế của việc kiểm tra
+- Chỉ chạy trên Chrome; **chưa thử Firefox, Safari, thiết bị di động thật**.
+- Audio: kiểm tra logic đếm lượt và giới hạn bằng sự kiện, **chưa nghe chất lượng âm thanh thực tế**.
+- Cảnh báo đồng hồ ở 10/5/1 phút: đã đọc mã (các lớp `warning-10/5/1`) nhưng **chưa chờ chạy thực tế** trong test.
+- Phần chấm đoạn văn *bên trong đề thi thử* (bật qua Blueprint) và xem lại đoạn văn từ Lịch sử: đã triển khai nhưng **chưa có kịch bản E2E riêng**; chỉ kiểm tra không lỗi console khi tải.
+- Nhập sao lưu ở chế độ "Gộp", tệp từ phiên bản mới hơn và nút khôi phục bản sao trước migration: chưa có kịch bản E2E riêng (đã kiểm tra tồn tại bản sao).
+- Kiểm tra khả năng truy cập (screen reader) chưa thực hiện; mới có skip-link, focus trap và aria cơ bản.

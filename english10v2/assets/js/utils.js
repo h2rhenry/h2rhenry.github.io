@@ -178,3 +178,89 @@ export function initConfirmModalEvents() {
   if (closeBtn) closeBtn.addEventListener('click', () => resolveConfirmModal(false));
   if (backdrop) backdrop.addEventListener('click', e => { if (e.target === backdrop) resolveConfirmModal(false); });
 }
+
+// ==================== OVERLAY ACCESSIBILITY (focus management + Tab trap) ====================
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+export function initOverlayA11y() {
+  const overlays = document.querySelectorAll('.modal-backdrop, .drawer-backdrop');
+  overlays.forEach(ov => {
+    let lastFocus = null;
+    new MutationObserver(() => {
+      const open = ov.classList.contains('open');
+      if (open) {
+        lastFocus = document.activeElement;
+        const first = ov.querySelector('.modal-actions .btn-primary, .modal-actions .btn-danger') || ov.querySelector(FOCUSABLE);
+        setTimeout(() => first && first.focus && first.focus(), 30);
+      } else if (lastFocus && document.contains(lastFocus)) {
+        lastFocus.focus();
+        lastFocus = null;
+      }
+    }).observe(ov, { attributes: true, attributeFilter: ['class'] });
+
+    ov.addEventListener('keydown', e => {
+      if (e.key !== 'Tab' || !ov.classList.contains('open')) return;
+      const items = Array.from(ov.querySelectorAll(FOCUSABLE)).filter(el => el.offsetParent !== null);
+      if (!items.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    });
+  });
+}
+
+// ==================== LIGHTWEIGHT SVG CHARTS (no external library) ====================
+/**
+ * Radar chart. items: [{ label, value (0..100) }]
+ */
+export function radarChart(items, { size = 280 } = {}) {
+  const n = items.length;
+  if (n < 3) return '';
+  const cx = size / 2;
+  const cy = size / 2;
+  const R = size / 2 - 46;
+  const pt = (i, r) => {
+    const a = (-Math.PI / 2) + (i * 2 * Math.PI) / n;
+    return [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+  };
+  const ring = k => items.map((_, i) => pt(i, (R * k) / 4).map(v => v.toFixed(1)).join(',')).join(' ');
+  const poly = items.map((it, i) => pt(i, (R * Math.max(2, Math.min(100, it.value))) / 100).map(v => v.toFixed(1)).join(',')).join(' ');
+  const grid = [1, 2, 3, 4].map(k => `<polygon points="${ring(k)}" class="rc-grid"/>`).join('');
+  const axes = items.map((_, i) => { const [x, y] = pt(i, R); return `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" class="rc-grid"/>`; }).join('');
+  const dots = items.map((it, i) => { const [x, y] = pt(i, (R * Math.max(2, Math.min(100, it.value))) / 100); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4" class="rc-dot"/>`; }).join('');
+  const labels = items.map((it, i) => {
+    const [x, y] = pt(i, R + 22);
+    const anchor = Math.abs(x - cx) < 8 ? 'middle' : (x > cx ? 'start' : 'end');
+    return `<text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="${anchor}" class="rc-label">${esc(it.label)}<tspan x="${x.toFixed(1)}" dy="13" class="rc-val">${Math.round(it.value)}%</tspan></text>`;
+  }).join('');
+  return `<svg class="radar-chart" viewBox="0 0 ${size} ${size}" role="img" aria-label="${esc(items.map(i => `${i.label} ${Math.round(i.value)}%`).join(', '))}">${grid}${axes}<polygon points="${poly}" class="rc-area"/>${dots}${labels}</svg>`;
+}
+
+/**
+ * Score trend line chart. points: [{ v (0..10), label }]  (oldest -> newest)
+ */
+export function trendChart(points, { w = 560, h = 190 } = {}) {
+  if (!points.length) return '';
+  const pad = { l: 30, r: 14, t: 14, b: 26 };
+  const iw = w - pad.l - pad.r;
+  const ih = h - pad.t - pad.b;
+  const x = i => pad.l + (points.length === 1 ? iw / 2 : (i * iw) / (points.length - 1));
+  const y = v => pad.t + ih - (Math.max(0, Math.min(10, v)) / 10) * ih;
+  const grid = [0, 2.5, 5, 7.5, 10].map(v => `<line x1="${pad.l}" x2="${w - pad.r}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" class="tc-grid"/><text x="${pad.l - 6}" y="${(y(v) + 3.5).toFixed(1)}" text-anchor="end" class="tc-axis">${v}</text>`).join('');
+  const line = points.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p.v).toFixed(1)}`).join(' ');
+  const area = `${line} L${x(points.length - 1).toFixed(1)},${y(0).toFixed(1)} L${x(0).toFixed(1)},${y(0).toFixed(1)} Z`;
+  const dots = points.map((p, i) => `<circle cx="${x(i).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="3.6" class="tc-dot"><title>${esc(p.label)}: ${p.v.toFixed(1)}</title></circle>`).join('');
+  return `<svg class="trend-chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="Score trend">${grid}<path d="${area}" class="tc-area"/><path d="${line}" class="tc-line"/>${dots}</svg>`;
+}
+
+// Escapes the transcript and wraps the first occurrence of `cue` in <mark> (evidence location).
+export function highlightCue(text, cue) {
+  let html = esc(text);
+  if (cue) {
+    const cEsc = esc(cue);
+    const i = html.toLowerCase().indexOf(cEsc.toLowerCase());
+    if (i !== -1) html = html.slice(0, i) + `<mark>${html.slice(i, i + cEsc.length)}</mark>` + html.slice(i + cEsc.length);
+  }
+  return html;
+}

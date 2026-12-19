@@ -1,11 +1,12 @@
 // ==================== FULL MOCK EXAM (50 MIN + A1/A2/A3 + C1 AUTOSAVE + C3 BLUEPRINT) ====================
 import { state, TYPE_LABELS } from './config.js';
 import { AUDIO_FILES } from './data.js';
-import { saveHistory, saveMockAutosave, loadMockAutosave, clearMockAutosave } from './storage.js';
+import { saveHistory, updateHistoryEntry, saveMockAutosave, loadMockAutosave, clearMockAutosave } from './storage.js';
 import {
-  esc, fmtTime, debounce, checkListenQ, checkRewrite, isValueAnswered,
+  esc, fmtTime, debounce, checkListenQ, checkRewrite, isValueAnswered, roundScore, highlightCue,
   showConfirmModal, toast
 } from './utils.js';
+import { icon } from './icons.js';
 import { t } from './i18n.js';
 import {
   generateExamPaper, rehydrateExamPaper, serializeExamPaper,
@@ -13,8 +14,11 @@ import {
 } from './exam-blueprint.js';
 import { renderQuestionNavigator, renderMarkButton, applyMarkedFilterToCards } from './question-navigator.js';
 import { recordMistake } from './mistake-notebook.js';
+import { analyzeText, scoreRubric, renderRubricPanel, renderSamplesHtml, renderParagraphBreakdown } from './writing.js';
+import { WRITING_LIMITS } from './config.js';
+import { WPROMPTS } from './data.js';
 
-let navCallbacks = { onGoTab: null, onResumeBannerChange: null };
+let navCallbacks = { onGoTab: null, onResumeBannerChange: null, onOpenDrawer: null };
 let reviewFilter = 'all';
 
 function buildAutosavePayload() {
@@ -40,7 +44,7 @@ export function persistMockNow() {
   if (payload) {
     saveMockAutosave(payload);
     const ind = document.getElementById('mockAutosaveIndicator');
-    if (ind) ind.textContent = `💾 ${t('mock.autosaved')} · ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
+    if (ind) ind.innerHTML = `${icon('save')} ${esc(t('mock.autosaved'))} · ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
   }
 }
 
@@ -93,7 +97,7 @@ export function renderResumeBannerHtml(summary) {
   return `
     <div class="resume-banner">
       <div class="resume-banner-info">
-        <span class="resume-banner-icon">⏳</span>
+        <span class="resume-banner-icon">${icon('clock')}</span>
         <div>
           <h4>${esc(t('resume.title'))}</h4>
           <p>${esc(t('resume.desc', {
@@ -155,12 +159,25 @@ function renderResumeBannerInMock() {
   }
 }
 
+// Shows the active-exam shell (hides the intro). Needed before rendering a restored / auto-submitted paper.
+function showMockShell() {
+  document.getElementById('mockIntro')?.classList.add('hidden');
+  document.getElementById('mockActive')?.classList.remove('hidden');
+  document.getElementById('mockResultBox')?.classList.add('hidden');
+  document.getElementById('mockResumeHost') && (document.getElementById('mockResumeHost').innerHTML = '');
+  const sb = document.getElementById('submitMockBtn');
+  if (sb) sb.disabled = false;
+  document.getElementById('mockSubmitWrap')?.classList.remove('hidden');
+  document.getElementById('mobileMockQNavBtn')?.classList.add('visible');
+}
+
 export function checkAutosaveOnBoot() {
   const summary = getActiveAutosaveSummary();
   if (!summary) return false;
   if (summary.expired) {
     // Deadline already passed while browser was closed -> auto-submit with saved answers
     hydrateStateFromSaved(summary.saved, summary.paper);
+    showMockShell();
     if (navCallbacks.onGoTab) navCallbacks.onGoTab('mock');
     toast(t('resume.expiredAuto'));
     submitMockExam(true);
@@ -193,17 +210,13 @@ export function resumeMockFromAutosave() {
   }
   if (summary.expired) {
     hydrateStateFromSaved(summary.saved, summary.paper);
+    showMockShell();
     toast(t('resume.expiredAuto'));
     submitMockExam(true);
     return;
   }
   hydrateStateFromSaved(summary.saved, summary.paper);
-  document.getElementById('mockIntro').classList.add('hidden');
-  document.getElementById('mockActive').classList.remove('hidden');
-  document.getElementById('mockResultBox').classList.add('hidden');
-  document.getElementById('submitMockBtn').disabled = false;
-  document.getElementById('mockSubmitWrap').classList.remove('hidden');
-  document.getElementById('mobileMockQNavBtn')?.classList.add('visible');
+  showMockShell();
 
   startRealTimeMockTimer();
   renderMockBody();
@@ -227,7 +240,7 @@ function startRealTimeMockTimer() {
     const rem = Math.max(0, Math.ceil((state.mockDeadlineAt - Date.now()) / 1000));
     state.mockSec = rem;
     if (tEl) {
-      tEl.textContent = `⏱ ${fmtTime(rem)}`;
+      tEl.innerHTML = `${icon('timer')} ${fmtTime(rem)}`;
       tEl.classList.remove('warning-10', 'warning-5', 'warning-1', 'warning');
       if (rem <= 60) tEl.classList.add('warning-1');
       else if (rem <= 300) tEl.classList.add('warning-5');
@@ -287,12 +300,8 @@ export function startMockExam() {
   state.mockWarned = { m10: false, m5: false, m1: false };
   state.mockLastReport = null;
 
-  document.getElementById('mockIntro').classList.add('hidden');
-  document.getElementById('mockActive').classList.remove('hidden');
-  document.getElementById('mockResultBox').classList.add('hidden');
-  document.getElementById('submitMockBtn').disabled = false;
-  document.getElementById('mockSubmitWrap').classList.remove('hidden');
-  document.getElementById('mobileMockQNavBtn')?.classList.add('visible');
+  showMockShell();
+  state.mockHistoryId = null;
 
   persistMockNow();
   startRealTimeMockTimer();
@@ -329,6 +338,9 @@ function getAllMockItems(m) {
   (m.rws || []).forEach((q, i) => items.push({
     section: 'writing', key: `W_${q.id}`, label: `W${i + 1}`, domId: `mk_card_W_${q.id}`, valType: 'text', q
   }));
+  if (m.par) {
+    items.push({ section: 'writing', key: `P_${m.par.id}`, label: 'P', domId: `mk_card_P_${m.par.id}`, valType: 'text', q: m.par });
+  }
   return items;
 }
 
@@ -339,10 +351,10 @@ export function renderMockNavigator() {
 
   const allItems = getAllMockItems(m);
   const groupDefs = [
-    { key: 'listening', label: '🎧 Listening' },
-    { key: 'reading', label: '📖 Reading' },
-    { key: 'uoe', label: '🧩 Use of English' },
-    { key: 'writing', label: '✍️ Writing' }
+    { key: 'listening', label: 'Listening' },
+    { key: 'reading', label: 'Reading' },
+    { key: 'uoe', label: 'Use of English' },
+    { key: 'writing', label: 'Writing' }
   ];
 
   const groups = groupDefs.map(g => {
@@ -387,6 +399,7 @@ export function renderMockBody() {
   const dis = state.mockSub ? 'disabled' : '';
   const body = document.getElementById('mockBody');
   const maxPlays = state.mockBlueprint?.listeningMaxPlays || 2;
+  const hasPassages = Boolean(m.rp || m.ad || m.cl);
 
   const mkMcq = (prefix, q, label) => {
     const key = `${prefix}_${q.id}`;
@@ -405,13 +418,15 @@ export function renderMockBody() {
     return `
       <div class="${cls}" id="mk_card_${esc(key)}" data-qkey="${esc(key)}">
         <div class="q-head">
-          <div style="display:flex;flex:1;"><span class="q-num">${label}</span><div class="q-prompt">${esc(q.prompt || t('uoe.blankPrompt', { num: q.num }))}</div></div>
+          <div class="q-head-main"><span class="q-num">${label}</span><div class="q-prompt">${esc(q.prompt || t('uoe.blankPrompt', { num: q.num }))}</div></div>
           <div class="q-head-actions">${renderMarkButton(key, isMarked, state.mockSub)}</div>
         </div>
         <div class="opt-list">${q.options.map((o, i) => `<label class="opt-label ${val === i ? 'selected' : ''}"><input type="radio" name="mk_${key}" value="${i}" ${val === i ? 'checked' : ''} ${dis} data-mk="${key}" data-t="num" /><span><strong>${String.fromCharCode(65 + i)}.</strong> ${esc(o)}</span></label>`).join('')}</div>
         ${fb}
       </div>`;
   };
+
+  const drawerBtn = kind => `<button type="button" class="btn btn-soft btn-xs mk-drawer-btn" data-kind="${kind}">${icon('file-text')} ${esc(t(kind === 'transcript' ? 'mock.openTranscript' : 'mock.openPassage'))}</button>`;
 
   let html = '';
 
@@ -425,7 +440,7 @@ export function renderMockBody() {
       if (q.type === 'mcq') {
         inner = `<div class="opt-list">${q.options.map((o, i) => `<label class="opt-label ${val === i ? 'selected' : ''}"><input type="radio" name="mk_${key}" value="${i}" ${val === i ? 'checked' : ''} ${dis} data-mk="${key}" data-t="num"/><span><strong>${String.fromCharCode(65 + i)}.</strong> ${esc(o)}</span></label>`).join('')}</div>`;
       } else if (q.type === 'tf') {
-        inner = `<div style="display:flex;gap:10px;">${['True', 'False'].map(c => `<label class="opt-label ${val === c ? 'selected' : ''}"><input type="radio" name="mk_${key}" value="${c}" ${val === c ? 'checked' : ''} ${dis} data-mk="${key}" data-t="str"/><span>${c}</span></label>`).join('')}</div>`;
+        inner = `<div class="tf-row">${['True', 'False'].map(c => `<label class="opt-label ${val === c ? 'selected' : ''}"><input type="radio" name="mk_${key}" value="${c}" ${val === c ? 'checked' : ''} ${dis} data-mk="${key}" data-t="str"/><span>${c}</span></label>`).join('')}</div>`;
       } else if (q.type === 'match') {
         const mp = val && typeof val === 'object' ? val : {};
         inner = q.items.map((it, mi) => `<div class="match-row"><div>${esc(it.label)}</div><select class="match-select" ${dis} data-mk="${key}" data-mi="${mi}"><option value="">${esc(t('common.selectPlaceholder'))}</option>${q.choices.map(c => `<option value="${esc(c)}" ${mp[mi] === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>`).join('');
@@ -439,12 +454,12 @@ export function renderMockBody() {
         const head = !ck.answered
           ? `${t('common.unanswered')} — ${t('common.answer')}: ${ck.disp}`
           : (ck.ok ? t('common.correct') : `${t('common.incorrect')} — ${t('common.answer')}: ${ck.disp}`);
-        fb = `<div class="q-feedback"><div class="${ck.ok ? 'fb-ok' : (!ck.answered ? 'fb-blank' : 'fb-bad')}">${esc(head)}</div><div>${esc(q.explanation)}</div></div>`;
+        fb = `<div class="q-feedback"><div class="${ck.ok ? 'fb-ok' : (!ck.answered ? 'fb-blank' : 'fb-bad')}">${esc(head)}</div><div>${esc(q.explanation)}</div>${q.cue ? `<button type="button" class="btn btn-soft btn-xs mk-cue" data-cue="${esc(q.cue)}">${icon('search')} ${esc(t('listen.viewCue'))}</button>` : ''}</div>`;
       }
       return `
         <div class="${cls}" id="mk_card_${esc(key)}" data-qkey="${esc(key)}">
           <div class="q-head">
-            <div style="display:flex;flex:1;"><span class="q-num">L${idx + 1}</span><div class="q-prompt">${esc(q.prompt)}</div></div>
+            <div class="q-head-main"><span class="q-num">L${idx + 1}</span><div class="q-prompt">${esc(q.prompt)}</div></div>
             <div class="q-head-actions">${renderMarkButton(key, isMarked, state.mockSub)}</div>
           </div>
           ${inner}${fb}
@@ -452,15 +467,20 @@ export function renderMockBody() {
     }).join('');
 
     html += `
-      <div class="panel">
-        <h3 style="font-size:15.5px;font-weight:800;color:var(--primary);margin-bottom:8px;">${esc(t('mock.secListening'))} — ${esc(m.lp.title)} (Unit ${m.lp.unit})</h3>
-        <div class="player-box" style="margin-bottom:14px;">
+      <div class="panel sk-listening">
+        <div class="panel-head"><h3 class="mk-sec-title">${icon('headphones')} ${esc(t('mock.secListening'))} — ${esc(m.lp.title)} (Unit ${m.lp.unit})</h3></div>
+        <div class="player-box">
           <audio id="mockAudio" src="${esc(AUDIO_FILES[m.lp.id])}"></audio>
-          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <div class="player-row">
             <button type="button" class="btn btn-primary btn-sm" id="mockPlayBtn">${esc(t('mock.playAudio'))}</button>
             <span id="mockPlayStatus" class="play-counter"></span>
           </div>
         </div>
+        ${state.mockSub ? `
+          <details class="transcript-review" open>
+            <summary>${icon('file-text')} ${esc(t('mock.transcriptReview'))}</summary>
+            <div class="transcript-box" id="mockTranscript">${esc(m.lp.transcript)}</div>
+          </details>` : ''}
         ${lHtml}
       </div>`;
   }
@@ -468,26 +488,26 @@ export function renderMockBody() {
   // PART 2: READING
   if (m.rp && m.rQuestions.length) {
     html += `
-      <div class="panel">
-        <h3 style="font-size:15.5px;font-weight:800;color:var(--primary);margin-bottom:8px;">${esc(t('mock.secReading'))} — ${esc(m.rp.title)}</h3>
-        <div class="passage-box" style="margin-bottom:14px;">${m.rp.paragraphs.map((p, i) => `<p><span class="para-num">${esc(t('common.para'))} ${i + 1}</span>${p}</p>`).join('')}</div>
+      <div class="panel sk-reading">
+        <div class="panel-head"><h3 class="mk-sec-title">${icon('book-open')} ${esc(t('mock.secReading'))} — ${esc(m.rp.title)}</h3>${drawerBtn('reading')}</div>
+        <div class="passage-box mb">${m.rp.paragraphs.map((p, i) => `<p><span class="para-num">${esc(t('common.para'))} ${i + 1}</span>${p}</p>`).join('')}</div>
         ${m.rQuestions.map((q, i) => mkMcq('R', q, `R${i + 1}`)).join('')}
       </div>`;
   }
 
   // PART 3: USE OF ENGLISH
   if (m.ad || m.cl || (m.arrs && m.arrs.length)) {
-    html += `<div class="panel"><h3 style="font-size:15.5px;font-weight:800;color:var(--primary);margin-bottom:8px;">${esc(t('mock.secUoe'))}</h3>`;
+    html += `<div class="panel sk-uoe"><div class="panel-head"><h3 class="mk-sec-title">${icon('puzzle')} ${esc(t('mock.secUoe'))}</h3>${m.ad || m.cl ? drawerBtn('uoe') : ''}</div>`;
     if (m.ad) {
-      html += `<div class="passage-box" style="white-space:pre-line;margin-bottom:12px;">${m.ad.text}</div>`;
+      html += `<div class="passage-box pre mb">${m.ad.text}</div>`;
       html += m.ad.questions.map(q => mkMcq('A', q, `A${q.num}`)).join('');
     }
     if (m.cl) {
-      html += `<div class="passage-box" style="white-space:pre-line;margin:14px 0 12px;">${m.cl.text}</div>`;
+      html += `<div class="passage-box pre mb mt">${m.cl.text}</div>`;
       html += m.cl.questions.map(q => mkMcq('C', q, `C${q.num}`)).join('');
     }
     if (m.arrs && m.arrs.length) {
-      html += `<h4 style="font-size:14px;font-weight:700;margin:14px 0 8px;">${esc(t('mock.arrSubhead', { n: m.arrs.length }))}</h4>`;
+      html += `<h4 class="mk-sub-title">${esc(t('mock.arrSubhead', { n: m.arrs.length }))}</h4>`;
       html += m.arrs.map((it, i) => {
         const key = `S_${it.id}`;
         const val = state.mockAns[key];
@@ -505,11 +525,11 @@ export function renderMockBody() {
         return `
           <div class="${cls}" id="mk_card_${esc(key)}" data-qkey="${esc(key)}">
             <div class="q-head">
-              <div style="display:flex;flex:1;"><span class="q-num">S${i + 1}</span><div class="q-prompt">${esc(it.unit)}</div></div>
+              <div class="q-head-main"><span class="q-num">S${i + 1}</span><div class="q-prompt">${esc(it.unit)}</div></div>
               <div class="q-head-actions">${renderMarkButton(key, isMarked, state.mockSub)}</div>
             </div>
             <div class="arr-list">${it.items.map(l => `<div>${esc(l)}</div>`).join('')}</div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;">${it.options.map((o, oi) => `<label class="opt-label ${val === oi ? 'selected' : ''}"><input type="radio" name="mk_${key}" value="${oi}" ${val === oi ? 'checked' : ''} ${dis} data-mk="${key}" data-t="num"/><span><strong>${String.fromCharCode(65 + oi)}.</strong> ${esc(o)}</span></label>`).join('')}</div>
+            <div class="arr-opts">${it.options.map((o, oi) => `<label class="opt-label ${val === oi ? 'selected' : ''}"><input type="radio" name="mk_${key}" value="${oi}" ${val === oi ? 'checked' : ''} ${dis} data-mk="${key}" data-t="num"/><span><strong>${String.fromCharCode(65 + oi)}.</strong> ${esc(o)}</span></label>`).join('')}</div>
             ${fb}
           </div>`;
       }).join('');
@@ -517,37 +537,74 @@ export function renderMockBody() {
     html += `</div>`;
   }
 
-  // PART 4: WRITING
-  if (m.rws && m.rws.length) {
+  // PART 4: WRITING (sentence rewrite + optional paragraph)
+  if ((m.rws && m.rws.length) || m.par) {
+    const rewriteHtml = (m.rws || []).map((q, i) => {
+      const key = `W_${q.id}`;
+      const val = state.mockAns[key] || '';
+      const isMarked = state.mockMarked.has(key);
+      let cls = `q-card${isMarked ? ' marked-card' : ''}`, fb = '';
+      if (state.mockSub) {
+        const answered = val.trim().length > 0;
+        const ok = checkRewrite(q, val);
+        cls += !answered ? ' unanswered-card' : (ok ? ' correct' : ' incorrect');
+        fb = `<div class="q-feedback"><div class="${ok ? 'fb-ok' : (!answered ? 'fb-blank' : 'fb-bad')}">${esc(ok ? t('common.correct') : `${!answered ? t('common.unanswered') : t('common.incorrect')} — ${t('common.answer')}: ${q.prefix} ${q.answer}`)}</div><div>${esc(q.explanation)}</div></div>`;
+      }
+      return `
+        <div class="${cls}" id="mk_card_${esc(key)}" data-qkey="${esc(key)}">
+          <div class="q-head">
+            <div class="q-head-main"><span class="q-num">W${i + 1}</span><div class="q-prompt">${esc(q.original)}</div></div>
+            <div class="q-head-actions">${renderMarkButton(key, isMarked, state.mockSub)}</div>
+          </div>
+          <div class="rewrite-prefix">→ ${esc(q.prefix)} ...</div>
+          <input type="text" class="text-answer" value="${esc(val)}" ${dis} data-mk="${key}" placeholder="${esc(t('common.typeRewrite'))}" />
+          ${fb}
+        </div>`;
+    }).join('');
+
+    let parHtml = '';
+    if (m.par) {
+      const key = `P_${m.par.id}`;
+      const val = String(state.mockAns[key] || '');
+      const isMarked = state.mockMarked.has(key);
+      const a = analyzeText(val);
+      parHtml = `
+        <h4 class="mk-sub-title">${esc(t('mock.paragraphSubhead'))}</h4>
+        <div class="q-card${isMarked ? ' marked-card' : ''}" id="mk_card_${esc(key)}" data-qkey="${esc(key)}">
+          <div class="q-head">
+            <div class="q-head-main"><span class="q-num">P</span><div class="q-prompt">${esc(m.par.prompt)}</div></div>
+            <div class="q-head-actions">${renderMarkButton(key, isMarked, state.mockSub)}</div>
+          </div>
+          <textarea class="writing-area" id="mockParText" data-mkp="${esc(key)}" ${dis} placeholder="${esc(t('wr.placeholder'))}">${esc(val)}</textarea>
+          <div class="wp-meta-row" id="mockParMeta">
+            <span class="chip ${a.inRange ? 'ok' : (a.words ? 'warn' : '')}">${esc(t('wr.wordCount'))} <b>${a.words}</b> / ${WRITING_LIMITS.min}–${WRITING_LIMITS.max}</span>
+            <span class="chip">${esc(t('wr.sentences'))} <b>${a.sentences}</b></span>
+            <span class="chip">${esc(t('wr.linkers'))} <b>${a.linkers.length}</b></span>
+          </div>
+          ${state.mockSub ? `<p class="muted small">${icon('info')} ${esc(t('mock.paragraphRateHint'))}</p>` : ''}
+        </div>`;
+    }
+
     html += `
-      <div class="panel">
-        <h3 style="font-size:15.5px;font-weight:800;color:var(--primary);margin-bottom:8px;">${esc(t('mock.secWriting'))} (${m.rws.length})</h3>
-        ${m.rws.map((q, i) => {
-          const key = `W_${q.id}`;
-          const val = state.mockAns[key] || '';
-          const isMarked = state.mockMarked.has(key);
-          let cls = `q-card${isMarked ? ' marked-card' : ''}`, fb = '';
-          if (state.mockSub) {
-            const answered = val.trim().length > 0;
-            const ok = checkRewrite(q, val);
-            cls += !answered ? ' unanswered-card' : (ok ? ' correct' : ' incorrect');
-            fb = `<div class="q-feedback"><div class="${ok ? 'fb-ok' : (!answered ? 'fb-blank' : 'fb-bad')}">${esc(ok ? t('common.correct') : `${!answered ? t('common.unanswered') : t('common.incorrect')} — ${t('common.answer')}: ${q.prefix} ${q.answer}`)}</div><div>${esc(q.explanation)}</div></div>`;
-          }
-          return `
-            <div class="${cls}" id="mk_card_${esc(key)}" data-qkey="${esc(key)}">
-              <div class="q-head">
-                <div style="display:flex;flex:1;"><span class="q-num">W${i + 1}</span><div class="q-prompt">${esc(q.original)}</div></div>
-                <div class="q-head-actions">${renderMarkButton(key, isMarked, state.mockSub)}</div>
-              </div>
-              <div class="rewrite-prefix">→ ${esc(q.prefix)} ...</div>
-              <input type="text" class="text-answer" value="${esc(val)}" ${dis} data-mk="${key}" placeholder="${esc(t('common.typeRewrite'))}" />
-              ${fb}
-            </div>`;
-        }).join('')}
+      <div class="panel sk-writing">
+        <div class="panel-head"><h3 class="mk-sec-title">${icon('pen-line')} ${esc(t('mock.secWriting'))}${m.rws && m.rws.length ? ` (${m.rws.length})` : ''}</h3></div>
+        ${rewriteHtml}${parHtml}
       </div>`;
   }
 
   body.innerHTML = html;
+
+  // Passage drawer shortcuts inside the exam
+  body.querySelectorAll('.mk-drawer-btn').forEach(btn => btn.addEventListener('click', () => openMockDrawer()));
+
+  // Post-submit: highlight evidence in the transcript
+  body.querySelectorAll('.mk-cue').forEach(btn => btn.addEventListener('click', () => {
+    const box = document.getElementById('mockTranscript');
+    if (!box || !state.mock?.lp) return;
+    box.innerHTML = highlightCue(state.mock.lp.transcript, btn.dataset.cue);
+    box.closest('details')?.setAttribute('open', '');
+    box.querySelector('mark')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }));
 
   // Bind Mock Audio Player (strict play-limit synced with Autosave)
   const ma = document.getElementById('mockAudio');
@@ -558,12 +615,14 @@ export function renderMockBody() {
       const rem = Math.max(0, maxPlays - state.mockPlaysUsed);
       mpBtn.textContent = (!ma.paused && !ma.ended) ? t('mock.pauseAudio') : t('mock.playAudio');
       mpBtn.disabled = !state.mockSub && rem === 0 && !state.mockSessionActive;
-      mpSt.textContent = state.mockSessionActive
-        ? t('listen.playingTurn', { used: state.mockPlaysUsed, max: maxPlays })
-        : (rem === 0
-          ? t('listen.playsOut', { used: state.mockPlaysUsed, max: maxPlays })
-          : t('listen.playsLeft', { rem, max: maxPlays }));
-      mpSt.classList.toggle('depleted', rem === 0 && !state.mockSessionActive);
+      mpSt.textContent = state.mockSub
+        ? t('listen.unlimited')
+        : (state.mockSessionActive
+          ? t('listen.playingTurn', { used: state.mockPlaysUsed, max: maxPlays })
+          : (rem === 0
+            ? t('listen.playsOut', { used: state.mockPlaysUsed, max: maxPlays })
+            : t('listen.playsLeft', { rem, max: maxPlays })));
+      mpSt.classList.toggle('depleted', !state.mockSub && rem === 0 && !state.mockSessionActive);
     };
     mpBtn.addEventListener('click', () => {
       if (!ma.paused && !ma.ended) { ma.pause(); syncMockAudio(); return; }
@@ -582,6 +641,8 @@ export function renderMockBody() {
       persistMockNow();
       syncMockAudio();
     });
+    ma.addEventListener('pause', syncMockAudio);
+    ma.addEventListener('play', syncMockAudio);
     syncMockAudio();
   }
 
@@ -598,6 +659,19 @@ export function renderMockBody() {
     renderMockNavigator();
     persistMockDebounced();
   }));
+  const parTa = document.getElementById('mockParText');
+  if (parTa) {
+    parTa.addEventListener('input', () => {
+      state.mockAns[parTa.dataset.mkp] = parTa.value;
+      const a = analyzeText(parTa.value);
+      document.getElementById('mockParMeta').innerHTML = `
+        <span class="chip ${a.inRange ? 'ok' : (a.words ? 'warn' : '')}">${esc(t('wr.wordCount'))} <b>${a.words}</b> / ${WRITING_LIMITS.min}–${WRITING_LIMITS.max}</span>
+        <span class="chip">${esc(t('wr.sentences'))} <b>${a.sentences}</b></span>
+        <span class="chip">${esc(t('wr.linkers'))} <b>${a.linkers.length}</b></span>`;
+      renderMockNavigator();
+      persistMockDebounced();
+    });
+  }
   body.querySelectorAll('select.match-select').forEach(el => el.addEventListener('change', () => {
     if (!state.mockAns[el.dataset.mk]) state.mockAns[el.dataset.mk] = {};
     state.mockAns[el.dataset.mk][Number(el.dataset.mi)] = el.value;
@@ -618,6 +692,36 @@ export function renderMockBody() {
 
   applyMarkedFilterToCards(body, state.mockMarked, state.mockFilterMarked);
   renderMockNavigator();
+  void hasPassages;
+}
+
+// ---------- Passage drawer for the exam (Reading passage, UoE texts, transcript after submit) ----------
+export function getMockDrawerContent() {
+  const m = state.mock;
+  if (!m) return null;
+  const parts = [];
+  if (m.rp) {
+    parts.push(`<h4 class="drawer-sec">${esc(m.rp.title)}</h4><div class="passage-box">${m.rp.paragraphs.map((p, i) => `<p><span class="para-num">${esc(t('common.para'))} ${i + 1}</span>${p}</p>`).join('')}</div>`);
+  }
+  if (m.ad) parts.push(`<h4 class="drawer-sec">${esc(m.ad.title)}</h4><div class="passage-box pre">${m.ad.text}</div>`);
+  if (m.cl) parts.push(`<h4 class="drawer-sec">${esc(m.cl.title)}</h4><div class="passage-box pre">${m.cl.text}</div>`);
+  if (m.lp && state.mockSub) parts.push(`<h4 class="drawer-sec">Transcript — ${esc(m.lp.title)}</h4><div class="transcript-box">${esc(m.lp.transcript)}</div>`);
+  if (!parts.length) return null;
+  return { title: t('mock.drawerTitle'), html: parts.join('') };
+}
+
+export function mockHasDrawerContent() {
+  return Boolean(state.mock && getMockDrawerContent());
+}
+
+function openMockDrawer() {
+  const c = getMockDrawerContent();
+  if (c && navCallbacks.onOpenDrawer) navCallbacks.onOpenDrawer(c.title, c.html);
+}
+
+export function pauseMockAudio() {
+  const ma = document.getElementById('mockAudio');
+  if (ma && !ma.paused) ma.pause();
 }
 
 /**
@@ -834,7 +938,20 @@ export function submitMockExam(isAuto = false) {
     });
   });
 
-  const weighted = computeWeightedScores(secStats, bp);
+  // 5. Writing paragraph (rubric is confirmed by the learner in the report; JS only supplies hints)
+  let paragraphData = null;
+  if (m.par) {
+    paragraphData = {
+      promptId: m.par.id,
+      promptTitle: m.par.title,
+      text: String(state.mockAns[`P_${m.par.id}`] || ''),
+      picks: {}, linkPick: false, errors: 0, rated: false,
+      earned: 0,
+      max: Number(bp.sections.writing.paragraphMaxScore) || 1
+    };
+  }
+
+  const weighted = computeWeightedScores(secStats, bp, paragraphData);
   const totalQ = reviewItems.length;
   const correctQ = reviewItems.filter(r => r.status === 'correct').length;
   const incorrectQ = reviewItems.filter(r => r.status === 'incorrect').length;
@@ -860,11 +977,12 @@ export function submitMockExam(isAuto = false) {
     markedCount: reviewItems.filter(r => r.marked).length,
     items: reviewItems
   };
+  if (paragraphData) report.paragraph = paragraphData;
 
   state.mockLastReport = report;
   reviewFilter = 'all';
 
-  saveHistory({
+  const histEntry = {
     skill: 'Mock Exam',
     title: `Mock Exam (${bp.durationMinutes}m · ${weighted.totalEarned.toFixed(2)}/${weighted.totalMax.toFixed(1)})`,
     correct: correctQ,
@@ -874,11 +992,13 @@ export function submitMockExam(isAuto = false) {
     markedIds: Array.from(state.mockMarked),
     report,
     time: new Date().toLocaleString(state.lang === 'en' ? 'en-GB' : 'vi-VN')
-  });
+  };
+  saveHistory(histEntry);
+  state.mockHistoryId = histEntry.id;
 
   document.getElementById('submitMockBtn').disabled = true;
   document.getElementById('mockSubmitWrap').classList.add('hidden');
-  renderDetailedExamReport(document.getElementById('mockResultBox'), report, { isModal: false });
+  renderDetailedExamReport(document.getElementById('mockResultBox'), report, { isModal: false, historyId: state.mockHistoryId });
   renderMockBody();
   if (navCallbacks.onResumeBannerChange) navCallbacks.onResumeBannerChange();
   document.getElementById('mockResultBox')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -887,7 +1007,29 @@ export function submitMockExam(isAuto = false) {
 /**
  * Renders A3 Detailed Exam Report (4 areas) into target container.
  */
-export function renderDetailedExamReport(container, report, { isModal = false } = {}) {
+// Applies the learner's rubric confirmation to the Writing paragraph and re-derives totals.
+function applyParagraphRating(report, vals, historyId) {
+  const par = report.paragraph;
+  const sec = report.sections.find(x => x.key === 'writing');
+  if (!par || !sec) return;
+  const sc = scoreRubric({ ...vals, analysis: analyzeText(par.text) });
+  const oldE = par.earned;
+  par.picks = vals.picks; par.linkPick = vals.linkPick; par.errors = vals.errors; par.rated = true;
+  par.earned = roundScore(sc.earned * par.max);
+  sec.earned = roundScore(sec.earned - oldE + par.earned);
+  sec.pct = sec.maxScore > 0 ? Math.round((sec.earned / sec.maxScore) * 100) : 0;
+  report.totalEarned = roundScore(report.totalEarned - oldE + par.earned);
+  report.score10 = report.totalMax > 0 ? roundScore((report.totalEarned / report.totalMax) * 10) : 0;
+  if (historyId) {
+    updateHistoryEntry(historyId, {
+      report,
+      score10: report.score10,
+      title: `Mock Exam (${Math.round(report.durationSec / 60)}m · ${report.totalEarned.toFixed(2)}/${report.totalMax.toFixed(1)})`
+    });
+  }
+}
+
+export function renderDetailedExamReport(container, report, { isModal = false, historyId = null } = {}) {
   if (!container || !report) return;
   container.classList.remove('hidden');
 
@@ -897,8 +1039,9 @@ export function renderDetailedExamReport(container, report, { isModal = false } 
   const errLen = report.totalQ ? (report.incorrectQ / report.totalQ) * circ : 0;
   const blankLen = Math.max(0, circ - okLen - errLen);
 
-  const strengths = report.sections.filter(s => s.accuracy >= 75);
-  const weak = report.sections.filter(s => s.accuracy < 60);
+  const pctOf = s => (s.pct ?? s.accuracy);
+  const strengths = report.sections.filter(s => pctOf(s) >= 75);
+  const weak = report.sections.filter(s => pctOf(s) < 60);
 
   const wrongCnt = report.incorrectQ;
   const blankCnt = report.unansweredQ;
@@ -914,12 +1057,12 @@ export function renderDetailedExamReport(container, report, { isModal = false } 
   container.innerHTML = `
     <div class="report-card">
       <div class="panel-head">
-        <h3 style="font-size:18px;font-weight:800;">📊 ${esc(t('report.title'))}</h3>
-        <span class="badge badge-score" style="font-size:13px;">${report.totalEarned.toFixed(2)} / ${report.totalMax.toFixed(2)} ${esc(t('common.pts'))}</span>
+        <h3 class="panel-title">${icon('chart-column')} ${esc(t('report.title'))}</h3>
+        <span class="badge badge-score badge-lg">${report.totalEarned.toFixed(2)} / ${report.totalMax.toFixed(2)} ${esc(t('common.pts'))}</span>
       </div>
 
       <!-- AREA 1: OVERVIEW -->
-      <h4 class="section-title" style="font-size:14px;color:var(--primary);">${esc(t('report.overview'))}</h4>
+      <h4 class="section-title sec-accent">${esc(t('report.overview'))}</h4>
       <div class="report-hero">
         <div class="report-donut-wrap">
           <svg viewBox="0 0 120 120" width="120" height="120" aria-hidden="true">
@@ -946,7 +1089,7 @@ export function renderDetailedExamReport(container, report, { isModal = false } 
       </div>
 
       <!-- AREA 2: SECTION BREAKDOWN -->
-      <h4 class="section-title" style="font-size:14px;color:var(--primary);">${esc(t('report.sections'))}</h4>
+      <h4 class="section-title sec-accent">${esc(t('report.sections'))}</h4>
       <div class="section-breakdown-grid">
         ${report.sections.map(sec => {
           const fillCls = sec.accuracy >= 75 ? 'ok' : (sec.accuracy >= 50 ? 'warn' : 'err');
@@ -956,38 +1099,49 @@ export function renderDetailedExamReport(container, report, { isModal = false } 
                 <h4>${esc(sec.name)}</h4>
                 <span class="sec-score-val">${sec.earned.toFixed(2)} / ${sec.maxScore.toFixed(2)}</span>
               </div>
-              <div class="sec-score-meta">${sec.correct}/${sec.total} ${esc(t('common.questions'))} · <strong>${sec.accuracy}%</strong></div>
-              <div class="bar-track"><div class="bar-fill ${fillCls}" style="width:${sec.accuracy}%"></div></div>
+              <div class="sec-score-meta">${sec.correct}/${sec.total} ${esc(t('common.questions'))} · <strong>${pctOf(sec)}%</strong></div>
+              <div class="bar-track"><div class="bar-fill ${fillCls}" style="width:${pctOf(sec)}%"></div></div>
             </div>`;
         }).join('')}
       </div>
 
+      ${report.paragraph ? `
+      <h4 class="section-title sec-accent">${esc(t('mock.paragraphReport'))}</h4>
+      <div class="par-report">
+        <div class="wp-meta-row"><span class="badge ${report.paragraph.rated ? 'badge-ok' : 'badge-warn'}">${esc(report.paragraph.rated ? t('mock.paragraphRated') : t('mock.paragraphUnrated'))}</span>
+          <span class="badge badge-score">${report.paragraph.earned.toFixed(2)} / ${report.paragraph.max.toFixed(2)} ${esc(t('common.pts'))}</span></div>
+        <div class="passage-box wp-review-text">${report.paragraph.text.trim() ? esc(report.paragraph.text) : `<em>${esc(t('common.unanswered'))}</em>`}</div>
+        <div id="repRubricHost"></div>
+        <div id="repParBreakdown"></div>
+        <details class="sample-details"><summary>${esc(t('wr.samplesTitle'))}</summary><div id="repSamples"></div></details>
+      </div>` : ''}
+
       <!-- AREA 3: COMPETENCY ANALYSIS (DATA-DRIVEN ONLY) -->
-      <h4 class="section-title" style="font-size:14px;color:var(--primary);">${esc(t('report.competency'))}</h4>
+      <h4 class="section-title sec-accent">${esc(t('report.competency'))}</h4>
       <div class="competency-grid">
         <div class="comp-box">
           <h4>${esc(t('report.strengths'))}</h4>
           ${strengths.length
             ? `<ul>${strengths.map(s => `<li><strong>${esc(s.name)}</strong>: ${s.accuracy}% (${s.correct}/${s.total})</li>`).join('')}</ul>`
-            : `<p style="color:var(--text-light);">${esc(t('report.noStrengths'))}</p>`}
+            : `<p class="muted">${esc(t('report.noStrengths'))}</p>`}
         </div>
         <div class="comp-box">
           <h4>${esc(t('report.improve'))}</h4>
           ${weak.length
             ? `<ul>${weak.map(s => `<li><strong>${esc(s.name)}</strong>: ${s.accuracy}% (${s.correct}/${s.total})</li>`).join('')}</ul>`
-            : `<p style="color:var(--text-light);">${esc(t('report.allStrong'))}</p>`}
+            : `<p class="muted">${esc(t('report.allStrong'))}</p>`}
         </div>
         <div class="comp-box">
           <h4>${esc(t('report.errorTypes'))}</h4>
           ${report.errorTypes.length
             ? `<ul>${report.errorTypes.slice(0, 6).map(([tp, cnt]) => `<li><strong>${esc(tp)}</strong>: ${cnt} ${esc(t('common.questions'))}</li>`).join('')}</ul>`
-            : `<p style="color:var(--success);">${esc(t('report.noErrors'))}</p>`}
+            : `<p class="fb-ok">${esc(t('report.noErrors'))}</p>`}
         </div>
       </div>
 
       <!-- AREA 4: REVIEW ANSWERS -->
-      <div class="panel-head" style="margin-top:6px;">
-        <h4 class="section-title" style="font-size:14px;color:var(--primary);margin-bottom:0;">${esc(t('report.review'))}</h4>
+      <div class="panel-head">
+        <h4 class="section-title sec-accent no-mb">${esc(t('report.review'))}</h4>
         <div class="diff-pills">
           <button type="button" class="diff-pill rep-filter ${reviewFilter === 'all' ? 'active' : ''}" data-rf="all">${esc(t('report.filterAll', { n: report.totalQ }))}</button>
           <button type="button" class="diff-pill rep-filter ${reviewFilter === 'wrong' ? 'active' : ''}" data-rf="wrong">${esc(t('report.filterWrong', { n: wrongCnt }))}</button>
@@ -996,7 +1150,7 @@ export function renderDetailedExamReport(container, report, { isModal = false } 
         </div>
       </div>
 
-      <div style="display:grid;gap:10px;margin-bottom:16px;">
+      <div class="review-list">
         ${filteredItems.length ? filteredItems.map(it => {
           const stBadge = it.status === 'correct'
             ? `<span class="badge badge-ok">${esc(t('common.correct'))}</span>`
@@ -1004,30 +1158,47 @@ export function renderDetailedExamReport(container, report, { isModal = false } 
               ? `<span class="badge badge-warn">${esc(t('common.unanswered'))}</span>`
               : `<span class="badge badge-err">${esc(t('common.incorrect'))}</span>`);
           return `
-            <div class="q-card ${it.status === 'correct' ? 'correct' : (it.status === 'unanswered' ? 'unanswered-card' : 'incorrect')}" style="margin-bottom:0;">
+            <div class="q-card ${it.status === 'correct' ? 'correct' : (it.status === 'unanswered' ? 'unanswered-card' : 'incorrect')}">
               <div class="q-head">
-                <div style="display:flex;flex:1;"><span class="q-num">${esc(it.label)}</span><div class="q-prompt">${esc(it.prompt)}</div></div>
+                <div class="q-head-main"><span class="q-num">${esc(it.label)}</span><div class="q-prompt">${esc(it.prompt)}</div></div>
                 <div class="q-head-actions">
                   ${it.marked ? `<span class="badge badge-warn">${esc(t('mark.badge'))}</span>` : ''}
                   ${stBadge}
                   <span class="q-type-tag">${esc(it.qType)}</span>
                 </div>
               </div>
-              <div style="font-size:13px;display:grid;gap:4px;">
+              <div class="review-body">
                 <div><strong>${esc(t('common.yourAnswer'))}:</strong> ${it.userAnswer ? esc(it.userAnswer) : `<em>${esc(t('common.unanswered'))}</em>`}</div>
-                <div><strong>${esc(t('common.answer'))}:</strong> <span style="color:var(--success);font-weight:700;">${esc(it.correctAnswer)}</span></div>
-                ${it.explanation ? `<div style="color:var(--text-muted);"><strong>${esc(t('common.explanation'))}:</strong> ${esc(it.explanation)}</div>` : ''}
+                <div><strong>${esc(t('common.answer'))}:</strong> <span class="fb-ok">${esc(it.correctAnswer)}</span></div>
+                ${it.explanation ? `<div class="muted"><strong>${esc(t('common.explanation'))}:</strong> ${esc(it.explanation)}</div>` : ''}
               </div>
             </div>`;
-        }).join('') : `<p style="font-size:13px;color:var(--text-light);padding:8px 0;">${esc(t('report.noMatchFilter'))}</p>`}
+        }).join('') : `<p class="muted small">${esc(t('report.noMatchFilter'))}</p>`}
       </div>
 
       ${!isModal ? `
-        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <div class="result-actions">
           <button type="button" class="btn btn-outline rep-back-dash">${esc(t('report.backDash'))}</button>
           <button type="button" class="btn btn-primary rep-new-mock">${esc(t('report.newMock'))}</button>
         </div>` : ''}
     </div>`;
+
+  if (report.paragraph) {
+    const par = report.paragraph;
+    const sc = renderRubricPanel(container.querySelector('#repRubricHost'), {
+      text: par.text, picks: par.picks, linkPick: par.linkPick, errors: par.errors, locked: true,
+      readonly: false,
+      onChange: vals => {
+        applyParagraphRating(report, vals, historyId);
+        renderDetailedExamReport(container, report, { isModal, historyId });
+      }
+    });
+    const bdHost = container.querySelector('#repParBreakdown');
+    if (bdHost && sc) bdHost.innerHTML = renderParagraphBreakdown(sc);
+    const wp = WPROMPTS.find(w => w.id === par.promptId);
+    const smHost = container.querySelector('#repSamples');
+    if (smHost && wp) smHost.innerHTML = renderSamplesHtml(wp);
+  }
 
   container.querySelectorAll('.rep-filter').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -1044,8 +1215,8 @@ export function renderDetailedExamReport(container, report, { isModal = false } 
   }
 }
 
-export function initMockExamModule({ onGoTab, onResumeBannerChange }) {
-  navCallbacks = { onGoTab, onResumeBannerChange };
+export function initMockExamModule({ onGoTab, onResumeBannerChange, onOpenDrawer }) {
+  navCallbacks = { onGoTab, onResumeBannerChange, onOpenDrawer };
 
   document.getElementById('startMockBtn')?.addEventListener('click', startMockExam);
   document.getElementById('mockOpenBlueprintBtn')?.addEventListener('click', () => {

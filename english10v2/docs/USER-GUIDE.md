@@ -1,35 +1,21 @@
-# Hướng dẫn sử dụng English 10 Lab
+# Hướng dẫn sử dụng
 
-## 1. Luyện tập từng kỹ năng
-- **Listening (Units 1–5):** Chọn Unit và mức độ (`Easy`, `Medium`, `Hard`). Chế độ **Practice** cho phép tua và nghe không giới hạn; chế độ **Exam** giới hạn lượt nghe và đếm ngược thời gian.
-- **Reading Comprehension:** Đọc bài bên trái (hoặc bấm phím `P` để mở dạng Drawer rộng hơn) và trả lời câu hỏi bên phải.
-- **Use of English:** Gồm 3 dạng bài thi HK1 (Quảng cáo/Thông báo, Điền cụm từ/mệnh đề, Sắp xếp câu) kèm bảng Tóm tắt Ngữ pháp.
-- **Writing:** Luyện 25 câu viết lại câu (chấm tự động) và Phòng viết đoạn văn có đếm từ, nhận diện từ nối, lưu bản nháp tự động vào trình duyệt và bảng **Rubric tự chấm 1.0 điểm**.
+**Chuyển ngôn ngữ / giao diện:** nút VI | EN và nút trăng/mặt trời ở góc phải (phím tắt `D` cho Dark Mode). Bài đọc, transcript, câu hỏi và đáp án luôn giữ nguyên tiếng Anh.
 
-## 2. Sử dụng Question Navigator & Mark for Review
-- Ở mỗi câu hỏi, bấm nút **⚑ Xem lại (Review)** để đánh dấu câu chưa chắc chắn.
-- Quan sát bảng **Điều hướng câu hỏi (Question Navigator)**:
-  - **Xám:** Chưa trả lời.
-  - **Xanh dương:** Đã trả lời.
-  - **Cam / Viền cam:** Được đánh dấu xem lại.
-- Bấm vào số câu để cuộn nhanh tới đúng câu hỏi mà không làm mất đáp án.
-- Bấm **Chỉ câu đánh dấu** để rà soát nhanh trước khi nộp bài. Trên điện thoại, bấm nút nổi **📋 Câu hỏi** ở góc dưới bên phải để mở/đóng bảng điều hướng.
+**Phím tắt:** `D` đổi giao diện · `P` mở/đóng Bài đọc hoặc Transcript · `Space` phát/tạm dừng audio · `Esc` đóng cửa sổ · `?` xem phím tắt.
 
-## 3. Làm Đề thi thử 50 phút & Tự động lưu (Autosave)
-- Vào **Đề thi thử HK1** → bấm **Bắt đầu Đề thi thử (50 phút)**.
-- Mọi đáp án, câu đánh dấu và số lượt nghe đã dùng đều được tự động lưu ngay lập tức.
-- Nếu vô tình tải lại trang hoặc đóng trình duyệt, khi quay lại bạn sẽ thấy **Banner khôi phục phiên thi** để chọn **Tiếp tục làm bài** hoặc **Hủy phiên thi**. Thời gian vẫn chạy theo đồng hồ thực; nếu đã hết giờ trong lúc rời trang, hệ thống tự động nộp bài bằng dữ liệu đã lưu.
-- Sau khi nộp, xem **Báo cáo kết quả chi tiết** gồm biểu đồ tổng quan, điểm theo từng phần, đánh giá năng lực và danh sách Review Answers có bộ lọc.
+## Luyện kỹ năng
+- **Listening:** chọn Unit/mức độ → *Practice* (nghe không giới hạn, mở transcript bằng `P`) hoặc *Exam* (tối đa số lượt nghe đã cấu hình, mặc định 2, có đếm ngược). Sau khi nộp, bấm "Xem dẫn chứng" để highlight trong transcript.
+- **Reading:** bài đọc mở bằng ngăn kéo (`P`) để vừa đọc vừa trả lời.
+- **Use of English:** Quảng cáo/Thông báo, Điền cụm từ, Sắp xếp câu, Tóm tắt ngữ pháp.
+- **Writing:** *Viết lại câu* chấm tự động; *Phòng viết đoạn văn*: chọn đề → bấm Bắt đầu (tùy chọn) → viết (tự lưu nháp) → Nộp bài → tự xác nhận từng tiêu chí Rubric (ứng dụng chỉ gợi ý). Bài mẫu mở sau khi nộp.
 
-## 4. Ôn tập bằng Sổ tay lỗi sai (Mistake Notebook)
-- Mọi câu trả lời sai hoặc bỏ trống sẽ tự động xuất hiện trong **Sổ tay lỗi sai** ở Sidebar.
-- Dùng bộ lọc theo Kỹ năng, Unit, Dạng bài hoặc Trạng thái (`Chỉ câu sai` / `Chỉ câu bỏ trống`).
-- Bấm **🎯 Luyện lại câu này** để làm lại ngay tại chỗ; khi trả lời đúng, mục đó sẽ tự động chuyển sang trạng thái **Đã hiểu**.
+## Điều hướng và ôn tập
+- **Question Navigator:** bảng số câu (đã làm/chưa làm/đánh dấu), nhấp để nhảy tới câu. **Mark for Review** đánh dấu câu cần xem lại.
+- **Sổ tay lỗi sai:** tự lưu câu sai và câu bỏ trống (trạng thái riêng), có lọc và làm lại ngay.
 
-## 5. Phím tắt trên Desktop
-- `D`: Bật / tắt Dark Mode.
-- `P`: Mở / đóng Bài đọc, Đoạn văn hoặc Transcript dạng Drawer.
-- `Space`: Phát / tạm dừng Audio trong Listening hoặc Đề thi thử.
-- `Esc`: Đóng Modal hoặc Drawer đang mở.
-- `?`: Mở bảng hướng dẫn phím tắt.
-- Trên Topbar, bấm **🇻🇳 VI | 🇬🇧 EN** để chuyển ngôn ngữ giao diện tức thời bất cứ lúc nào (kể cả khi đang làm bài) mà không mất đáp án.
+## Đề thi thử
+Bắt đầu từ tab *Đề thi thử* (mặc định 50 phút, cảnh báo ở 10/5/1 phút). Bài làm, dấu đánh dấu, số lượt nghe và thời điểm kết thúc được lưu liên tục; nếu đóng tab, mở lại sẽ có thanh "Tiếp tục bài thi" (đồng hồ tính theo giờ kết thúc tuyệt đối, không reset). Nếu đã hết giờ, bài được nộp và hiện báo cáo. Hạn chế: ứng dụng chạy hoàn toàn ở máy bạn nên không thể chống gian lận tuyệt đối.
+
+## Dữ liệu của bạn
+Mọi dữ liệu nằm trong LocalStorage của trình duyệt đang dùng (xóa dữ liệu trình duyệt sẽ mất). Hãy xuất sao lưu định kỳ (Cài đặt & Dữ liệu → Sao lưu).

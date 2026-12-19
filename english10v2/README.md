@@ -1,141 +1,87 @@
-# English 10 Lab — Global Success HK1 (v2.0.0)
+# English 10 Lab (v2.1.0)
 
-Nền tảng ôn thi cuối Học kì 1 môn Tiếng Anh lớp 10 (chương trình **Global Success — Units 1–5**) hoàn toàn chạy phía trình duyệt (client-side), không yêu cầu backend hay cơ sở dữ liệu.
+Trang web ôn thi cuối học kì 1 môn Tiếng Anh 10 (Global Success, Units 1–5): Listening, Reading, Use of English, Writing và Đề thi thử 50 phút. Toàn bộ chạy trên trình duyệt, **không backend, không API key, không theo dõi**; dữ liệu học tập chỉ nằm trong LocalStorage của máy bạn.
 
----
+Giao diện song ngữ VI / EN (mặc định VI), Dark Mode, responsive. Font Be Vietnam Pro (OFL) và icon Lucide (ISC) được đóng gói sẵn nên không có yêu cầu mạng bên thứ ba.
+
+> **Lưu ý về nội dung:** 15 bài Listening là văn bản tự biên soạn kèm audio giọng đọc tổng hợp (TTS), không phải đề/audio chính thức. Ma trận đề mặc định (Exam Blueprint) là cấu hình luyện tập do dự án đặt ra, không được xem là ma trận chính thức của Bộ GD&ĐT. Phần Writing không dùng AI: ứng dụng chỉ đếm từ, tìm từ nối và gợi ý dấu hiệu; điểm nội dung do bạn tự xác nhận theo Rubric.
 
 ## 1. Cấu trúc dự án
 
-```text
+```
 English-10-Lab/
-├── index.html                        # Cấu trúc HTML chính (nạp CSS & ES Modules)
-├── README.md                         # Hướng dẫn cài đặt, chạy và tùy chỉnh
-├── CHANGELOG.md                      # Lịch sử phiên bản & thay đổi chi tiết
+├── index.html
+├── README.md
+├── CHANGELOG.md
 ├── assets/
-│   ├── css/
-│   │   ├── themes.css                # Biến màu Light Mode & Dark Mode
-│   │   ├── style.css                 # Bố cục App Shell, Sidebar, Topbar, Grid
-│   │   ├── components.css            # Cards, Audio Player, Navigator, Report, Modals
-│   │   └── responsive.css            # Breakpoints cho Desktop, Tablet, Mobile
-│   ├── js/
-│   │   ├── app.js                    # Điểm khởi chạy (Bootstrap ES Modules)
-│   │   ├── config.js                 # Cấu hình, LocalStorage keys, Blueprint mặc định
-│   │   ├── data.js                   # Ngân hàng câu hỏi, đáp án, transcript (Units 1–5)
-│   │   ├── storage.js                # Quản lý LocalStorage & schema migration v2
-│   │   ├── i18n.js                   # Hệ thống song ngữ VI / EN tập trung
-│   │   ├── navigation.js             # Sidebar, Topbar, Dark Mode, Drawer, Phím tắt
-│   │   ├── dashboard.js              # Trang tổng quan & Banner khôi phục đề thi dở
-│   │   ├── listening.js              # Module Listening (Practice & Exam Mode)
-│   │   ├── reading.js                # Module Reading Comprehension (4 bài · 36 câu)
-│   │   ├── use-of-english.js         # Module Ads, Cloze, Sắp xếp câu & Ngữ pháp
-│   │   ├── writing.js                # Viết lại câu (25 câu) & Phòng viết đoạn văn + Rubric 1.0đ
-│   │   ├── mock-exam.js              # Đề thi thử 50 phút, C1 Autosave & A3 Exam Report
-│   │   ├── exam-blueprint.js         # C3 Cấu hình ma trận đề & chấm điểm trọng số
-│   │   ├── question-navigator.js     # A1 Bảng điều hướng câu hỏi & A2 Mark for Review
-│   │   ├── mistake-notebook.js       # B1 Sổ tay lỗi sai & luyện lại trực tiếp
-│   │   ├── backup-restore.js         # C2 Sao lưu & Khôi phục JSON + Safety Snapshot
-│   │   ├── statistics.js             # Thống kê, lịch sử & xem lại báo cáo thi thử
-│   │   └── utils.js                  # Hàm tiện ích, escape HTML, chấm điểm, Confirm Modal
-│   ├── audio/                        # 15 tệp âm thanh MP3 (u1_easy.mp3 → u5_hard.mp3)
-│   └── images/
-│       └── favicon.svg               # Biểu tượng thương hiệu English 10 Lab
-└── docs/
-    ├── PROJECT-STRUCTURE.md          # Kiến trúc chi tiết từng module
-    └── USER-GUIDE.md                 # Hướng dẫn sử dụng đầy đủ cho học sinh & giáo viên
+│   ├── css/   style.css · components.css · responsive.css · themes.css
+│   ├── js/    app.js config.js data.js storage.js i18n.js navigation.js icons.js
+│   │          dashboard.js listening.js reading.js use-of-english.js writing.js
+│   │          mock-exam.js exam-blueprint.js question-navigator.js
+│   │          mistake-notebook.js backup-restore.js statistics.js utils.js
+│   ├── audio/ 15 tệp mp3 (u1_easy.mp3 ... u5_hard.mp3)
+│   ├── fonts/ Be Vietnam Pro (woff2) + LICENSE-OFL.txt
+│   └── images/favicon.svg
+└── docs/      PROJECT-STRUCTURE.md · USER-GUIDE.md
 ```
 
----
+Mô tả chi tiết từng tệp: `docs/PROJECT-STRUCTURE.md`.
 
 ## 2. Cách mở website
 
-> **Lưu ý quan trọng về ES Modules:** Dự án sử dụng chuẩn JavaScript **ES Modules** (`<script type="module">`). Trình duyệt hiện đại chặn nạp ES Modules khi mở trực tiếp bằng giao thức `file://` (nhấp đúp `index.html`) do chính sách CORS. Hãy chạy qua **VS Code Live Server** hoặc một HTTP server cục bộ như hướng dẫn bên dưới.
-
----
-
-## 3. Cách chạy bằng VS Code Live Server (Khuyên dùng)
-
-1. Giải nén tệp `English-10-Lab.zip`.
-2. Mở thư mục `English-10-Lab` trong **Visual Studio Code**.
-3. Cài đặt tiện ích **Live Server** (tác giả Ritwick Dey) nếu chưa có.
-4. Nhấp chuột phải vào tệp `index.html` → chọn **Open with Live Server** (hoặc bấm nút **Go Live** ở góc dưới bên phải).
-5. Trình duyệt sẽ tự động mở tại `http://127.0.0.1:5500/index.html`.
-
-### Chạy nhanh bằng dòng lệnh (Python hoặc Node.js)
+Dự án dùng ES Modules nên **không mở trực tiếp bằng `file://`** (trình duyệt chặn module). Hãy chạy một máy chủ tĩnh cục bộ:
 
 ```bash
 cd English-10-Lab
-python3 -m http.server 8080
-# Sau đó mở trình duyệt truy cập: http://localhost:8080
+python3 -m http.server 8000      # rồi mở http://localhost:8000
+# hoặc:  npx serve .
 ```
 
-Hoặc với Node.js:
+## 3. Chạy bằng VS Code Live Server
 
-```bash
-npx serve .
-```
+1. Cài tiện ích **Live Server** (Ritwick Dey).
+2. Mở thư mục `English-10-Lab` bằng VS Code.
+3. Chuột phải `index.html` → **Open with Live Server**.
 
----
+## 4. Triển khai trên static hosting
 
-## 4. Cách triển khai trên Static Hosting
-
-Dự án 100% tĩnh (static), sử dụng đường dẫn tương đối nên có thể triển khai ngay trên:
-
-- **GitHub Pages:** Đẩy toàn bộ thư mục `English-10-Lab/` lên repository → vào *Settings → Pages* → chọn nhánh `main` (thư mục gốc `/`).
-- **Netlify / Vercel / Cloudflare Pages:** Kéo thả trực tiếp thư mục `English-10-Lab/` vào giao diện Deploy (không cần lệnh build).
-
----
+Chỉ cần tải toàn bộ thư mục lên GitHub Pages, Netlify, Cloudflare Pages hoặc bất kỳ hosting tĩnh nào (thư mục gốc là nơi chứa `index.html`). Không cần bước build. Nên phục vụ qua HTTPS và để máy chủ trả `Content-Type: audio/mpeg` cho tệp mp3.
 
 ## 5. Cách chỉnh sửa dữ liệu câu hỏi
 
-Toàn bộ dữ liệu học liệu nằm trong `assets/js/data.js`:
+Toàn bộ nội dung nằm trong `assets/js/data.js`:
 
-- `UNITS`: Danh sách 5 Unit Global Success.
-- `LISTEN_PASSAGES`: 15 bài nghe (105 câu hỏi) kèm `transcript`, `cue`, `answer`, `explanation`.
-- `READING_PASSAGES`: 4 bài đọc hiểu (36 câu hỏi).
-- `ADS_DATA` / `CLOZE_DATA` / `ARR_DATA`: Ngân hàng 42 câu Use of English.
-- `REWRITE_DATA`: 25 câu viết lại câu (3 cấu trúc) kèm danh sách đáp án chấp nhận `accepted`.
-- `WPROMPTS`: 3 đề viết đoạn văn kèm bài mẫu chuẩn.
+| Biến | Nội dung |
+|---|---|
+| `UNITS` | Thông tin 5 Unit |
+| `LISTEN_PASSAGES` | Bài nghe: `id, unit, title, level (Easy/Medium/Hard), transcript, questions[]` |
+| `AUDIO_FILES` | Ánh xạ `id bài nghe → đường dẫn mp3` |
+| `READING_PASSAGES`, `ADS_DATA`, `CLOZE_DATA`, `ARR_DATA` | Reading và Use of English |
+| `REWRITE_DATA`, `WPROMPTS` | Viết lại câu (3 cấu trúc) và đề viết đoạn văn |
 
-Khi thêm câu hỏi mới, hãy đặt `id` duy nhất (không trùng lặp) để tính năng **Mistake Notebook** và **Exam Autosave** nhận diện chính xác.
+Mỗi câu hỏi cần `id` **duy nhất và ổn định** (Sổ tay lỗi sai, Mark for Review và autosave dùng `id` này; đổi `id` sẽ làm mất liên kết với dữ liệu đã lưu). Các dạng câu Listening: `mcq`, `tf`, `gap`, `note`, `match`, `short`. Với câu điền từ, khai báo `accepted: [...]` để chấp nhận nhiều đáp án. Trường `cue` là đoạn transcript dùng để highlight dẫn chứng. Sau khi sửa, tải lại trang (Ctrl+F5).
 
----
+## 6. Cách bổ sung audio
 
-## 6. Cách bổ sung Audio
-
-1. Đặt tệp âm thanh `.mp3` mới vào thư mục `assets/audio/` (ví dụ: `u5_extra.mp3`).
-2. Mở `assets/js/data.js` và khai báo ánh xạ trong `AUDIO_FILES`:
-   ```js
-   export const AUDIO_FILES = {
-     ...
-     u5_extra: 'assets/audio/u5_extra.mp3'
-   };
-   ```
-3. Thêm đối tượng bài nghe tương ứng có `id: "u5_extra"` vào mảng `LISTEN_PASSAGES`.
-
----
+1. Đặt tệp `.mp3` vào `assets/audio/`, ví dụ `u3_hard.mp3`.
+2. Khai báo trong `AUDIO_FILES` của `data.js`: `"u3_hard": "assets/audio/u3_hard.mp3"`.
+3. Thêm hoặc sửa bài tương ứng trong `LISTEN_PASSAGES` (cùng `id`) kèm `transcript` khớp với audio và `durationSec`/`durationLabel`.
+4. Nếu dùng audio có bản quyền, bạn tự chịu trách nhiệm về giấy phép; nên ghi đúng nguồn ở `sourceType`.
 
 ## 7. Cách thay đổi Exam Blueprint
 
-1. Trên giao diện website, mở mục **Cài đặt & Dữ liệu (Settings & Data)** → tab **Cấu hình Đề thi thử (Exam Blueprint)**.
-2. Điều chỉnh:
-   - Thời gian làm bài (mặc định **50 phút**).
-   - Số lượt nghe Listening (mặc định **2 lượt**).
-   - Mức độ bài nghe và phạm vi Units 1–5.
-   - Bật/tắt từng phần, số câu hỏi và **điểm tối đa từng phần**.
-3. Hệ thống tự động kiểm tra tính hợp lệ và tính điểm tổng theo đúng trọng số từng phần.
-4. Bấm **Lưu cấu hình Exam Blueprint** hoặc **Khôi phục mặc định (50 phút · 10.0đ)**.
+Vào **Cài đặt & Dữ liệu → Cấu hình Đề thi thử**. Có thể chỉnh: thời gian thi (mặc định 50 phút; nhắc ở 10/5/1 phút), số lượt nghe tối đa, số câu và điểm từng phần, Unit, mức độ (chỉ Listening), dạng câu Listening, kỹ năng Reading, cấu trúc Viết lại câu và phần viết đoạn văn tùy chọn (mặc định tắt). Cấu hình được kiểm tra ngay; nếu không đủ câu trong kho theo bộ lọc, nút lưu bị chặn và lý do hiện rõ. Nút **Khôi phục mặc định** đưa về cấu trúc gốc.
 
----
+## 8. Cách Backup & Restore
 
-## 8. Cách sao lưu và khôi phục dữ liệu (Backup & Restore)
+**Cài đặt & Dữ liệu → Sao lưu & Khôi phục**
 
-1. Vào **Cài đặt & Dữ liệu** → tab **Sao lưu & Khôi phục (Backup & Restore)**.
-2. **Xuất dữ liệu (Export):** Bấm **Tải bản sao lưu (.json)** để lưu tệp có tên dạng `English-10-Lab-Backup-YYYY-MM-DD.json`.
-3. **Nhập dữ liệu (Import):** Chọn tệp JSON đã sao lưu → kiểm tra bảng xem trước (số bản ghi lịch sử, lỗi sai, bản nháp) → chọn chế độ **Gộp thông minh (Merge)** hoặc **Thay thế (Replace)**. Trước khi thay thế, hệ thống tự động tạo một bản **Safety Snapshot** cục bộ để bạn có thể khôi phục nếu cần.
+- **Xuất:** tải tệp `English-10-Lab-Backup-YYYY-MM-DD.json` (lịch sử, Mistake Notebook, bản nháp Writing, Blueprint, ngôn ngữ, giao diện).
+- **Nhập:** chọn tệp JSON → ứng dụng kiểm tra định dạng, phiên bản và hiển thị bản xem trước (số lượt làm bài, câu lỗi, bản nháp, mục bị bỏ qua) → chọn **Gộp** (giữ cấu hình hiện tại) hoặc **Thay thế** → xác nhận.
+- Nếu nhập lỗi giữa chừng, dữ liệu hiện tại được hoàn nguyên. Tệp lỗi/không hợp lệ không làm mất dữ liệu; tệp lớn hơn 8 MB hoặc từ phiên bản mới hơn bị từ chối. Nội dung nhập luôn được làm sạch, không bao giờ thực thi mã.
+- Khi nâng cấp từ bản cũ, ứng dụng tự lưu một bản sao dữ liệu thô trước khi chuyển đổi; có nút khôi phục bản đó ở cùng màn hình.
 
----
+## Giấy phép thành phần
 
-## Lưu ý về quyền riêng tư & giới hạn trình duyệt
-
-- Toàn bộ dữ liệu được lưu cục bộ trên trình duyệt của người học bằng `LocalStorage`, không gửi ra máy chủ bên ngoài và không gắn mã theo dõi.
-- Vì ứng dụng chạy hoàn toàn phía trình duyệt (client-side), các cơ chế giới hạn lượt nghe và đếm ngược phục vụ mục đích tự rèn luyện nghiêm túc, không thể ngăn chặn can thiệp từ Developer Tools.
+- Be Vietnam Pro: SIL Open Font License 1.1 (`assets/fonts/LICENSE-OFL.txt`).
+- Lucide icons: ISC License (đường vẽ SVG được nhúng trong `assets/js/icons.js`).

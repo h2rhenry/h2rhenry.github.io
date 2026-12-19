@@ -1,15 +1,17 @@
 // ==================== ENGLISH 10 LAB — MAIN ENTRY POINT (ES MODULE) ====================
 import { state } from './config.js';
 import { loadAndMigrateStorage } from './storage.js';
-import { initConfirmModalEvents } from './utils.js';
+import { initConfirmModalEvents, initOverlayA11y } from './utils.js';
+import { hydrateIcons } from './icons.js';
+import { LISTEN_PASSAGES, READING_PASSAGES, ADS_DATA, CLOZE_DATA, ARR_DATA, REWRITE_DATA, WPROMPTS } from './data.js';
 import { applyStaticI18n, onLangChange } from './i18n.js';
-import { initNavigation, applyTheme, switchTab, updateTopbarTitle, updateTopbarDrawerBtn } from './navigation.js';
+import { initNavigation, applyTheme, switchTab, updateTopbarTitle, updateTopbarDrawerBtn, openDrawerWithContent } from './navigation.js';
 import { renderDashboard } from './dashboard.js';
 import { initListeningModule, renderListenBank, stopMainAudio, syncListenHeaderUI, renderListenTranscript, renderListenQuestions, updatePlayerUI } from './listening.js';
 import { initReadingModule, renderReading } from './reading.js';
 import { initUoEModule, renderUoE } from './use-of-english.js';
-import { initWritingModule, renderWriting, calcRubric } from './writing.js';
-import { initMockExamModule, renderMockIntro, startMockExam, renderMockBody, renderDetailedExamReport, checkAutosaveOnBoot } from './mock-exam.js';
+import { initWritingModule, renderWriting, flushWritingDraft } from './writing.js';
+import { initMockExamModule, renderMockIntro, startMockExam, renderMockBody, renderDetailedExamReport, checkAutosaveOnBoot, pauseMockAudio } from './mock-exam.js';
 import { initMistakeNotebookEvents, renderMistakeNotebook, updateMistakeBadge } from './mistake-notebook.js';
 import { initStatsModule, renderStats } from './statistics.js';
 import { renderBlueprintEditor } from './exam-blueprint.js';
@@ -53,12 +55,12 @@ function refreshActiveView() {
     }
   } else if (state.tab === 'reading') renderReading();
   else if (state.tab === 'uoe') renderUoE();
-  else if (state.tab === 'writing') { renderWriting(); calcRubric(); }
+  else if (state.tab === 'writing') renderWriting();
   else if (state.tab === 'mock') {
     if (state.mock) {
       renderMockBody();
       if (state.mockSub && state.mockLastReport) {
-        renderDetailedExamReport(document.getElementById('mockResultBox'), state.mockLastReport, { isModal: false });
+        renderDetailedExamReport(document.getElementById('mockResultBox'), state.mockLastReport, { isModal: false, historyId: state.mockHistoryId });
       }
     } else {
       renderMockIntro();
@@ -68,9 +70,28 @@ function refreshActiveView() {
   else if (state.tab === 'settings') renderSettings();
 }
 
+// Sidebar badges are derived from the real data banks (never hard-coded).
+function fillSidebarCounts() {
+  const uoeTotal = ADS_DATA.reduce((n, x) => n + x.questions.length, 0)
+    + CLOZE_DATA.reduce((n, x) => n + x.questions.length, 0) + ARR_DATA.length;
+  const counts = {
+    listening: LISTEN_PASSAGES.length,
+    reading: READING_PASSAGES.length,
+    uoe: uoeTotal,
+    writing: REWRITE_DATA.length + WPROMPTS.length
+  };
+  Object.entries(counts).forEach(([k, v]) => {
+    const el = document.querySelector(`.sb-item[data-tab="${k}"] .sb-count`);
+    if (el) el.textContent = String(v);
+  });
+}
+
 function bootstrap() {
   loadAndMigrateStorage();
+  hydrateIcons();
   initConfirmModalEvents();
+  initOverlayA11y();
+  fillSidebarCounts();
   applyStaticI18n();
   applyTheme(state.dark, false);
 
@@ -88,7 +109,7 @@ function bootstrap() {
       settings: renderSettings,
       refreshListenTranscript: renderListenTranscript
     },
-    onStopAudio: stopMainAudio
+    onStopAudio: () => { stopMainAudio(); pauseMockAudio(); flushWritingDraft(); }
   });
 
   initListeningModule({
@@ -100,6 +121,7 @@ function bootstrap() {
   initWritingModule();
   initMockExamModule({
     onGoTab: switchTab,
+    onOpenDrawer: openDrawerWithContent,
     onResumeBannerChange: () => {
       if (state.tab === 'dashboard') renderDashboard();
     }

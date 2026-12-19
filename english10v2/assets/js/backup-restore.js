@@ -1,5 +1,5 @@
 // ==================== C2 BACKUP & RESTORE + SETTINGS DATA MANAGEMENT ====================
-import { DEFAULT_BLUEPRINT, state } from './config.js';
+import { DEFAULT_BLUEPRINT, SCHEMA_VERSION, STORAGE_KEYS, state } from './config.js';
 import {
   getAllUserDataForBackup,
   saveHistory,
@@ -9,37 +9,65 @@ import {
   clearMockAutosave,
   saveSafetySnapshot,
   loadSafetySnapshot,
-  mergeBlueprintDefaults
+  mergeBlueprintDefaults,
+  sanitizeHistoryEntry,
+  sanitizeMistake,
+  sanitizeDrafts,
+  hasPreMigrationBackup,
+  restorePreMigrationBackup
 } from './storage.js';
+import { icon } from './icons.js';
 import { esc, fmtDateISO, showConfirmModal, toast } from './utils.js';
 import { t, setLang } from './i18n.js';
 
 let pendingImportPayload = null;
 
+const majorOf = v => Number(String(v).split('.')[0]) || 0;
+
 export function validateBackupPayload(obj) {
   if (!obj || typeof obj !== 'object' || Array.isArray(obj)) {
     return { ok: false, reason: 'invalidSchema' };
   }
-  // Support both v2 wrapped format ({ app, schemaVersion, data: {...} }) and legacy/v1 flat format
-  const data = obj.data && typeof obj.data === 'object' ? obj.data : obj;
+  if (obj.app !== undefined && obj.app !== 'English 10 Lab') return { ok: false, reason: 'invalidApp' };
+
+  // Supports: wrapped v2 format, legacy flat format, and raw LocalStorage dumps of the legacy keys.
+  let data = obj.data && typeof obj.data === 'object' ? obj.data : obj;
+  const legacyHist = obj[STORAGE_KEYS.HISTORY];
+  const legacyDrafts = obj[STORAGE_KEYS.DRAFTS];
+  if (legacyHist !== undefined || legacyDrafts !== undefined) {
+    const pj = v => { try { return typeof v === 'string' ? JSON.parse(v) : v; } catch { return null; } };
+    data = { history: pj(legacyHist), wpDrafts: pj(legacyDrafts) };
+  }
+
   const hasAnyKnownField =
     Array.isArray(data.history) ||
     Array.isArray(data.mistakes) ||
-    (data.wpDrafts && typeof data.wpDrafts === 'object') ||
+    (data.wpDrafts && typeof data.wpDrafts === 'object' && !Array.isArray(data.wpDrafts)) ||
     (data.blueprint && typeof data.blueprint === 'object');
+  if (!hasAnyKnownField) return { ok: false, reason: 'invalidSchema' };
 
-  if (!hasAnyKnownField) {
-    return { ok: false, reason: 'invalidSchema' };
-  }
+  // Each declared collection must have the right type (required fields check)
+  if (data.history !== undefined && !Array.isArray(data.history)) return { ok: false, reason: 'invalidSchema' };
+  if (data.mistakes !== undefined && !Array.isArray(data.mistakes)) return { ok: false, reason: 'invalidSchema' };
+
+  const version = String(obj.schemaVersion || obj.version || '1.0.0');
+  if (majorOf(version) > majorOf(SCHEMA_VERSION)) return { ok: false, reason: 'newerVersion', version };
+
+  // Never trust imported content: every record is rebuilt field by field (no HTML, no code, bounded sizes).
+  const history = (Array.isArray(data.history) ? data.history : []).map(sanitizeHistoryEntry).filter(Boolean);
+  const mistakes = (Array.isArray(data.mistakes) ? data.mistakes : []).map(sanitizeMistake).filter(Boolean);
+  const skipped = (Array.isArray(data.history) ? data.history.length : 0) - history.length
+    + (Array.isArray(data.mistakes) ? data.mistakes.length : 0) - mistakes.length;
 
   return {
     ok: true,
-    version: String(obj.schemaVersion || obj.version || '1.0.0'),
-    exportedAt: obj.exportedAt || '',
+    version,
+    exportedAt: String(obj.exportedAt || '').slice(0, 40),
+    skipped,
     normalized: {
-      history: Array.isArray(data.history) ? data.history.filter(x => x && typeof x === 'object') : [],
-      wpDrafts: data.wpDrafts && typeof data.wpDrafts === 'object' && !Array.isArray(data.wpDrafts) ? data.wpDrafts : {},
-      mistakes: Array.isArray(data.mistakes) ? data.mistakes.filter(x => x && typeof x === 'object' && x.id) : [],
+      history,
+      wpDrafts: sanitizeDrafts(data.wpDrafts),
+      mistakes,
       blueprint: data.blueprint && typeof data.blueprint === 'object' ? mergeBlueprintDefaults(data.blueprint) : null,
       preferences: data.preferences && typeof data.preferences === 'object' ? data.preferences : {}
     }
@@ -61,48 +89,61 @@ export function exportBackupJSON() {
 }
 
 export function applyValidatedImport(normalized, mode, { applyTheme, onRefreshAll }) {
-  // Automatically create a safety snapshot before modifying current data
-  saveSafetySnapshot(getAllUserDataForBackup());
+  // Safety snapshot BEFORE touching anything; used to roll back if any write fails.
+  const snapshot = getAllUserDataForBackup();
+  saveSafetySnapshot(snapshot);
+  const prevBlueprint = structuredClone(state.blueprint);
 
-  if (mode === 'merge') {
-    const existingKeys = new Set(state.history.map(h => `${h.skill}|${h.title}|${h.time}|${h.score10}`));
-    const mergedHistory = [...state.history];
-    for (const item of normalized.history) {
-      const k = `${item.skill}|${item.title}|${item.time}|${item.score10}`;
-      if (!existingKeys.has(k)) {
-        mergedHistory.push(item);
-        existingKeys.add(k);
+  try {
+    if (mode === 'merge') {
+      const existingKeys = new Set(state.history.map(h => `${h.skill}|${h.title}|${h.time}|${h.score10}`));
+      const mergedHistory = [...state.history];
+      for (const item of normalized.history) {
+        const k = `${item.skill}|${item.title}|${item.time}|${item.score10}`;
+        if (!existingKeys.has(k)) {
+          mergedHistory.push(item);
+          existingKeys.add(k);
+        }
+      }
+      // newest first (entries without timestamps stay in place at the end)
+      state.history = mergedHistory.sort((a, b) => (b.at || 0) - (a.at || 0));
+      state.wpDrafts = { ...normalized.wpDrafts, ...state.wpDrafts };
+      const mMap = new Map(state.mistakes.map(m => [m.id, m]));
+      for (const m of normalized.mistakes) if (!mMap.has(m.id)) mMap.set(m.id, m);
+      state.mistakes = Array.from(mMap.values());
+      // merge keeps the learner's CURRENT blueprint and preferences
+    } else {
+      state.history = normalized.history;
+      state.wpDrafts = normalized.wpDrafts;
+      state.mistakes = normalized.mistakes;
+      if (normalized.blueprint) state.blueprint = normalized.blueprint;
+    }
+
+    const writes = [saveHistory(), saveDrafts(), saveMistakes(), saveBlueprint(state.blueprint)];
+    if (!writes.every(Boolean)) throw new Error('storage write failed');
+
+    if (mode !== 'merge') {
+      if (normalized.preferences.theme === 'dark' || normalized.preferences.theme === 'light') {
+        applyTheme(normalized.preferences.theme === 'dark', false);
+      }
+      if (normalized.preferences.lang === 'vi' || normalized.preferences.lang === 'en') {
+        setLang(normalized.preferences.lang, false);
       }
     }
-    state.history = mergedHistory;
-
-    state.wpDrafts = { ...normalized.wpDrafts, ...state.wpDrafts };
-
-    const mMap = new Map(state.mistakes.map(m => [m.id, m]));
-    for (const m of normalized.mistakes) {
-      if (!mMap.has(m.id)) mMap.set(m.id, m);
-    }
-    state.mistakes = Array.from(mMap.values());
-
-    if (normalized.blueprint) saveBlueprint(normalized.blueprint);
-  } else {
-    state.history = normalized.history;
-    state.wpDrafts = normalized.wpDrafts;
-    state.mistakes = normalized.mistakes;
-    if (normalized.blueprint) saveBlueprint(normalized.blueprint);
-    if (normalized.preferences.theme === 'dark' || normalized.preferences.theme === 'light') {
-      applyTheme(normalized.preferences.theme === 'dark', false);
-    }
-    if (normalized.preferences.lang === 'vi' || normalized.preferences.lang === 'en') {
-      setLang(normalized.preferences.lang, false);
-    }
+  } catch (e) {
+    console.error('Import failed, rolling back:', e);
+    state.history = snapshot.data.history;
+    state.wpDrafts = snapshot.data.wpDrafts;
+    state.mistakes = snapshot.data.mistakes;
+    state.blueprint = prevBlueprint;
+    saveHistory(); saveDrafts(); saveMistakes(); saveBlueprint(prevBlueprint);
+    toast(t('bk.importFailedRollback'));
+    return false;
   }
 
-  saveHistory();
-  saveDrafts();
-  saveMistakes();
   toast(t('bk.importSuccess'));
   if (typeof onRefreshAll === 'function') onRefreshAll();
+  return true;
 }
 
 export function renderBackupRestorePanel({ applyTheme, onRefreshAll }) {
@@ -112,27 +153,28 @@ export function renderBackupRestorePanel({ applyTheme, onRefreshAll }) {
 
   container.innerHTML = `
     <div class="panel">
-      <h3 style="font-size:15.5px;font-weight:800;margin-bottom:6px;">⬇ ${esc(t('bk.exportTitle'))}</h3>
-      <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;">${esc(t('bk.exportDesc'))}</p>
+      <h3 class="panel-title">${icon('download')} ${esc(t('bk.exportTitle'))}</h3>
+      <p class="muted small mb">${esc(t('bk.exportDesc'))}</p>
       <button type="button" class="btn btn-primary" id="bkExportBtn">${esc(t('bk.exportBtn'))}</button>
     </div>
 
     <div class="panel">
-      <h3 style="font-size:15.5px;font-weight:800;margin-bottom:6px;">⬆ ${esc(t('bk.importTitle'))}</h3>
-      <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;">${esc(t('bk.importDesc'))}</p>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-        <label class="btn btn-soft" style="cursor:pointer;">
+      <h3 class="panel-title">${icon('upload')} ${esc(t('bk.importTitle'))}</h3>
+      <p class="muted small mb">${esc(t('bk.importDesc'))}</p>
+      <div class="inline-actions">
+        <label class="btn btn-soft file-btn">
           ${esc(t('bk.chooseFile'))}
-          <input type="file" id="bkFileInput" accept=".json,application/json" style="display:none;" />
+          <input type="file" id="bkFileInput" accept=".json,application/json" class="visually-hidden" />
         </label>
         ${safety ? `<button type="button" class="btn btn-outline btn-sm" id="bkRestoreSafetyBtn">${esc(t('bk.restoreSafety'))}</button>` : ''}
+        ${hasPreMigrationBackup() ? `<button type="button" class="btn btn-outline btn-sm" id="bkRestorePreMigBtn">${esc(t('bk.restorePreMigration'))}</button>` : ''}
       </div>
       <div id="bkPreviewBox" class="hidden"></div>
     </div>
 
     <div class="danger-zone">
-      <h3 style="font-size:15px;font-weight:800;color:var(--danger);margin-bottom:10px;">⚠️ ${esc(t('bk.dangerTitle'))}</h3>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <h3 class="panel-title danger-title">${icon('triangle-alert')} ${esc(t('bk.dangerTitle'))}</h3>
+      <div class="inline-actions">
         <button type="button" class="btn btn-outline btn-sm" id="bkClearHistoryBtn">${esc(t('bk.clearHistory'))}</button>
         <button type="button" class="btn btn-outline btn-sm" id="bkClearMistakesBtn">${esc(t('bk.clearMistakes'))}</button>
         <button type="button" class="btn btn-outline btn-sm" id="bkResetDefaultsBtn">${esc(t('bk.resetDefaults'))}</button>
@@ -162,9 +204,23 @@ export function renderBackupRestorePanel({ applyTheme, onRefreshAll }) {
     });
   }
 
+  document.getElementById('bkRestorePreMigBtn')?.addEventListener('click', async () => {
+    const ok = await showConfirmModal({
+      title: t('bk.restorePreMigration'),
+      bodyHtml: `<p>${esc(t('bk.restorePreMigrationBody'))}</p>`,
+      confirmLabel: t('common.confirm'),
+      cancelLabel: t('common.cancel'),
+      danger: true
+    });
+    if (!ok) return;
+    if (restorePreMigrationBackup()) location.reload();
+    else toast(t('bk.importFailedRollback'));
+  });
+
   document.getElementById('bkFileInput').addEventListener('change', e => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (file.size > 8 * 1024 * 1024) { toast(t('bk.tooLarge')); e.target.value = ''; return; }
     const reader = new FileReader();
     reader.onload = () => {
       const preview = document.getElementById('bkPreviewBox');
@@ -174,25 +230,26 @@ export function renderBackupRestorePanel({ applyTheme, onRefreshAll }) {
         if (!res.ok) {
           pendingImportPayload = null;
           preview.className = 'backup-preview';
-          preview.innerHTML = `<div class="fb-bad">✗ ${esc(t('bk.invalidSchema'))}</div>`;
-          toast(t('bk.invalidSchema'));
+          const msgKey = res.reason === 'newerVersion' ? 'bk.newerVersion' : (res.reason === 'invalidApp' ? 'bk.invalidApp' : 'bk.invalidSchema');
+          preview.innerHTML = `<div class="fb-bad">✗ ${esc(t(msgKey, { v: res.version || '' }))}</div>`;
+          toast(t(msgKey, { v: res.version || '' }));
           return;
         }
         pendingImportPayload = res.normalized;
         preview.className = 'backup-preview';
         preview.innerHTML = `
-          <div style="font-weight:700;margin-bottom:6px;">${esc(t('bk.previewTitle'))} ${esc(file.name)}</div>
-          <ul style="margin-left:18px;margin-bottom:10px;color:var(--text-muted);">
-            <li>Schema Version: <strong>${esc(res.version)}</strong>${res.exportedAt ? ` (${esc(res.exportedAt.slice(0, 10))})` : ''}</li>
-            <li>History entries: <strong>${res.normalized.history.length}</strong></li>
-            <li>Mistake Notebook items: <strong>${res.normalized.mistakes.length}</strong></li>
-            <li>Writing Drafts: <strong>${Object.keys(res.normalized.wpDrafts).length}</strong></li>
+          <div class="preview-title">${esc(t('bk.previewTitle'))} ${esc(file.name)}</div>
+          <ul class="preview-list">
+            <li>${esc(t('bk.schemaVersion'))}: <strong>${esc(res.version)}</strong>${res.exportedAt ? ` (${esc(res.exportedAt.slice(0, 10))})` : ''}</li>
+            <li>${esc(t('bk.entriesHistory'))}: <strong>${res.normalized.history.length}</strong></li>
+            <li>${esc(t('bk.entriesMistakes'))}: <strong>${res.normalized.mistakes.length}</strong></li>
+            <li>${esc(t('bk.entriesDrafts'))}: <strong>${Object.keys(res.normalized.wpDrafts).length}</strong></li>${res.skipped > 0 ? `<li class="fb-blank">${esc(t('bk.skipped', { n: res.skipped }))}</li>` : ''}
           </ul>
-          <div style="display:grid;gap:6px;margin-bottom:12px;">
-            <label style="display:flex;align-items:center;gap:7px;cursor:pointer;">
+          <div class="preview-modes">
+            <label class="radio-line">
               <input type="radio" name="bkImportMode" value="merge" checked /> ${esc(t('bk.modeMerge'))}
             </label>
-            <label style="display:flex;align-items:center;gap:7px;cursor:pointer;">
+            <label class="radio-line">
               <input type="radio" name="bkImportMode" value="replace" /> ${esc(t('bk.modeReplace'))}
             </label>
           </div>

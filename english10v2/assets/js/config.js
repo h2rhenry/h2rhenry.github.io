@@ -1,7 +1,7 @@
 // ==================== APPLICATION CONFIGURATION & CONSTANTS ====================
 
-export const APP_VERSION = '2.0.0';
-export const SCHEMA_VERSION = '2.0.0';
+export const APP_VERSION = '2.1.0';
+export const SCHEMA_VERSION = '2.1.0';
 
 // Legacy LocalStorage keys preserved for 100% backward compatibility
 export const STORAGE_KEYS = {
@@ -14,7 +14,8 @@ export const STORAGE_KEYS = {
   AUTOSAVE: 'eng10_lab_mock_autosave_v2',
   BLUEPRINT: 'eng10_lab_blueprint_v2',
   SAFETY_BACKUP: 'eng10_lab_safety_backup_v2',
-  LEGACY_BACKUP: 'eng10_lab_legacy_backup_v1'
+  LEGACY_BACKUP: 'eng10_lab_legacy_backup_v1',
+  PRE_MIGRATION: 'eng10_lab_pre_migration_backup_v1'
 };
 
 // Default Exam Blueprint (50 minutes, weighted sections summing to 10.0 pts)
@@ -23,7 +24,10 @@ export const DEFAULT_BLUEPRINT = {
   durationMinutes: 50,
   listeningMaxPlays: 2,
   units: [1, 2, 3, 4, 5],
-  difficulty: 'All', // 'All' | 'Easy' | 'Medium' | 'Hard'
+  difficulty: 'All', // 'All' | 'Easy' | 'Medium' | 'Hard' (applies to Listening: the only skill tagged by level)
+  listeningTypes: ['mcq', 'tf', 'gap', 'note', 'match', 'short'],
+  rewriteStructures: [1, 2, 3],
+  readingSkills: [], // empty = all question types
   sections: {
     listening: { enabled: true, count: 7, maxScore: 2.5 },
     reading: { enabled: true, count: 6, maxScore: 2.5 },
@@ -34,7 +38,8 @@ export const DEFAULT_BLUEPRINT = {
       arrangeCount: 3,
       maxScore: 3.0
     },
-    writing: { enabled: true, count: 5, maxScore: 2.0 }
+    // Sentence rewrite (count / maxScore) + optional paragraph graded by the 1.0-pt rubric.
+    writing: { enabled: true, count: 5, maxScore: 2.0, paragraphEnabled: false, paragraphMaxScore: 1.0 }
   }
 };
 
@@ -55,6 +60,33 @@ export const LINKER_LIST = [
 ];
 
 export const SKILLS_LIST = ['Listening', 'Reading', 'Use of English', 'Writing', 'Mock Exam'];
+
+// Writing paragraph rubric (max 1.0). `auto` names the JavaScript heuristic that only produces a HINT;
+// content criteria are always confirmed by the learner because JS cannot judge them reliably.
+export const RUBRIC_CRITERIA = [
+  { id: 'topic', pts: 0.1, auto: 'topic' },
+  { id: 'conclusion', pts: 0.1, auto: 'conclusion' },
+  { id: 'change1', pts: 0.1, auto: 'ordinal' },
+  { id: 'change2', pts: 0.1, auto: 'ordinal' },
+  { id: 'change3', pts: 0.1, auto: 'ordinal' },
+  { id: 'reason1', pts: 0.1, auto: 'reason' },
+  { id: 'reason2', pts: 0.1, auto: 'reason' },
+  { id: 'reason3', pts: 0.1, auto: 'reason' },
+  { id: 'advice', pts: 0.2, auto: 'advice' }
+];
+export const RUBRIC_PENALTIES = [
+  { id: 'linking', pts: 0.1 },
+  { id: 'structure', pts: 0.1 }
+];
+export const WRITING_LIMITS = { min: 120, max: 150, defaultMinutes: 25 };
+
+export const SKILL_META = {
+  Listening: { icon: 'headphones', color: '#7c3aed' },
+  Reading: { icon: 'book-open', color: '#0891b2' },
+  'Use of English': { icon: 'puzzle', color: '#d97706' },
+  Writing: { icon: 'pen-line', color: '#e11d48' },
+  'Mock Exam': { icon: 'clipboard-check', color: '#2563eb' }
+};
 
 // Shared live application state (no polluted global window variables)
 export const state = {
@@ -79,6 +111,7 @@ export const state = {
   lMarked: new Set(),
   lFilterMarked: false,
   lMaxPlays: 2,
+  lPlaysCount: 0,
   lPlaysUsed: 0,
   lSessionActive: false,
   lTimer: null,
@@ -101,6 +134,12 @@ export const state = {
   wrSub: 'rewrite',
   rwStruct: 0, rwSub: false, rwAns: {}, rwMarked: new Set(), rwFilterMarked: false,
   wpIdx: 0,
+  wpResults: {},           // per-prompt paragraph state: { submitted, picks, linkPick, errors, rated, historyId }
+  wpTimerSec: 0,
+  wpElapsedSec: 0,
+  wpTimerRunning: false,
+  wpTimerStarted: false,
+  wpTimer: null,
 
   // Mock Exam state
   mock: null,
@@ -119,6 +158,7 @@ export const state = {
   mockSessionActive: false,
   mockWarned: { m10: false, m5: false, m1: false },
   mockLastReport: null,
+  mockHistoryId: null,
 
   // Mistake Notebook filters
   mnSkill: 'All',

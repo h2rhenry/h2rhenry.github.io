@@ -2,7 +2,8 @@
 import { state, TYPE_LABELS } from './config.js';
 import { UNITS, LISTEN_PASSAGES, AUDIO_FILES } from './data.js';
 import { saveHistory } from './storage.js';
-import { esc, fmtTime, checkListenQ, isValueAnswered, toast } from './utils.js';
+import { esc, fmtTime, checkListenQ, isValueAnswered, toast, highlightCue } from './utils.js';
+import { icon } from './icons.js';
 import { t } from './i18n.js';
 import { renderQuestionNavigator, renderMarkButton, applyMarkedFilterToCards } from './question-navigator.js';
 import { recordMistake } from './mistake-notebook.js';
@@ -21,7 +22,7 @@ export function stopMainAudio() {
 export function updatePlayerUI() {
   if (!audioEl) return;
   const playing = !audioEl.paused && !audioEl.ended;
-  playPauseBtn.textContent = playing ? '⏸' : '▶';
+  playPauseBtn.innerHTML = icon(playing ? 'pause' : 'play');
   curTimeEl.textContent = fmtTime(audioEl.currentTime);
   if (audioEl.duration > 0) {
     seekSlider.max = audioEl.duration;
@@ -43,7 +44,7 @@ export function updatePlayerUI() {
     seekSlider.disabled = false;
     playPauseBtn.disabled = false;
     replayBtn.disabled = false;
-    playCounterEl.textContent = t('listen.unlimited');
+    playCounterEl.textContent = state.lPlaysCount > 0 ? t('listen.practiceCount', { n: state.lPlaysCount }) : t('listen.unlimited');
     playCounterEl.classList.remove('depleted');
   }
 }
@@ -58,6 +59,7 @@ function tryPlayMain() {
     state.lSessionActive = true;
     audioEl.currentTime = 0;
   }
+  if (!(state.lMode === 'exam' && !state.lSub) && (audioEl.currentTime < 0.3 || audioEl.ended)) state.lPlaysCount += 1;
   audioEl.play().catch(() => toast(t('listen.audioError')));
   updatePlayerUI();
 }
@@ -83,13 +85,13 @@ export function renderListenBank() {
     const cls = p.level === 'Easy' ? 'badge-easy' : (p.level === 'Medium' ? 'badge-medium' : 'badge-hard');
     return `
       <article class="card">
-        <div class="badges"><span class="badge badge-unit">Unit ${p.unit}</span><span class="badge ${cls}">${p.level}</span><span class="badge badge-tts">TTS MP3</span></div>
+        <div class="badges"><span class="badge badge-unit">Unit ${p.unit}</span><span class="badge ${cls}">${p.level}</span><span class="badge badge-tts">${esc(t('listen.src.tts'))}</span></div>
         <h4>${esc(p.title)}</h4>
         <p class="card-desc">${esc(p.description)}</p>
-        <div class="card-meta"><span>⏱ ${p.durationLabel}</span><span>❓ ${p.questions.length} ${esc(t('common.questions'))}</span><span>🎙 ${esc(p.format)}</span></div>
+        <div class="card-meta"><span>${icon('timer')} ${p.durationLabel}</span><span>${icon('list-checks')} ${p.questions.length} ${esc(t('common.questions'))}</span><span>${icon('volume-2')} ${esc(p.format)}</span></div>
         <div class="card-actions">
-          <button type="button" class="btn btn-soft btn-sm l-open" data-id="${p.id}" data-mode="practice">🎧 Practice</button>
-          <button type="button" class="btn btn-primary btn-sm l-open" data-id="${p.id}" data-mode="exam">📝 Exam</button>
+          <button type="button" class="btn btn-soft btn-sm l-open" data-id="${p.id}" data-mode="practice">${icon('headphones')} Practice</button>
+          <button type="button" class="btn btn-primary btn-sm l-open" data-id="${p.id}" data-mode="exam">${icon('clipboard-check')} Exam</button>
         </div>
       </article>`;
   }).join('') || `<div class="panel">${esc(t('listen.empty'))}</div>`;
@@ -112,6 +114,7 @@ export function openListening(id, mode) {
   state.lMarked = new Set();
   state.lFilterMarked = false;
   state.lPlaysUsed = 0;
+  state.lPlaysCount = 0;
   state.lSessionActive = false;
 
   audioEl.src = AUDIO_FILES[p.id];
@@ -159,7 +162,7 @@ export function syncListenHeaderUI(p = LISTEN_PASSAGES.find(x => x.id === state.
     swBtn.textContent = t('listen.toExam');
     cfgRow.classList.add('hidden');
   }
-  document.getElementById('wsBadges').innerHTML = `<span class="badge badge-unit">Unit ${p.unit}</span><span class="badge badge-tts">${p.level}</span><span class="badge badge-tts">${esc(p.sourceType)}</span>`;
+  document.getElementById('wsBadges').innerHTML = `<span class="badge badge-unit">Unit ${p.unit}</span><span class="badge badge-tts">${p.level}</span><span class="badge badge-tts">${esc(t('listen.src.tts'))}</span>`;
   document.getElementById('wsTitle').textContent = p.title;
   document.getElementById('wsDesc').textContent = p.description;
 }
@@ -170,7 +173,7 @@ export function startListenTimer(mins) {
   const el = document.getElementById('listenTimer');
   el.classList.remove('hidden', 'warning');
   const tick = () => {
-    el.textContent = `⏱ ${fmtTime(state.lSec)}`;
+    el.innerHTML = `${icon('timer')} ${fmtTime(state.lSec)}`;
     el.classList.toggle('warning', state.lSec <= 60);
     if (state.lSec <= 0) {
       clearInterval(state.lTimer);
@@ -207,12 +210,7 @@ export function renderListenTranscript() {
   trNote.classList.toggle('hidden', state.lTrVis);
   trBody.classList.toggle('hidden', !state.lTrVis);
   if (state.lTrVis) {
-    let html = esc(p.transcript);
-    if (state.lCue) {
-      const cEsc = esc(state.lCue);
-      const i = html.toLowerCase().indexOf(cEsc.toLowerCase());
-      if (i !== -1) html = html.slice(0, i) + `<mark>${html.slice(i, i + cEsc.length)}</mark>` + html.slice(i + cEsc.length);
-    }
+    const html = highlightCue(p.transcript, state.lCue);
     trBody.innerHTML = html;
   }
 }
@@ -415,11 +413,11 @@ export function initListeningModule({ onBackToBank, onDrawerUpdate }) {
   document.getElementById('volSlider').addEventListener('input', e => {
     audioEl.volume = Number(e.target.value);
     audioEl.muted = audioEl.volume === 0;
-    document.getElementById('muteBtn').textContent = audioEl.muted ? '🔇' : '🔊';
+    document.getElementById('muteBtn').innerHTML = audioEl.muted ? icon('volume-x') : icon('volume-2');
   });
   document.getElementById('muteBtn').addEventListener('click', () => {
     audioEl.muted = !audioEl.muted;
-    document.getElementById('muteBtn').textContent = audioEl.muted ? '🔇' : '🔊';
+    document.getElementById('muteBtn').innerHTML = audioEl.muted ? icon('volume-x') : icon('volume-2');
   });
   document.querySelectorAll('.speed-btn').forEach(b => b.addEventListener('click', () => {
     audioEl.playbackRate = Number(b.dataset.rate);

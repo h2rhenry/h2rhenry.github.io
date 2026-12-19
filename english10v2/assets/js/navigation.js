@@ -4,6 +4,8 @@ import { LISTEN_PASSAGES, READING_PASSAGES, ADS_DATA, CLOZE_DATA } from './data.
 import { saveTheme } from './storage.js';
 import { esc, toast, resolveConfirmModal } from './utils.js';
 import { t, setLang } from './i18n.js';
+import { icon } from './icons.js';
+import { getMockDrawerContent, mockHasDrawerContent } from './mock-exam.js';
 
 const ALL_TABS = ['dashboard', 'listening', 'reading', 'uoe', 'writing', 'mock', 'mistakes', 'stats', 'settings'];
 let tabRenderers = {};
@@ -12,13 +14,13 @@ let stopAudioHook = null;
 export function applyTheme(isDark, announce = false) {
   state.dark = Boolean(isDark);
   document.body.classList.toggle('dark', state.dark);
-  const icon = state.dark ? '☀️' : '🌙';
+  const ico = icon(state.dark ? 'sun' : 'moon');
   const label = state.dark ? t('sb.lightMode') : t('sb.darkMode');
   const topBtn = document.getElementById('topThemeBtn');
   const sbIcon = document.getElementById('sbThemeIcon');
   const sbLabel = document.getElementById('sbThemeLabel');
-  if (topBtn) topBtn.textContent = icon;
-  if (sbIcon) sbIcon.textContent = icon;
+  if (topBtn) topBtn.innerHTML = ico;
+  if (sbIcon) sbIcon.innerHTML = ico;
   if (sbLabel) sbLabel.textContent = label;
   saveTheme(state.dark);
   if (announce) toast(state.dark ? t('toast.darkOn') : t('toast.lightOn'));
@@ -50,10 +52,10 @@ export function togglePassageDrawer() {
 
   if (state.tab === 'reading') {
     const r = READING_PASSAGES[state.rIdx];
-    openDrawerWithContent(`📖 ${r.title}`, `<div class="passage-box">${r.paragraphs.map((p, i) => `<p><span class="para-num">${esc(t('common.para'))} ${i + 1}</span>${p}</p>`).join('')}</div>`);
+    openDrawerWithContent(r.title, `<div class="passage-box">${r.paragraphs.map((p, i) => `<p><span class="para-num">${esc(t('common.para'))} ${i + 1}</span>${p}</p>`).join('')}</div>`);
   } else if (state.tab === 'uoe' && (state.uoeSub === 'ads' || state.uoeSub === 'cloze')) {
     const item = state.uoeSub === 'ads' ? ADS_DATA[state.adIdx] : CLOZE_DATA[state.clIdx];
-    openDrawerWithContent(`📄 ${item.title}`, `<div class="passage-box" style="white-space:pre-line;">${item.text}</div>`);
+    openDrawerWithContent(item.title, `<div class="passage-box pre">${item.text}</div>`);
   } else if (state.tab === 'listening' && state.lId && !document.getElementById('listen-workspace-view').classList.contains('hidden')) {
     if (state.lMode === 'exam' && !state.lSub) {
       toast(t('drawer.locked'));
@@ -63,7 +65,11 @@ export function togglePassageDrawer() {
     if (!p) return;
     state.lTrVis = true;
     if (tabRenderers.refreshListenTranscript) tabRenderers.refreshListenTranscript();
-    openDrawerWithContent(`📄 Transcript — ${p.title}`, `<div class="transcript-box">${esc(p.transcript)}</div>`);
+    openDrawerWithContent(`Transcript — ${p.title}`, `<div class="transcript-box">${esc(p.transcript)}</div>`);
+  } else if (state.tab === 'mock' && state.mock) {
+    const c = getMockDrawerContent();
+    if (c) openDrawerWithContent(c.title, c.html);
+    else toast(t('drawer.hint'));
   } else {
     toast(t('drawer.hint'));
   }
@@ -93,6 +99,9 @@ export function updateTopbarDrawerBtn() {
   } else if (state.tab === 'listening' && state.lId && !document.getElementById('listen-workspace-view').classList.contains('hidden')) {
     btn.classList.remove('hidden');
     btn.textContent = t('topbar.drawerTranscript');
+  } else if (state.tab === 'mock' && mockHasDrawerContent()) {
+    btn.classList.remove('hidden');
+    btn.textContent = t('topbar.drawerReading');
   } else {
     btn.classList.add('hidden');
   }
@@ -137,16 +146,18 @@ export function initNavigation({ renderers, onStopAudio }) {
   document.getElementById('brandHome')?.addEventListener('click', e => { e.preventDefault(); switchTab('dashboard'); });
 
   // Sidebar collapse & mobile drawer
-  document.getElementById('sbCollapseBtn')?.addEventListener('click', () => {
-    const sb = document.getElementById('sidebar');
-    sb.classList.toggle('collapsed');
-    const collapsed = sb.classList.contains('collapsed');
-    document.getElementById('sbCollapseBtn').textContent = collapsed ? '▶' : '◀';
-    document.getElementById('sbCollapseBtn').title = collapsed ? t('sb.expand') : t('sb.collapse');
-  });
   document.getElementById('mobileMenuBtn')?.addEventListener('click', () => {
-    document.getElementById('sidebar').classList.add('mobile-open');
-    document.getElementById('sbOverlay').classList.add('open');
+    const sb = document.getElementById('sidebar');
+    if (window.matchMedia('(max-width: 860px)').matches) {
+      sb.classList.add('mobile-open');
+      document.getElementById('sbOverlay').classList.add('open');
+    } else {
+      // Desktop: collapse / expand the sidebar
+      const collapsed = sb.classList.toggle('collapsed');
+      const btn = document.getElementById('mobileMenuBtn');
+      btn.setAttribute('aria-expanded', String(!collapsed));
+      btn.title = collapsed ? t('sb.expand') : t('sb.collapse');
+    }
   });
   document.getElementById('sbOverlay')?.addEventListener('click', closeMobileSidebar);
 

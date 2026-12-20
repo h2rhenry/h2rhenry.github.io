@@ -76,7 +76,7 @@ export function renderReading() {
     }
     return `
       <div class="${cls}" id="rq_card_${esc(q.id)}" data-qkey="${esc(q.id)}">
-        <div class="q-head">
+        <div class="q-head q-head-stacked">
           <div class="q-head-main"><span class="q-num">${idx + 1}</span><div class="q-prompt">${esc(q.prompt)}</div></div>
           <div class="q-head-actions">
             ${renderMarkButton(q.id, isMarked, state.rSub)}

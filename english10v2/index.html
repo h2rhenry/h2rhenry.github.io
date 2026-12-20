@@ -19,12 +19,16 @@
   <aside class="sidebar" id="sidebar">
     <div class="sb-header">
       <a class="brand" id="brandHome" href="#tab-dashboard">
-        <div class="brand-badge">E10</div>
+        <div class="brand-badge">
+          <span class="brand-badge-text">E10</span>
+          <span class="brand-badge-expand" aria-hidden="true"><i data-icon="panel-left-open"></i></span>
+        </div>
         <div class="brand-text">
-          <h1>English 10 Lab</h1>
+          <div class="brand-name">English 10 Lab</div>
           <p data-i18n="brand.subtitle">Global Success · HK1</p>
         </div>
       </a>
+      <button type="button" class="icon-btn sb-collapse-btn" id="sbCollapseBtn" data-i18n-title="sb.collapse" title="Thu gọn thanh bên" aria-label="Thu gọn thanh bên" aria-expanded="true"><i data-icon="panel-left-close"></i></button>
     </div>
 
     <nav class="sb-nav" aria-label="Main Navigation">
@@ -90,7 +94,7 @@
     <header class="topbar">
       <div class="topbar-left">
         <button type="button" class="icon-btn mobile-menu-btn" id="mobileMenuBtn" data-i18n-title="sb.collapse" title="Thu gọn thanh bên" data-i18n-aria="topbar.openMenu" aria-label="Mở menu"><i data-icon="menu"></i></button>
-        <div class="topbar-title" id="topbarTitle">Dashboard — Tổng quan Ôn thi HK1</div>
+        <h1 class="topbar-title" id="topbarTitle">Dashboard — Tổng quan Ôn thi HK1</h1>
       </div>
       <div class="topbar-right">
         <button type="button" class="btn btn-soft btn-sm hidden" id="topbarDrawerBtn" title="Mở bài đọc / Transcript (P)"><i data-icon="file-text"></i>Mở bài đọc (P)</button>
@@ -124,37 +128,37 @@
           </div>
         </div>
 
-        <div class="stats-grid" id="dashStatsGrid"></div>
+        <div class="stats-grid stats-5" id="dashStatsGrid"></div>
 
         <h3 class="section-title" data-i18n="dash.quickTitle">Truy cập nhanh các kỹ năng</h3>
-        <div class="grid-cards mb-xl">
+        <div class="grid-cards grid-2x2 mb-xl">
           <div class="card">
-            <div class="badges"><span class="badge badge-unit" data-i18n="dash.cardListenMeta">15 bài · 105 câu</span><span class="badge badge-tts">Audio MP3</span></div>
+            <div class="badges"><span class="badge badge-unit" data-i18n="dash.cardListenMeta">15 bài · 105 câu</span><span class="badge badge-tts">2.5 pts · MP3</span></div>
             <h4><i data-icon="headphones"></i>Listening (Units 1–5)</h4>
             <p class="card-desc" data-i18n="dash.cardListenDesc">Chế độ Practice tự do và Exam giới hạn lượt nghe, đếm ngược thời gian, highlight dẫn chứng transcript.</p>
             <button type="button" class="btn btn-primary btn-sm quick-nav" data-go="listening" data-i18n="dash.cardListenBtn">Vào luyện nghe →</button>
           </div>
           <div class="card">
-            <div class="badges"><span class="badge badge-unit" data-i18n="dash.cardReadMeta">4 bài · 36 câu</span><span class="badge badge-tts">2.0 pts</span></div>
+            <div class="badges"><span class="badge badge-unit" data-i18n="dash.cardReadMeta">4 bài · 36 câu</span><span class="badge badge-tts">2.5 pts</span></div>
             <h4><i data-icon="book-open"></i>Reading Comprehension</h4>
             <p class="card-desc" data-i18n="dash.cardReadDesc">Đủ 10 dạng câu hỏi đề cương HK1: Paraphrase, OPPOSITE, chèn câu [I]–[IV], Main Idea, Inference, NOT TRUE.</p>
             <button type="button" class="btn btn-primary btn-sm quick-nav" data-go="reading" data-i18n="dash.cardReadBtn">Vào đọc hiểu →</button>
           </div>
           <div class="card">
-            <div class="badges"><span class="badge badge-unit" data-i18n="dash.cardUoeMeta">42 câu</span><span class="badge badge-tts">2.5 pts</span></div>
+            <div class="badges"><span class="badge badge-unit" data-i18n="dash.cardUoeMeta">42 câu</span><span class="badge badge-tts">3.0 pts</span></div>
             <h4><i data-icon="puzzle"></i>Use of English</h4>
             <p class="card-desc" data-i18n="dash.cardUoeDesc">Quảng cáo/Thông báo, Điền cụm từ/mệnh đề/câu, 9 câu Sắp xếp thư & đoạn văn cùng bảng tóm tắt ngữ pháp.</p>
             <button type="button" class="btn btn-primary btn-sm quick-nav" data-go="uoe" data-i18n="dash.cardUoeBtn">Vào luyện ngữ pháp →</button>
           </div>
           <div class="card">
-            <div class="badges"><span class="badge badge-unit" data-i18n="dash.cardWriteMeta">25 câu + 3 đề viết</span><span class="badge badge-tts">1.5 pts</span></div>
-            <h4><i data-icon="pen-line"></i>Writing & Rubric 1.0đ</h4>
+            <div class="badges"><span class="badge badge-unit" data-i18n="dash.cardWriteMeta">25 câu + 3 đề viết</span><span class="badge badge-tts">2.0 pts</span></div>
+            <h4><i data-icon="pen-line"></i><span data-i18n="dash.cardWriteTitle">Writing & Rubric 1.0đ</span></h4>
             <p class="card-desc" data-i18n="dash.cardWriteDesc">Viết lại câu 3 cấu trúc chấm tự động và phòng viết đoạn văn đếm từ, bắt từ nối, tự chấm theo Rubric 1.0đ.</p>
             <button type="button" class="btn btn-primary btn-sm quick-nav" data-go="writing" data-i18n="dash.cardWriteBtn">Vào luyện viết →</button>
           </div>
         </div>
 
-        <div class="two-col">
+        <div class="two-col equal-cols">
           <div class="panel">
             <h3 class="panel-title" data-i18n="dash.radarTitle">Bản đồ năng lực</h3>
             <div id="dashRadar" class="chart-host"></div>
@@ -164,7 +168,7 @@
             <div id="dashSkillBars"></div>
           </div>
         </div>
-        <div class="two-col">
+        <div class="two-col equal-cols">
           <div class="panel">
             <h3 class="panel-title" data-i18n="dash.trendTitle">Xu hướng điểm gần đây</h3>
             <div id="dashTrend" class="chart-host"></div>
@@ -280,7 +284,6 @@
       <section id="tab-reading" class="hidden">
         <div class="panel-head">
           <div class="subtabs mb0" id="readingTabs"></div>
-          <button type="button" class="btn btn-soft btn-sm" id="openReadingDrawerBtn" data-i18n="read.openDrawer"><i data-icon="book-open"></i>Mở bài đọc dạng Drawer (P)</button>
         </div>
         <div id="readingResultBox" class="hidden"></div>
         <div class="two-col">
@@ -305,7 +308,6 @@
             <button type="button" class="subtab" data-uoe="arrange" data-i18n="uoe.tabArrange">3. Sắp xếp câu (9 câu)</button>
             <button type="button" class="subtab" data-uoe="grammar" data-i18n="uoe.tabGrammar"><i data-icon="lightbulb"></i>Tóm tắt Ngữ pháp</button>
           </div>
-          <button type="button" class="btn btn-soft btn-sm" id="openUoeDrawerBtn" data-i18n="uoe.openDrawer"><i data-icon="file-text"></i>Mở đoạn văn (P)</button>
         </div>
 
         <div id="uoe-ads-view">

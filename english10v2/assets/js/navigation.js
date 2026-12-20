@@ -7,7 +7,7 @@ import { t, setLang } from './i18n.js';
 import { icon } from './icons.js';
 import { getMockDrawerContent, mockHasDrawerContent } from './mock-exam.js';
 
-const ALL_TABS = ['dashboard', 'listening', 'reading', 'uoe', 'writing', 'mock', 'mistakes', 'stats', 'settings'];
+const ALL_TABS = ['dashboard', 'listening', 'reading', 'uoe', 'writing', 'mock', 'mistakes', 'vocab', 'stats', 'settings'];
 let tabRenderers = {};
 let stopAudioHook = null;
 

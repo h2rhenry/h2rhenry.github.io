@@ -2,7 +2,7 @@
 import { state, TYPE_LABELS } from './config.js';
 import { UNITS, LISTEN_PASSAGES, AUDIO_FILES } from './data.js';
 import { saveHistory } from './storage.js';
-import { esc, fmtTime, checkListenQ, isValueAnswered, toast, highlightCue } from './utils.js';
+import { esc, fmtTime, gradeListenQ, isValueAnswered, toast, highlightCue, roundScore } from './utils.js';
 import { icon } from './icons.js';
 import { t } from './i18n.js';
 import { renderQuestionNavigator, renderMarkButton, applyMarkedFilterToCards } from './question-navigator.js';
@@ -224,8 +224,7 @@ export function renderListenNav() {
     const answered = isValueAnswered(val, q.type);
     let result = null;
     if (state.lSub) {
-      const ck = checkListenQ(q, val);
-      result = !ck.answered ? 'unanswered' : (ck.ok ? 'correct' : 'incorrect');
+      result = gradeListenQ(q, val).status;
     }
     return {
       key: q.id,
@@ -261,26 +260,29 @@ export function renderListenQuestions() {
     if (q.type === 'mcq') {
       body = `<div class="opt-list">${q.options.map((o, i) => `<label class="opt-label ${val === i ? 'selected' : ''}"><input type="radio" name="lq_${q.id}" value="${i}" ${val === i ? 'checked' : ''} ${dis} data-qid="${q.id}" data-qt="mcq" /><span><strong>${String.fromCharCode(65 + i)}.</strong> ${esc(o)}</span></label>`).join('')}</div>`;
     } else if (q.type === 'tf') {
-      body = `<div style="display:flex;gap:10px;flex-wrap:wrap;">${['True', 'False'].map(c => `<label class="opt-label ${val === c ? 'selected' : ''}" style="min-width:110px;justify-content:center;"><input type="radio" name="lq_${q.id}" value="${c}" ${val === c ? 'checked' : ''} ${dis} data-qid="${q.id}" data-qt="tf" /><span>${c}</span></label>`).join('')}</div>`;
+      body = `<div class="tf-row">${['True', 'False'].map(c => `<label class="opt-label ${val === c ? 'selected' : ''}"><input type="radio" name="lq_${q.id}" value="${c}" ${val === c ? 'checked' : ''} ${dis} data-qid="${q.id}" data-qt="tf" /><span>${c}</span></label>`).join('')}</div>`;
     } else if (q.type === 'match') {
       const m = val && typeof val === 'object' ? val : {};
-      body = q.items.map((it, mi) => `<div class="match-row"><div style="font-size:13px;font-weight:600;">${esc(it.label)}</div><select class="match-select" ${dis} data-qid="${q.id}" data-mi="${mi}"><option value="">${esc(t('common.selectPlaceholder'))}</option>${q.choices.map(c => `<option value="${esc(c)}" ${m[mi] === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>`).join('');
+      body = q.items.map((it, mi) => `<div class="match-row"><div class="u-label">${esc(it.label)}</div><select class="match-select" ${dis} data-qid="${q.id}" data-mi="${mi}"><option value="">${esc(t('common.selectPlaceholder'))}</option>${q.choices.map(c => `<option value="${esc(c)}" ${m[mi] === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>`).join('');
     } else {
       body = `<input type="text" class="text-answer" placeholder="${esc(t('common.typeAnswer'))}" value="${esc(val || '')}" ${dis} data-qid="${q.id}" />`;
     }
     let fb = '', cls = `q-card${isMarked ? ' marked-card' : ''}`;
     if (state.lSub) {
-      const ck = checkListenQ(q, val);
-      cls += !ck.answered ? ' unanswered-card' : (ck.ok ? ' correct' : ' incorrect');
-      const statusTxt = !ck.answered
+      const ck = gradeListenQ(q, val);
+      cls += ck.status === 'unanswered' ? ' unanswered-card' : (ck.status === 'correct' ? ' correct' : (ck.status === 'partial' ? ' partial' : ' incorrect'));
+      const statusTxt = ck.status === 'unanswered'
         ? `${t('common.unanswered')} — ${t('common.answer')}: ${esc(ck.disp)}`
-        : (ck.ok ? t('common.correct') : `${t('common.incorrect')} — ${t('common.answer')}: ${esc(ck.disp)}`);
-      fb = `<div class="q-feedback"><div class="${ck.ok ? 'fb-ok' : (!ck.answered ? 'fb-blank' : 'fb-bad')}">${statusTxt}</div><div>${esc(q.explanation)}</div>${q.cue ? `<button type="button" class="btn btn-soft btn-sm l-cue" style="margin-top:6px;" data-cue="${esc(q.cue)}">${esc(t('listen.viewCue'))}</button>` : ''}</div>`;
+        : (ck.status === 'correct' ? t('common.correct')
+          : (ck.status === 'partial'
+            ? `${t('common.partial', { pct: Math.round(ck.credit * 100) })} — ${t('common.answer')}: ${esc(ck.disp)}`
+            : `${t('common.incorrect')} — ${t('common.answer')}: ${esc(ck.disp)}`));
+      fb = `<div class="q-feedback"><div class="${ck.status === 'correct' ? 'fb-ok' : (ck.status === 'unanswered' ? 'fb-blank' : (ck.status === 'partial' ? 'fb-partial' : 'fb-bad'))}">${statusTxt}</div><div>${esc(q.explanation)}</div>${q.cue ? `<button type="button" class="btn btn-soft btn-sm l-cue mt-xs" data-cue="${esc(q.cue)}">${esc(t('listen.viewCue'))}</button>` : ''}</div>`;
     }
     return `
       <div class="${cls}" id="lq_card_${esc(q.id)}" data-qkey="${esc(q.id)}">
         <div class="q-head">
-          <div style="display:flex;flex:1;"><span class="q-num">${idx + 1}</span><div class="q-prompt">${esc(q.prompt)}</div></div>
+          <div class="q-head-main"><span class="q-num">${idx + 1}</span><div class="q-prompt">${esc(q.prompt)}</div></div>
           <div class="q-head-actions">
             ${renderMarkButton(q.id, isMarked, state.lSub)}
             <span class="q-type-tag">${esc(TYPE_LABELS[q.type] || q.type)}</span>
@@ -335,10 +337,9 @@ export function submitListening() {
 
   let c = 0;
   p.questions.forEach(q => {
-    const ck = checkListenQ(q, state.lAns[q.id]);
-    if (ck.ok) {
-      c++;
-    } else {
+    const ck = gradeListenQ(q, state.lAns[q.id]);
+    c += ck.credit;
+    if (!ck.ok) {
       const retryData = q.type === 'mcq'
         ? { kind: 'mcq', options: q.options, answer: q.answer }
         : (q.type === 'tf'
@@ -363,6 +364,7 @@ export function submitListening() {
     }
   });
 
+  c = roundScore(c);
   const tot = p.questions.length;
   const sc = Math.round((c / tot) * 100) / 10;
   const acc = Math.round((c / tot) * 100);
@@ -379,7 +381,7 @@ export function submitListening() {
 
   const rb = document.getElementById('listenResultBox');
   rb.classList.remove('hidden');
-  rb.innerHTML = `<div class="result-box"><div class="score-circle"><strong>${sc.toFixed(1)}</strong><span>/ 10${esc(t('common.pts'))}</span></div><div><h3 style="font-size:17px;font-weight:800;">${esc(t('listen.doneTitle'))}</h3><p style="font-size:13px;color:var(--text-muted);">${esc(t('listen.doneDesc', { c, tot, acc }))}</p></div></div>`;
+  rb.innerHTML = `<div class="result-box"><div class="score-circle"><strong>${sc.toFixed(1)}</strong><span>/ 10${esc(t('common.pts'))}</span></div><div><h3 class="u-title-l">${esc(t('listen.doneTitle'))}</h3><p class="sub-text">${esc(t('listen.doneDesc', { c, tot, acc }))}</p></div></div>`;
   document.getElementById('listenSubmitBtn').disabled = true;
   renderListenTranscript();
   renderListenQuestions();

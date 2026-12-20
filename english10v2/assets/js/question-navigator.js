@@ -48,7 +48,7 @@ export function renderQuestionNavigator(container, opts) {
   }
 
   if (!bodyHtml) {
-    bodyHtml = `<p style="font-size:12.5px;color:var(--text-light);padding:6px 0;">${esc(t('qnav.noMarked'))}</p>`;
+    bodyHtml = `<p class="tiny-text pad-s">${esc(t('qnav.noMarked'))}</p>`;
   }
 
   container.innerHTML = `
@@ -60,13 +60,13 @@ export function renderQuestionNavigator(container, opts) {
       <div class="qnav-summary">
         <span>${esc(t('qnav.answered'))}: <strong>${answeredCount}</strong></span>
         <span>${esc(t('qnav.unanswered'))}: <strong>${unansweredCount}</strong></span>
-        <span>${esc(t('qnav.marked'))}: <strong style="color:var(--orange);">${markedCount}</strong></span>
+        <span>${esc(t('qnav.marked'))}: <strong class="u-orange">${markedCount}</strong></span>
       </div>
       <div class="qnav-filter-row">
         <button type="button" class="btn btn-xs ${!filterMarked ? 'btn-primary' : 'btn-outline'} qnav-fbtn" data-f="all">${esc(t('qnav.filterAll'))}</button>
         <button type="button" class="btn btn-xs ${filterMarked ? 'btn-warn' : 'btn-outline'} qnav-fbtn" data-f="marked">⚑ ${esc(t('qnav.filterMarked'))} (${markedCount})</button>
       </div>
-      <div style="margin-top:8px;">${bodyHtml}</div>
+      <div class="mt-s">${bodyHtml}</div>
       <div class="qnav-legend">
         <span><span class="qnav-dot unans"></span>${esc(t('qnav.legendUnans'))}</span>
         <span><span class="qnav-dot ans"></span>${esc(t('qnav.legendAns'))}</span>

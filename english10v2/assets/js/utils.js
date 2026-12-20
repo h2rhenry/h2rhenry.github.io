@@ -1,4 +1,5 @@
 // ==================== SHARED UTILITIES & GRADING HELPERS ====================
+import { state } from './config.js';
 
 export function esc(s) {
   return String(s ?? '')
@@ -90,12 +91,14 @@ export function checkListenQ(q, val) {
     const m = val && typeof val === 'object' ? val : {};
     const answered = q.items.some((_, i) => Boolean(m[i]));
     const ok = q.items.every((it, i) => m[i] === it.answer);
+    const hits = q.items.filter((it, i) => m[i] === it.answer).length;
     const userDisp = answered
       ? q.items.map((it, i) => `${it.label} → ${m[i] || '—'}`).join(' | ')
       : '';
     return {
       ok,
       answered,
+      partialCredit: q.items.length ? hits / q.items.length : 0,
       userDisp,
       disp: q.items.map(it => `${it.label} → ${it.answer}`).join(' | ')
     };
@@ -263,4 +266,55 @@ export function highlightCue(text, cue) {
     if (i !== -1) html = html.slice(0, i) + `<mark>${html.slice(i, i + cEsc.length)}</mark>` + html.slice(i + cEsc.length);
   }
   return html;
+}
+
+
+// ==================== PARTIAL CREDIT ====================
+// Deterministic, explainable rules only:
+//  - Matching: each correctly matched item earns an equal share of the question.
+//  - Sentence rewrite: an answer that is exactly ONE word away from an accepted answer
+//    (wrong, missing or extra word; at least 4 words long) earns REWRITE_PARTIAL_CREDIT.
+export const REWRITE_PARTIAL_CREDIT = 0.5;
+
+export function partialEnabled() {
+  return state.blueprint?.partialCredit !== false;
+}
+
+function wordDistanceAtMostOne(a, b) {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  while (i < a.length && i < b.length && a[i] === b[i]) i++;
+  if (i === a.length && i === b.length) return true;
+  const restA = a.slice(i), restB = b.slice(i);
+  if (a.length === b.length) return restA.slice(1).join(' ') === restB.slice(1).join(' ');
+  const [longer, shorter] = a.length > b.length ? [restA, restB] : [restB, restA];
+  return longer.slice(1).join(' ') === shorter.join(' ');
+}
+
+export function gradeListenQ(q, val) {
+  const ck = checkListenQ(q, val);
+  let credit = ck.ok ? 1 : 0;
+  if (!ck.ok && ck.answered && q.type === 'match' && partialEnabled()) credit = ck.partialCredit || 0;
+  credit = Math.round(credit * 1000) / 1000;
+  const status = !ck.answered ? 'unanswered' : (ck.ok ? 'correct' : (credit > 0 ? 'partial' : 'incorrect'));
+  return { ...ck, credit, status };
+}
+
+export function gradeRewrite(q, val) {
+  const answered = norm(val).length > 0;
+  if (!answered) return { ok: false, answered, credit: 0, status: 'unanswered' };
+  if (checkRewrite(q, val)) return { ok: true, answered, credit: 1, status: 'correct' };
+  let credit = 0;
+  if (partialEnabled()) {
+    let u = norm(val);
+    const pre = norm(q.prefix);
+    if (u.startsWith(pre + ' ')) u = u.slice(pre.length).trim();
+    const uw = u.split(' ');
+    const near = (q.accepted || []).some(c => {
+      const cw = norm(c).split(' ');
+      return cw.length >= 4 && wordDistanceAtMostOne(uw, cw);
+    });
+    if (near) credit = REWRITE_PARTIAL_CREDIT;
+  }
+  return { ok: false, answered, credit, status: credit > 0 ? 'partial' : 'incorrect' };
 }

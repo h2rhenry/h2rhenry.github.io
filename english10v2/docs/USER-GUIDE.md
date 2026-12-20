@@ -19,3 +19,8 @@ Bắt đầu từ tab *Đề thi thử* (mặc định 50 phút, cảnh báo ở
 
 ## Dữ liệu của bạn
 Mọi dữ liệu nằm trong LocalStorage của trình duyệt đang dùng (xóa dữ liệu trình duyệt sẽ mất). Hãy xuất sao lưu định kỳ (Cài đặt & Dữ liệu → Sao lưu).
+
+
+## Từ vựng của tôi & điểm một phần (v2.2.0)
+1. Bôi đen từ trong bài → "Lưu từ" → nhập nghĩa → Lưu. Mở tab "Từ vựng của tôi" để ôn, lọc, "Tự kiểm tra", đánh dấu đã thuộc.
+2. Câu nối đúng 2/3 cặp được 0.67 câu; viết lại câu sai đúng 1 từ được 0.5 câu (xem nhãn "Đúng một phần").

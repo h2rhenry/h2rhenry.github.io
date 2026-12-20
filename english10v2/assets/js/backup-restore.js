@@ -5,6 +5,9 @@ import {
   saveHistory,
   saveDrafts,
   saveMistakes,
+  saveVocab,
+  sanitizeVocabList,
+  normVocabWord,
   saveBlueprint,
   clearMockAutosave,
   saveSafetySnapshot,
@@ -42,6 +45,7 @@ export function validateBackupPayload(obj) {
   const hasAnyKnownField =
     Array.isArray(data.history) ||
     Array.isArray(data.mistakes) ||
+    Array.isArray(data.vocab) ||
     (data.wpDrafts && typeof data.wpDrafts === 'object' && !Array.isArray(data.wpDrafts)) ||
     (data.blueprint && typeof data.blueprint === 'object');
   if (!hasAnyKnownField) return { ok: false, reason: 'invalidSchema' };
@@ -56,7 +60,9 @@ export function validateBackupPayload(obj) {
   // Never trust imported content: every record is rebuilt field by field (no HTML, no code, bounded sizes).
   const history = (Array.isArray(data.history) ? data.history : []).map(sanitizeHistoryEntry).filter(Boolean);
   const mistakes = (Array.isArray(data.mistakes) ? data.mistakes : []).map(sanitizeMistake).filter(Boolean);
-  const skipped = (Array.isArray(data.history) ? data.history.length : 0) - history.length
+  const vocab = Array.isArray(data.vocab) ? sanitizeVocabList(data.vocab) : null;
+  const skipped = (Array.isArray(data.vocab) ? data.vocab.length - vocab.length : 0)
+    + (Array.isArray(data.history) ? data.history.length : 0) - history.length
     + (Array.isArray(data.mistakes) ? data.mistakes.length : 0) - mistakes.length;
 
   return {
@@ -68,6 +74,7 @@ export function validateBackupPayload(obj) {
       history,
       wpDrafts: sanitizeDrafts(data.wpDrafts),
       mistakes,
+      vocab,
       blueprint: data.blueprint && typeof data.blueprint === 'object' ? mergeBlueprintDefaults(data.blueprint) : null,
       preferences: data.preferences && typeof data.preferences === 'object' ? data.preferences : {}
     }
@@ -111,15 +118,20 @@ export function applyValidatedImport(normalized, mode, { applyTheme, onRefreshAl
       const mMap = new Map(state.mistakes.map(m => [m.id, m]));
       for (const m of normalized.mistakes) if (!mMap.has(m.id)) mMap.set(m.id, m);
       state.mistakes = Array.from(mMap.values());
+      if (normalized.vocab) {
+        const have = new Set(state.vocab.map(v => normVocabWord(v.word)));
+        for (const v of normalized.vocab) if (!have.has(normVocabWord(v.word))) { state.vocab.push(v); have.add(normVocabWord(v.word)); }
+      }
       // merge keeps the learner's CURRENT blueprint and preferences
     } else {
       state.history = normalized.history;
       state.wpDrafts = normalized.wpDrafts;
       state.mistakes = normalized.mistakes;
+      if (normalized.vocab) state.vocab = normalized.vocab; // old backups without a vocab field keep the current notebook
       if (normalized.blueprint) state.blueprint = normalized.blueprint;
     }
 
-    const writes = [saveHistory(), saveDrafts(), saveMistakes(), saveBlueprint(state.blueprint)];
+    const writes = [saveHistory(), saveDrafts(), saveMistakes(), saveVocab(), saveBlueprint(state.blueprint)];
     if (!writes.every(Boolean)) throw new Error('storage write failed');
 
     if (mode !== 'merge') {
@@ -135,8 +147,9 @@ export function applyValidatedImport(normalized, mode, { applyTheme, onRefreshAl
     state.history = snapshot.data.history;
     state.wpDrafts = snapshot.data.wpDrafts;
     state.mistakes = snapshot.data.mistakes;
+    state.vocab = snapshot.data.vocab || state.vocab;
     state.blueprint = prevBlueprint;
-    saveHistory(); saveDrafts(); saveMistakes(); saveBlueprint(prevBlueprint);
+    saveHistory(); saveDrafts(); saveMistakes(); saveVocab(); saveBlueprint(prevBlueprint);
     toast(t('bk.importFailedRollback'));
     return false;
   }
@@ -243,6 +256,7 @@ export function renderBackupRestorePanel({ applyTheme, onRefreshAll }) {
             <li>${esc(t('bk.schemaVersion'))}: <strong>${esc(res.version)}</strong>${res.exportedAt ? ` (${esc(res.exportedAt.slice(0, 10))})` : ''}</li>
             <li>${esc(t('bk.entriesHistory'))}: <strong>${res.normalized.history.length}</strong></li>
             <li>${esc(t('bk.entriesMistakes'))}: <strong>${res.normalized.mistakes.length}</strong></li>
+            <li>${esc(t('bk.entriesVocab'))}: <strong>${res.normalized.vocab ? res.normalized.vocab.length : 0}</strong></li>
             <li>${esc(t('bk.entriesDrafts'))}: <strong>${Object.keys(res.normalized.wpDrafts).length}</strong></li>${res.skipped > 0 ? `<li class="fb-blank">${esc(t('bk.skipped', { n: res.skipped }))}</li>` : ''}
           </ul>
           <div class="preview-modes">

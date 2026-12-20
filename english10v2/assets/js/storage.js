@@ -66,7 +66,7 @@ export function sanitizeParagraph(p) {
 
 export function sanitizeReport(r) {
   if (!r || typeof r !== 'object' || !Array.isArray(r.sections) || !Array.isArray(r.items)) return null;
-  const statusOk = new Set(['correct', 'incorrect', 'unanswered']);
+  const statusOk = new Set(['correct', 'partial', 'incorrect', 'unanswered']);
   const out = {
     examId: str(r.examId, 60),
     submittedAt: str(r.submittedAt, 40),
@@ -78,6 +78,8 @@ export function sanitizeReport(r) {
     score10: num(r.score10, 0, 0, 10),
     totalQ: num(r.totalQ, 0, 0, 1e4),
     correctQ: num(r.correctQ, 0, 0, 1e4),
+    partialQ: num(r.partialQ, 0, 0, 1e4),
+    partialCredit: num(r.partialCredit, 0, 0, 1e4),
     incorrectQ: num(r.incorrectQ, 0, 0, 1e4),
     unansweredQ: num(r.unansweredQ, 0, 0, 1e4),
     accuracy: num(r.accuracy, 0, 0, 100),
@@ -86,6 +88,8 @@ export function sanitizeReport(r) {
       key: str(s?.key, 20),
       name: str(s?.name, 60),
       correct: num(s?.correct, 0, 0, 1e4),
+      partial: num(s?.partial, 0, 0, 1e4),
+      partialCredit: num(s?.partialCredit, 0, 0, 1e4),
       incorrect: num(s?.incorrect, 0, 0, 1e4),
       unanswered: num(s?.unanswered, 0, 0, 1e4),
       total: num(s?.total, 0, 0, 1e4),
@@ -185,6 +189,47 @@ export function sanitizeMistake(m) {
   };
 }
 
+export const VOCAB_TAGS = ['hard', 'new', 'strange'];
+
+export function normVocabWord(w) {
+  return String(w ?? '').toLowerCase().replace(/[“”"‘’]/g, "'").replace(/\s+/g, ' ').trim();
+}
+
+export function sanitizeVocab(v) {
+  if (!v || typeof v !== 'object') return null;
+  const word = str(v.word, 80).replace(/\s+/g, ' ').trim();
+  if (!word) return null;
+  const now = new Date().toISOString();
+  return {
+    id: str(v.id, 60) || `v_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`,
+    word,
+    meaning: str(v.meaning, 400),
+    note: str(v.note, 800),
+    example: str(v.example, 500),
+    tag: VOCAB_TAGS.includes(v.tag) ? v.tag : 'new',
+    known: Boolean(v.known),
+    skill: str(v.skill, 40),
+    source: str(v.source, 200),
+    unit: str(v.unit, 60),
+    createdAt: str(v.createdAt, 40) || now,
+    updatedAt: str(v.updatedAt, 40) || now
+  };
+}
+
+export function sanitizeVocabList(list) {
+  const seen = new Set();
+  const out = [];
+  for (const raw of Array.isArray(list) ? list.slice(0, 5000) : []) {
+    const v = sanitizeVocab(raw);
+    if (!v) continue;
+    const k = normVocabWord(v.word);
+    if (seen.has(k)) continue;
+    seen.add(k);
+    out.push(v);
+  }
+  return out;
+}
+
 export function sanitizeDrafts(d) {
   const out = {};
   if (d && typeof d === 'object' && !Array.isArray(d)) {
@@ -209,6 +254,7 @@ export function mergeBlueprintDefaults(raw) {
     listeningTypes: pickTypes.length ? pickTypes : def.listeningTypes,
     rewriteStructures: pickStruct.length ? pickStruct : def.rewriteStructures,
     readingSkills: Array.isArray(raw.readingSkills) ? raw.readingSkills.slice(0, 20).map(x => str(x, 60)) : [],
+    partialCredit: raw.partialCredit !== false,
     sections: {
       listening: { ...def.sections.listening, ...(raw.sections?.listening || {}) },
       reading: { ...def.sections.reading, ...(raw.sections?.reading || {}) },
@@ -322,6 +368,7 @@ export function loadAndMigrateStorage() {
   state.history = data.history;
   state.wpDrafts = data.drafts;
   state.mistakes = data.mistakes;
+  state.vocab = sanitizeVocabList(safeParseJSON(safeGet(STORAGE_KEYS.VOCAB), []).data);
   state.blueprint = data.blueprint;
   state.dark = rawTheme === 'dark';
   state.lang = savedLang === 'en' ? 'en' : 'vi';
@@ -385,6 +432,10 @@ export function saveMistakes() {
   return safeSet(STORAGE_KEYS.MISTAKES, JSON.stringify(state.mistakes));
 }
 
+export function saveVocab() {
+  return safeSet(STORAGE_KEYS.VOCAB, JSON.stringify(state.vocab));
+}
+
 export function saveBlueprint(bp) {
   state.blueprint = mergeBlueprintDefaults(bp);
   return safeSet(STORAGE_KEYS.BLUEPRINT, JSON.stringify(state.blueprint));
@@ -428,6 +479,7 @@ export function getAllUserDataForBackup() {
       history: state.history,
       wpDrafts: state.wpDrafts,
       mistakes: state.mistakes,
+      vocab: state.vocab,
       blueprint: state.blueprint,
       preferences: {
         lang: state.lang,

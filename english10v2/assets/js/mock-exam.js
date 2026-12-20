@@ -3,7 +3,7 @@ import { state, TYPE_LABELS } from './config.js';
 import { AUDIO_FILES } from './data.js';
 import { saveHistory, updateHistoryEntry, saveMockAutosave, loadMockAutosave, clearMockAutosave } from './storage.js';
 import {
-  esc, fmtTime, debounce, checkListenQ, checkRewrite, isValueAnswered, roundScore, highlightCue,
+  esc, fmtTime, debounce, gradeListenQ, gradeRewrite, isValueAnswered, roundScore, highlightCue,
   showConfirmModal, toast
 } from './utils.js';
 import { icon } from './icons.js';
@@ -449,12 +449,15 @@ export function renderMockBody() {
       }
       let cls = `q-card${isMarked ? ' marked-card' : ''}`, fb = '';
       if (state.mockSub) {
-        const ck = checkListenQ(q, val);
-        cls += !ck.answered ? ' unanswered-card' : (ck.ok ? ' correct' : ' incorrect');
-        const head = !ck.answered
+        const ck = gradeListenQ(q, val);
+        cls += ck.status === 'unanswered' ? ' unanswered-card' : (ck.status === 'correct' ? ' correct' : (ck.status === 'partial' ? ' partial' : ' incorrect'));
+        const head = ck.status === 'unanswered'
           ? `${t('common.unanswered')} — ${t('common.answer')}: ${ck.disp}`
-          : (ck.ok ? t('common.correct') : `${t('common.incorrect')} — ${t('common.answer')}: ${ck.disp}`);
-        fb = `<div class="q-feedback"><div class="${ck.ok ? 'fb-ok' : (!ck.answered ? 'fb-blank' : 'fb-bad')}">${esc(head)}</div><div>${esc(q.explanation)}</div>${q.cue ? `<button type="button" class="btn btn-soft btn-xs mk-cue" data-cue="${esc(q.cue)}">${icon('search')} ${esc(t('listen.viewCue'))}</button>` : ''}</div>`;
+          : (ck.status === 'correct' ? t('common.correct')
+            : (ck.status === 'partial'
+              ? `${t('common.partial', { pct: Math.round(ck.credit * 100) })} — ${t('common.answer')}: ${ck.disp}`
+              : `${t('common.incorrect')} — ${t('common.answer')}: ${ck.disp}`));
+        fb = `<div class="q-feedback"><div class="${ck.status === 'correct' ? 'fb-ok' : (ck.status === 'unanswered' ? 'fb-blank' : (ck.status === 'partial' ? 'fb-partial' : 'fb-bad'))}">${esc(head)}</div><div>${esc(q.explanation)}</div>${q.cue ? `<button type="button" class="btn btn-soft btn-xs mk-cue" data-cue="${esc(q.cue)}">${icon('search')} ${esc(t('listen.viewCue'))}</button>` : ''}</div>`;
       }
       return `
         <div class="${cls}" id="mk_card_${esc(key)}" data-qkey="${esc(key)}">
@@ -545,10 +548,12 @@ export function renderMockBody() {
       const isMarked = state.mockMarked.has(key);
       let cls = `q-card${isMarked ? ' marked-card' : ''}`, fb = '';
       if (state.mockSub) {
-        const answered = val.trim().length > 0;
-        const ok = checkRewrite(q, val);
-        cls += !answered ? ' unanswered-card' : (ok ? ' correct' : ' incorrect');
-        fb = `<div class="q-feedback"><div class="${ok ? 'fb-ok' : (!answered ? 'fb-blank' : 'fb-bad')}">${esc(ok ? t('common.correct') : `${!answered ? t('common.unanswered') : t('common.incorrect')} — ${t('common.answer')}: ${q.prefix} ${q.answer}`)}</div><div>${esc(q.explanation)}</div></div>`;
+        const g = gradeRewrite(q, val);
+        cls += g.status === 'unanswered' ? ' unanswered-card' : (g.status === 'correct' ? ' correct' : (g.status === 'partial' ? ' partial' : ' incorrect'));
+        const head = g.status === 'correct' ? t('common.correct')
+          : (g.status === 'partial' ? `${t('common.partial', { pct: Math.round(g.credit * 100) })} — ${t('common.answer')}: ${q.prefix} ${q.answer}`
+            : `${g.status === 'unanswered' ? t('common.unanswered') : t('common.incorrect')} — ${t('common.answer')}: ${q.prefix} ${q.answer}`);
+        fb = `<div class="q-feedback"><div class="${g.status === 'correct' ? 'fb-ok' : (g.status === 'unanswered' ? 'fb-blank' : (g.status === 'partial' ? 'fb-partial' : 'fb-bad'))}">${esc(head)}</div><div>${esc(q.explanation)}</div></div>`;
       }
       return `
         <div class="${cls}" id="mk_card_${esc(key)}" data-qkey="${esc(key)}">
@@ -738,10 +743,10 @@ export function submitMockExam(isAuto = false) {
   const timeUsedSec = Math.min(state.mockDurationSec, Math.max(0, Math.round((Date.now() - (state.mockStartedAt || Date.now())) / 1000)));
 
   const secStats = {
-    listening: { name: 'Listening', correct: 0, incorrect: 0, unanswered: 0, total: 0 },
-    reading: { name: 'Reading', correct: 0, incorrect: 0, unanswered: 0, total: 0 },
-    uoe: { name: 'Use of English', correct: 0, incorrect: 0, unanswered: 0, total: 0 },
-    writing: { name: 'Writing', correct: 0, incorrect: 0, unanswered: 0, total: 0 }
+    listening: { name: 'Listening', correct: 0, partial: 0, partialCredit: 0, incorrect: 0, unanswered: 0, total: 0 },
+    reading: { name: 'Reading', correct: 0, partial: 0, partialCredit: 0, incorrect: 0, unanswered: 0, total: 0 },
+    uoe: { name: 'Use of English', correct: 0, partial: 0, partialCredit: 0, incorrect: 0, unanswered: 0, total: 0 },
+    writing: { name: 'Writing', correct: 0, partial: 0, partialCredit: 0, incorrect: 0, unanswered: 0, total: 0 }
   };
 
   const reviewItems = [];
@@ -752,10 +757,11 @@ export function submitMockExam(isAuto = false) {
   if (m.lp) {
     m.lQuestions.forEach((q, idx) => {
       const key = `L_${q.id}`;
-      const ck = checkListenQ(q, state.mockAns[key]);
-      const status = !ck.answered ? 'unanswered' : (ck.ok ? 'correct' : 'incorrect');
+      const ck = gradeListenQ(q, state.mockAns[key]);
+      const status = ck.status;
       secStats.listening.total++;
       secStats.listening[status]++;
+      if (status === 'partial') secStats.listening.partialCredit += ck.credit;
       const qType = TYPE_LABELS[q.type] || q.type;
       if (!ck.ok) {
         addErrType(qType);
@@ -906,11 +912,13 @@ export function submitMockExam(isAuto = false) {
   (m.rws || []).forEach((q, i) => {
     const key = `W_${q.id}`;
     const val = (state.mockAns[key] || '').trim();
-    const answered = val.length > 0;
-    const ok = checkRewrite(q, val);
-    const status = !answered ? 'unanswered' : (ok ? 'correct' : 'incorrect');
+    const g = gradeRewrite(q, val);
+    const answered = g.answered;
+    const ok = g.ok;
+    const status = g.status;
     secStats.writing.total++;
     secStats.writing[status]++;
+    if (status === 'partial') secStats.writing.partialCredit += g.credit;
     const qType = `Rewrite Structure ${q.structure}`;
     const userDisp = answered ? `${q.prefix} ${val}` : '';
     const corrDisp = `${q.prefix} ${q.answer}`;
@@ -954,9 +962,12 @@ export function submitMockExam(isAuto = false) {
   const weighted = computeWeightedScores(secStats, bp, paragraphData);
   const totalQ = reviewItems.length;
   const correctQ = reviewItems.filter(r => r.status === 'correct').length;
+  const partialQ = reviewItems.filter(r => r.status === 'partial').length;
   const incorrectQ = reviewItems.filter(r => r.status === 'incorrect').length;
   const unansweredQ = reviewItems.filter(r => r.status === 'unanswered').length;
-  const accuracy = totalQ > 0 ? Math.round((correctQ / totalQ) * 100) : 0;
+  const partialCredit = roundScore(Object.values(secStats).reduce((s, x) => s + x.partialCredit, 0));
+  const creditQ = roundScore(correctQ + partialCredit);
+  const accuracy = totalQ > 0 ? Math.round((creditQ / totalQ) * 100) : 0;
 
   const report = {
     examId: state.mockId,
@@ -969,6 +980,8 @@ export function submitMockExam(isAuto = false) {
     score10: weighted.score10,
     totalQ,
     correctQ,
+    partialQ,
+    partialCredit,
     incorrectQ,
     unansweredQ,
     accuracy,
@@ -985,7 +998,7 @@ export function submitMockExam(isAuto = false) {
   const histEntry = {
     skill: 'Mock Exam',
     title: `Mock Exam (${bp.durationMinutes}m · ${weighted.totalEarned.toFixed(2)}/${weighted.totalMax.toFixed(1)})`,
-    correct: correctQ,
+    correct: creditQ,
     total: totalQ,
     score10: weighted.score10,
     accuracy,
@@ -1037,7 +1050,8 @@ export function renderDetailedExamReport(container, report, { isModal = false, h
   const circ = 2 * Math.PI * r;
   const okLen = report.totalQ ? (report.correctQ / report.totalQ) * circ : 0;
   const errLen = report.totalQ ? (report.incorrectQ / report.totalQ) * circ : 0;
-  const blankLen = Math.max(0, circ - okLen - errLen);
+  const partLen = report.totalQ ? ((report.partialQ || 0) / report.totalQ) * circ : 0;
+  const blankLen = Math.max(0, circ - okLen - errLen - partLen);
 
   const pctOf = s => (s.pct ?? s.accuracy);
   const strengths = report.sections.filter(s => pctOf(s) >= 75);
@@ -1048,7 +1062,7 @@ export function renderDetailedExamReport(container, report, { isModal = false, h
   const markedCnt = report.markedCount || report.items.filter(i => i.marked).length;
 
   const filteredItems = report.items.filter(it => {
-    if (reviewFilter === 'wrong') return it.status === 'incorrect';
+    if (reviewFilter === 'wrong') return it.status === 'incorrect' || it.status === 'partial';
     if (reviewFilter === 'blank') return it.status === 'unanswered';
     if (reviewFilter === 'marked') return it.marked;
     return true;
@@ -1071,8 +1085,10 @@ export function renderDetailedExamReport(container, report, { isModal = false, h
               stroke-dasharray="${okLen.toFixed(1)} ${circ.toFixed(1)}" transform="rotate(-90 60 60)"/>
             <circle cx="60" cy="60" r="${r}" fill="none" stroke="var(--danger)" stroke-width="12"
               stroke-dasharray="${errLen.toFixed(1)} ${circ.toFixed(1)}" stroke-dashoffset="${(-okLen).toFixed(1)}" transform="rotate(-90 60 60)"/>
+            <circle cx="60" cy="60" r="${r}" fill="none" stroke="var(--partial)" stroke-width="12"
+              stroke-dasharray="${partLen.toFixed(1)} ${circ.toFixed(1)}" stroke-dashoffset="${(-(okLen + errLen)).toFixed(1)}" transform="rotate(-90 60 60)"/>
             <circle cx="60" cy="60" r="${r}" fill="none" stroke="var(--warning)" stroke-width="12"
-              stroke-dasharray="${blankLen.toFixed(1)} ${circ.toFixed(1)}" stroke-dashoffset="${(-(okLen + errLen)).toFixed(1)}" transform="rotate(-90 60 60)"/>
+              stroke-dasharray="${blankLen.toFixed(1)} ${circ.toFixed(1)}" stroke-dashoffset="${(-(okLen + errLen + partLen)).toFixed(1)}" transform="rotate(-90 60 60)"/>
           </svg>
           <div class="report-donut-center">
             <strong>${report.totalEarned.toFixed(1)}</strong>
@@ -1081,6 +1097,7 @@ export function renderDetailedExamReport(container, report, { isModal = false, h
         </div>
         <div class="report-kpis">
           <div class="report-kpi ok"><span>${esc(t('report.correct'))}</span><strong>${report.correctQ}</strong></div>
+          <div class="report-kpi partial"><span>${esc(t('report.partial'))}</span><strong>${report.partialQ || 0}</strong></div>
           <div class="report-kpi err"><span>${esc(t('report.incorrect'))}</span><strong>${report.incorrectQ}</strong></div>
           <div class="report-kpi warn"><span>${esc(t('report.unanswered'))}</span><strong>${report.unansweredQ}</strong></div>
           <div class="report-kpi"><span>${esc(t('report.accuracy'))}</span><strong>${report.accuracy}%</strong></div>
@@ -1156,9 +1173,11 @@ export function renderDetailedExamReport(container, report, { isModal = false, h
             ? `<span class="badge badge-ok">${esc(t('common.correct'))}</span>`
             : (it.status === 'unanswered'
               ? `<span class="badge badge-warn">${esc(t('common.unanswered'))}</span>`
-              : `<span class="badge badge-err">${esc(t('common.incorrect'))}</span>`);
+              : (it.status === 'partial'
+                ? `<span class="badge badge-partial">${esc(t('report.partial'))}</span>`
+                : `<span class="badge badge-err">${esc(t('common.incorrect'))}</span>`));
           return `
-            <div class="q-card ${it.status === 'correct' ? 'correct' : (it.status === 'unanswered' ? 'unanswered-card' : 'incorrect')}">
+            <div class="q-card ${it.status === 'correct' ? 'correct' : (it.status === 'unanswered' ? 'unanswered-card' : (it.status === 'partial' ? 'partial' : 'incorrect'))}">
               <div class="q-head">
                 <div class="q-head-main"><span class="q-num">${esc(it.label)}</span><div class="q-prompt">${esc(it.prompt)}</div></div>
                 <div class="q-head-actions">

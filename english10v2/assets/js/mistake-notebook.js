@@ -77,9 +77,9 @@ export function renderMistakeNotebook() {
   if (statsEl) {
     statsEl.innerHTML = `
       <div class="stat-card"><span>${esc(t('mn.statTotal'))}</span><strong>${total}</strong></div>
-      <div class="stat-card"><span>${esc(t('mn.statWrong'))}</span><strong style="color:var(--danger);">${wrongCnt}</strong></div>
-      <div class="stat-card"><span>${esc(t('mn.statBlank'))}</span><strong style="color:var(--warning);">${blankCnt}</strong></div>
-      <div class="stat-card"><span>${esc(t('mn.statUnderstood'))}</span><strong style="color:var(--success);">${okCnt}</strong></div>`;
+      <div class="stat-card"><span>${esc(t('mn.statWrong'))}</span><strong class="u-danger">${wrongCnt}</strong></div>
+      <div class="stat-card"><span>${esc(t('mn.statBlank'))}</span><strong class="u-warning">${blankCnt}</strong></div>
+      <div class="stat-card"><span>${esc(t('mn.statUnderstood'))}</span><strong class="u-success">${okCnt}</strong></div>`;
   }
 
   // Skill breakdown bars
@@ -123,7 +123,7 @@ export function renderMistakeNotebook() {
   const listEl = document.getElementById('mnList');
   if (!listEl) return;
   if (!filtered.length) {
-    listEl.innerHTML = `<div class="panel" style="text-align:center;color:var(--text-light);padding:26px;">${esc(t('mn.empty'))}</div>`;
+    listEl.innerHTML = `<div class="panel empty-note">${esc(t('mn.empty'))}</div>`;
     return;
   }
 
@@ -138,7 +138,7 @@ export function renderMistakeNotebook() {
 
     return `
       <article class="mistake-card ${m.understood ? 'understood' : ''}" data-mid="${esc(m.id)}">
-        <div class="panel-head" style="margin-bottom:8px;">
+        <div class="panel-head mb-s">
           <div class="badges">
             <span class="badge badge-unit">${esc(m.skill)}</span>
             ${m.unit ? `<span class="badge badge-tts">${esc(m.unit)}</span>` : ''}
@@ -146,16 +146,16 @@ export function renderMistakeNotebook() {
             ${statusBadge}
             <span class="badge badge-err">${esc(t('mn.wrongTimes', { n: m.mistakeCount || 1 }))}</span>
           </div>
-          <span style="font-size:11.5px;color:var(--text-light);">${esc(fmtLocaleTime(m.lastWrongAt, state.lang))}</span>
+          <span class="tiny-text">${esc(fmtLocaleTime(m.lastWrongAt, state.lang))}</span>
         </div>
-        ${m.contextTitle ? `<div style="font-size:12px;color:var(--text-light);margin-bottom:4px;">${esc(m.contextTitle)}</div>` : ''}
-        <div style="font-size:14px;font-weight:700;margin-bottom:8px;">${esc(m.questionText)}</div>
-        <div style="font-size:13px;display:grid;gap:4px;margin-bottom:8px;">
-          <div><strong>${esc(t('common.yourAnswer'))}:</strong> <span style="color:var(--danger);">${m.userAnswer ? esc(m.userAnswer) : esc(t('common.unanswered'))}</span></div>
-          <div><strong>${esc(t('common.answer'))}:</strong> <span style="color:var(--success);font-weight:700;">${esc(m.correctAnswer)}</span></div>
-          ${m.explanation ? `<div style="color:var(--text-muted);"><strong>${esc(t('common.explanation'))}:</strong> ${esc(m.explanation)}</div>` : ''}
+        ${m.contextTitle ? `<div class="tiny-text mb-xs">${esc(m.contextTitle)}</div>` : ''}
+        <div class="u-title-s mb-s">${esc(m.questionText)}</div>
+        <div class="u-grid-s mb-s">
+          <div><strong>${esc(t('common.yourAnswer'))}:</strong> <span class="u-danger">${m.userAnswer ? esc(m.userAnswer) : esc(t('common.unanswered'))}</span></div>
+          <div><strong>${esc(t('common.answer'))}:</strong> <span class="u-success u-bold">${esc(m.correctAnswer)}</span></div>
+          ${m.explanation ? `<div class="u-muted"><strong>${esc(t('common.explanation'))}:</strong> ${esc(m.explanation)}</div>` : ''}
         </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <div class="inline-actions">
           ${m.retryData ? `<button type="button" class="btn btn-soft btn-xs mn-retry-btn" data-id="${esc(m.id)}">${esc(t('mn.btnRetry'))}</button>` : ''}
           <button type="button" class="btn btn-outline btn-xs mn-toggle-ok" data-id="${esc(m.id)}">${esc(m.understood ? t('mn.btnUnmarkOk') : t('mn.btnMarkOk'))}</button>
           <button type="button" class="btn btn-danger btn-xs mn-del-btn" data-id="${esc(m.id)}">${esc(t('mn.btnDelete'))}</button>
@@ -174,7 +174,7 @@ function renderInlineRetryBox(m) {
     inputHtml = `<div class="opt-list">${rd.options.map((o, i) => `
       <label class="opt-label"><input type="radio" name="mnr_${esc(m.id)}" value="${i}" /><span><strong>${String.fromCharCode(65 + i)}.</strong> ${esc(o)}</span></label>`).join('')}</div>`;
   } else if (rd.kind === 'tf') {
-    inputHtml = `<div style="display:flex;gap:10px;">${['True', 'False'].map(v => `
+    inputHtml = `<div class="row-gap10">${['True', 'False'].map(v => `
       <label class="opt-label"><input type="radio" name="mnr_${esc(m.id)}" value="${v}" /><span>${v}</span></label>`).join('')}</div>`;
   } else if (rd.kind === 'rewrite') {
     inputHtml = `<div class="rewrite-prefix">→ ${esc(rd.prefix)} ...</div><input type="text" class="text-answer mn-retry-input" placeholder="${esc(t('common.typeRewrite'))}" />`;
@@ -188,11 +188,11 @@ function renderInlineRetryBox(m) {
   return `
     <div class="mistake-retry-box" data-retry-for="${esc(m.id)}">
       ${inputHtml}
-      <div style="display:flex;gap:8px;margin-top:10px;">
+      <div class="inline-actions mt">
         <button type="button" class="btn btn-primary btn-xs mn-retry-check" data-id="${esc(m.id)}">${esc(t('mn.retryCheck'))}</button>
         <button type="button" class="btn btn-outline btn-xs mn-retry-close">${esc(t('mn.retryClose'))}</button>
       </div>
-      <div class="mn-retry-feedback" style="margin-top:8px;font-size:12.8px;"></div>
+      <div class="mn-retry-feedback mt-s small"></div>
     </div>`;
 }
 

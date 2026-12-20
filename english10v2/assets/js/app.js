@@ -12,6 +12,7 @@ import { initReadingModule, renderReading } from './reading.js';
 import { initUoEModule, renderUoE } from './use-of-english.js';
 import { initWritingModule, renderWriting, flushWritingDraft } from './writing.js';
 import { initMockExamModule, renderMockIntro, startMockExam, renderMockBody, renderDetailedExamReport, checkAutosaveOnBoot, pauseMockAudio } from './mock-exam.js';
+import { initVocabModule, renderVocab, updateVocabBadge } from './vocab.js';
 import { initMistakeNotebookEvents, renderMistakeNotebook, updateMistakeBadge } from './mistake-notebook.js';
 import { initStatsModule, renderStats } from './statistics.js';
 import { renderBlueprintEditor } from './exam-blueprint.js';
@@ -39,6 +40,7 @@ function renderSettings() {
 
 function refreshActiveView() {
   updateMistakeBadge();
+  updateVocabBadge();
   updateTopbarTitle();
   updateTopbarDrawerBtn();
   applyTheme(state.dark, false);
@@ -66,6 +68,7 @@ function refreshActiveView() {
       renderMockIntro();
     }
   } else if (state.tab === 'mistakes') renderMistakeNotebook();
+  else if (state.tab === 'vocab') renderVocab();
   else if (state.tab === 'stats') renderStats();
   else if (state.tab === 'settings') renderSettings();
 }
@@ -105,6 +108,7 @@ function bootstrap() {
       writing: renderWriting,
       mock: () => { if (!state.mock) renderMockIntro(); else renderMockBody(); },
       mistakes: renderMistakeNotebook,
+      vocab: renderVocab,
       stats: renderStats,
       settings: renderSettings,
       refreshListenTranscript: renderListenTranscript
@@ -127,6 +131,7 @@ function bootstrap() {
     }
   });
   initMistakeNotebookEvents();
+  initVocabModule({ onChange: () => {} });
   initStatsModule();
 
   // Settings subtabs
@@ -145,6 +150,7 @@ function bootstrap() {
   onLangChange(() => refreshActiveView());
 
   updateMistakeBadge();
+  updateVocabBadge();
   renderMockIntro();
 
   // Check for expired autosaved exam first; otherwise render Dashboard (with Resume Banner if active)

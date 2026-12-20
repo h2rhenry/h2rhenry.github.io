@@ -30,3 +30,8 @@ So với cấu trúc đề xuất ban đầu, dự án bổ sung `assets/js/icon
 
 ## Khóa LocalStorage
 `eng10_hk1_full_hub_v2` (lịch sử), `eng10_hk1_wp_drafts_v2` (bản nháp), `eng10_lab_theme`, `eng10_lab_lang_v2`, `eng10_lab_mistakes_v2`, `eng10_lab_mock_autosave_v2`, `eng10_lab_blueprint_v2`, `eng10_lab_schema_v2`, `eng10_lab_safety_backup_v2`, `eng10_lab_pre_migration_backup_v1`.
+
+
+## v2.2.0
+- `assets/js/vocab.js`: kho từ vựng (nút nổi, modal, tab). Khóa LocalStorage: `eng10_lab_vocab_v1` (mảng {id,word,meaning,example,tag,known,source,note,created,updated}, tối đa 5000, loại trùng theo từ).
+- `utils.js`: `gradeListenQ`, `gradeRewrite`, `REWRITE_PARTIAL_CREDIT`.

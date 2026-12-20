@@ -34,3 +34,10 @@ Không tràn ngang ở 390px và 768px trên cả 9 tab (đo `scrollWidth - clie
 - Phần chấm đoạn văn *bên trong đề thi thử* (bật qua Blueprint) và xem lại đoạn văn từ Lịch sử: đã triển khai nhưng **chưa có kịch bản E2E riêng**; chỉ kiểm tra không lỗi console khi tải.
 - Nhập sao lưu ở chế độ "Gộp", tệp từ phiên bản mới hơn và nút khôi phục bản sao trước migration: chưa có kịch bản E2E riêng (đã kiểm tra tồn tại bản sao).
 - Kiểm tra khả năng truy cập (screen reader) chưa thực hiện; mới có skip-link, focus trap và aria cơ bản.
+
+
+---
+# Bản 2.2.0 — kết quả kiểm tra tự động (Playwright + Chrome headless)
+- Bộ mới e2e_v22: 29/29 đạt — chọn văn bản → nút nổi → modal điền sẵn ngữ cảnh/nguồn; lưu vào khóa riêng; huy hiệu thanh bên; từ trùng mở bản ghi cũ; thẻ từ, escape HTML; Tự kiểm tra; đánh dấu đã thuộc; tìm kiếm; thêm thủ công; còn sau khi tải lại; dịch EN; Backup chứa vocab; Restore (replace) khôi phục; bản sao lưu cũ không xóa vocab; dữ liệu lưu bị sửa tay được làm sạch, không thực thi mã; xóa có xác nhận; câu nối 2/3 → "Đúng một phần (67%)", lịch sử lưu 0.67; viết lại sai 1 từ → một phần; tắt được trong Blueprint; không lỗi trang.
+- Chạy lại bộ cũ: e2e_new (không có lỗi), e2e_more 12/12, kiểm tra i18n không thiếu khóa, không tràn ngang ở 390px và 768px trên cả 10 tab (kể cả Từ vựng).
+- Chưa kiểm tra tự động: báo cáo đề thi thử có biểu đồ phần "một phần" và điểm Blueprint có phần thập phân chỉ được xem qua mã/logic, chưa có kịch bản E2E riêng.

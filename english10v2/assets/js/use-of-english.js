@@ -38,7 +38,7 @@ function renderMcqPassage(dataList, idxKey, subKey, ansKey, markedKey, filterKey
   }));
 
   const item = dataList[state[idxKey]];
-  document.getElementById(textId).innerHTML = `<span class="badge badge-tts" style="margin-bottom:8px;display:inline-block;">${esc(item.source)}</span><h3 style="font-size:17px;font-weight:800;margin-bottom:10px;">${esc(item.title)}</h3><div class="passage-box" style="white-space:pre-line;">${item.text}</div>`;
+  document.getElementById(textId).innerHTML = `<span class="badge badge-tts mb-s u-inline">${esc(item.source)}</span><h3 class="u-title-l mb">${esc(item.title)}</h3><div class="passage-box pre">${item.text}</div>`;
 
   const qCol = document.getElementById(qColId);
   const dis = state[subKey] ? 'disabled' : '';
@@ -87,7 +87,7 @@ function renderMcqPassage(dataList, idxKey, subKey, ansKey, markedKey, filterKey
     return `
       <div class="${cls}" id="uq_card_${esc(q.id)}" data-qkey="${esc(q.id)}">
         <div class="q-head">
-          <div style="display:flex;flex:1;"><span class="q-num">(${q.num})</span><div class="q-prompt">${esc(t('uoe.blankPrompt', { num: q.num }))}</div></div>
+          <div class="q-head-main"><span class="q-num">(${q.num})</span><div class="q-prompt">${esc(t('uoe.blankPrompt', { num: q.num }))}</div></div>
           <div class="q-head-actions">${renderMarkButton(q.id, isMarked, state[subKey])}</div>
         </div>
         <div class="opt-list">${q.options.map((o, i) => `<label class="opt-label ${val === i ? 'selected' : ''}"><input type="radio" name="u_${q.id}" value="${i}" ${val === i ? 'checked' : ''} ${dis} data-qid="${q.id}" /><span><strong>${String.fromCharCode(65 + i)}.</strong> ${esc(o)}</span></label>`).join('')}</div>
@@ -165,14 +165,14 @@ function renderArrange() {
     return `
       <div class="${cls}" id="arr_card_${esc(item.id)}" data-qkey="${esc(item.id)}">
         <div class="q-head">
-          <div style="display:flex;flex:1;"><span class="q-num">${idx + 1}</span><div class="q-prompt">${esc(t('uoe.arrPrompt', { unit: item.unit }))}</div></div>
+          <div class="q-head-main"><span class="q-num">${idx + 1}</span><div class="q-prompt">${esc(t('uoe.arrPrompt', { unit: item.unit }))}</div></div>
           <div class="q-head-actions">
             ${renderMarkButton(item.id, isMarked, state.arrSub)}
             <span class="q-type-tag">${esc(item.source)}</span>
           </div>
         </div>
-        <div class="arr-list">${item.opening ? `<div style="font-weight:700;">${esc(item.opening)}</div>` : ''}${item.items.map(line => `<div>${esc(line)}</div>`).join('')}${item.closing ? `<div style="font-weight:700;white-space:pre-line;margin-top:4px;">${esc(item.closing)}</div>` : ''}</div>
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;">${item.options.map((o, i) => `<label class="opt-label ${val === i ? 'selected' : ''}"><input type="radio" name="arr_${item.id}" value="${i}" ${val === i ? 'checked' : ''} ${dis} data-qid="${item.id}" /><span><strong>${String.fromCharCode(65 + i)}.</strong> ${esc(o)}</span></label>`).join('')}</div>
+        <div class="arr-list">${item.opening ? `<div class="u-bold">${esc(item.opening)}</div>` : ''}${item.items.map(line => `<div>${esc(line)}</div>`).join('')}${item.closing ? `<div class="u-bold pre mt-xs">${esc(item.closing)}</div>` : ''}</div>
+        <div class="arr-opts">${item.options.map((o, i) => `<label class="opt-label ${val === i ? 'selected' : ''}"><input type="radio" name="arr_${item.id}" value="${i}" ${val === i ? 'checked' : ''} ${dis} data-qid="${item.id}" /><span><strong>${String.fromCharCode(65 + i)}.</strong> ${esc(o)}</span></label>`).join('')}</div>
         ${fb}
       </div>`;
   }).join('');
@@ -241,7 +241,7 @@ function submitMcqGroup(dataList, idxKey, subKey, ansKey, markedKey, resId, labe
   });
   const rb = document.getElementById(resId);
   rb.classList.remove('hidden');
-  rb.innerHTML = `<div class="result-box"><div class="score-circle"><strong>${sc.toFixed(1)}</strong><span>/ 10${esc(t('common.pts'))}</span></div><div><h3>${esc(item.title)}</h3><p style="font-size:13px;color:var(--text-muted);">${esc(t('listen.doneDesc', { c, tot, acc }))}</p></div></div>`;
+  rb.innerHTML = `<div class="result-box"><div class="score-circle"><strong>${sc.toFixed(1)}</strong><span>/ 10${esc(t('common.pts'))}</span></div><div><h3>${esc(item.title)}</h3><p class="sub-text">${esc(t('listen.doneDesc', { c, tot, acc }))}</p></div></div>`;
   renderUoE();
 }
 
@@ -307,7 +307,7 @@ export function initUoEModule({ onDrawerUpdate }) {
     });
     const rb = document.getElementById('arrResultBox');
     rb.classList.remove('hidden');
-    rb.innerHTML = `<div class="result-box"><div class="score-circle"><strong>${sc.toFixed(1)}</strong><span>/ 10${esc(t('common.pts'))}</span></div><div><h3>${esc(t('uoe.arrDone'))}</h3><p style="font-size:13px;color:var(--text-muted);">${esc(t('listen.doneDesc', { c, tot, acc }))}</p></div></div>`;
+    rb.innerHTML = `<div class="result-box"><div class="score-circle"><strong>${sc.toFixed(1)}</strong><span>/ 10${esc(t('common.pts'))}</span></div><div><h3>${esc(t('uoe.arrDone'))}</h3><p class="sub-text">${esc(t('listen.doneDesc', { c, tot, acc }))}</p></div></div>`;
     renderArrange();
   });
 

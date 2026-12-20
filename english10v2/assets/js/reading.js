@@ -55,8 +55,8 @@ export function renderReading() {
 
   const r = READING_PASSAGES[state.rIdx];
   document.getElementById('readingPassageCol').innerHTML = `
-    <div class="badges" style="margin-bottom:8px;"><span class="badge badge-unit">${esc(r.unitTag)}</span><span class="badge badge-tts">${esc(r.source)}</span></div>
-    <h3 style="font-size:17.5px;font-weight:800;margin-bottom:10px;">${esc(r.title)}</h3>
+    <div class="badges mb-s"><span class="badge badge-unit">${esc(r.unitTag)}</span><span class="badge badge-tts">${esc(r.source)}</span></div>
+    <h3 class="u-title-l mb">${esc(r.title)}</h3>
     <div class="passage-box">${r.paragraphs.map((p, i) => `<p><span class="para-num">${esc(t('common.para'))} ${i + 1}</span>${p}</p>`).join('')}</div>`;
 
   const qCol = document.getElementById('readingQuestionsCol');
@@ -77,7 +77,7 @@ export function renderReading() {
     return `
       <div class="${cls}" id="rq_card_${esc(q.id)}" data-qkey="${esc(q.id)}">
         <div class="q-head">
-          <div style="display:flex;flex:1;"><span class="q-num">${idx + 1}</span><div class="q-prompt">${esc(q.prompt)}</div></div>
+          <div class="q-head-main"><span class="q-num">${idx + 1}</span><div class="q-prompt">${esc(q.prompt)}</div></div>
           <div class="q-head-actions">
             ${renderMarkButton(q.id, isMarked, state.rSub)}
             <span class="q-type-tag">${esc(q.skill)}</span>
@@ -153,7 +153,7 @@ export function initReadingModule() {
     });
     const rb = document.getElementById('readingResultBox');
     rb.classList.remove('hidden');
-    rb.innerHTML = `<div class="result-box"><div class="score-circle"><strong>${sc.toFixed(1)}</strong><span>/ 10${esc(t('common.pts'))}</span></div><div><h3>${esc(t('read.doneTitle', { title: r.title }))}</h3><p style="font-size:13px;color:var(--text-muted);">${esc(t('listen.doneDesc', { c, tot, acc }))}</p></div></div>`;
+    rb.innerHTML = `<div class="result-box"><div class="score-circle"><strong>${sc.toFixed(1)}</strong><span>/ 10${esc(t('common.pts'))}</span></div><div><h3>${esc(t('read.doneTitle', { title: r.title }))}</h3><p class="sub-text">${esc(t('listen.doneDesc', { c, tot, acc }))}</p></div></div>`;
     renderReading();
   });
 

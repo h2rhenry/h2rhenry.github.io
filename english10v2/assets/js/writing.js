@@ -2,7 +2,7 @@
 import { state, LINKER_LIST, RUBRIC_CRITERIA, RUBRIC_PENALTIES, WRITING_LIMITS } from './config.js';
 import { REWRITE_DATA, WPROMPTS } from './data.js';
 import { saveHistory, saveDrafts, updateHistoryEntry } from './storage.js';
-import { esc, checkRewrite, toast, debounce, fmtTime } from './utils.js';
+import { esc, gradeRewrite, roundScore, toast, debounce, fmtTime } from './utils.js';
 import { icon } from './icons.js';
 import { t } from './i18n.js';
 import { renderQuestionNavigator, renderMarkButton, applyMarkedFilterToCards } from './question-navigator.js';
@@ -252,7 +252,7 @@ export function renderRewrites() {
       const val = (state.rwAns[q.id] || '').trim();
       const answered = val.length > 0;
       let result = null;
-      if (state.rwSub) result = !answered ? 'unanswered' : (checkRewrite(q, val) ? 'correct' : 'incorrect');
+      if (state.rwSub) result = gradeRewrite(q, val).status;
       return {
         key: q.id,
         label: String(idx + 1),
@@ -279,10 +279,12 @@ export function renderRewrites() {
     const isMarked = state.rwMarked.has(q.id);
     let cls = `q-card${isMarked ? ' marked-card' : ''}`, fb = '';
     if (state.rwSub) {
-      const answered = val.trim().length > 0;
-      const ok = checkRewrite(q, val);
-      cls += !answered ? ' unanswered-card' : (ok ? ' correct' : ' incorrect');
-      fb = `<div class="q-feedback"><div class="${ok ? 'fb-ok' : (!answered ? 'fb-blank' : 'fb-bad')}">${esc(ok ? t('common.correct') : (!answered ? t('common.unanswered') : t('wr.rewriteNotMatch')))}</div><div><strong>${esc(t('wr.rewriteStandard'))}</strong> ${esc(q.prefix)} ${esc(q.answer)}</div><div class="muted">${esc(q.explanation)}</div></div>`;
+      const g = gradeRewrite(q, val);
+      cls += g.status === 'unanswered' ? ' unanswered-card' : (g.status === 'correct' ? ' correct' : (g.status === 'partial' ? ' partial' : ' incorrect'));
+      const head = g.status === 'correct' ? t('common.correct')
+        : (g.status === 'unanswered' ? t('common.unanswered')
+          : (g.status === 'partial' ? `${t('common.partial', { pct: Math.round(g.credit * 100) })} — ${t('wr.partialHint')}` : t('wr.rewriteNotMatch')));
+      fb = `<div class="q-feedback"><div class="${g.status === 'correct' ? 'fb-ok' : (g.status === 'unanswered' ? 'fb-blank' : (g.status === 'partial' ? 'fb-partial' : 'fb-bad'))}">${esc(head)}</div><div><strong>${esc(t('wr.rewriteStandard'))}</strong> ${esc(q.prefix)} ${esc(q.answer)}</div><div class="muted">${esc(q.explanation)}</div></div>`;
     }
     return `
       <div class="${cls}" id="rw_card_${esc(q.id)}" data-qkey="${esc(q.id)}">
@@ -587,9 +589,9 @@ export function initWritingModule() {
     list.forEach(q => {
       const val = (state.rwAns[q.id] || '').trim();
       const answered = val.length > 0;
-      if (checkRewrite(q, val)) {
-        c++;
-      } else {
+      const g = gradeRewrite(q, val);
+      c += g.credit;
+      if (!g.ok) {
         recordMistake({
           id: `Writing_${q.id}`,
           questionText: `${q.original} → ${q.prefix} ...`,
@@ -606,6 +608,7 @@ export function initWritingModule() {
         });
       }
     });
+    c = roundScore(c);
     const tot = list.length;
     const sc = Math.round((c / tot) * 100) / 10;
     const acc = Math.round((c / tot) * 100);

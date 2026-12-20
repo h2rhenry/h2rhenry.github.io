@@ -232,7 +232,7 @@ export function computeWeightedScores(sectionStats, bp, paragraph = null) {
     const hasQuestions = cfg && cfg.enabled && st && st.total > 0;
     if (hasQuestions) {
       max += roundScore(Number(cfg.maxScore) || 0);
-      earned += (st.correct / st.total) * (Number(cfg.maxScore) || 0);
+      earned += ((st.correct + (st.partialCredit || 0)) / st.total) * (Number(cfg.maxScore) || 0);
     }
     if (key === 'writing' && paragraph) {
       max += roundScore(paragraph.max);
@@ -248,12 +248,14 @@ export function computeWeightedScores(sectionStats, bp, paragraph = null) {
       key,
       name: st.name,
       correct: st.correct,
+      partial: st.partial || 0,
+      partialCredit: roundScore(st.partialCredit || 0),
       incorrect: st.incorrect,
       unanswered: st.unanswered,
       total: st.total,
       earned,
       maxScore: max,
-      accuracy: st.total > 0 ? Math.round((st.correct / st.total) * 100) : 0,
+      accuracy: st.total > 0 ? Math.round(((st.correct + (st.partialCredit || 0)) / st.total) * 100) : 0,
       pct: max > 0 ? Math.round((earned / max) * 100) : 0
     });
   }
@@ -303,6 +305,8 @@ export function renderBlueprintEditor(onUpdated) {
           <div class="bp-field"><label for="bpDiff">${esc(t('bp.difficulty'))}</label>
             <select id="bpDiff">${['All', 'Easy', 'Medium', 'Hard'].map(lv => `<option value="${lv}" ${bp.difficulty === lv ? 'selected' : ''}>${lv === 'All' ? esc(t('common.all')) : lv}</option>`).join('')}</select></div>
           <p class="muted tiny">${esc(t('bp.diffNote'))}</p>
+          <div class="bp-field"><label><input type="checkbox" id="bpPartial" ${bp.partialCredit !== false ? 'checked' : ''} /> ${esc(t('bp.partialCredit'))}</label></div>
+          <p class="muted tiny">${esc(t('bp.partialNote'))}</p>
         </div>
 
         <div class="bp-section-card sk-listening">
@@ -378,6 +382,7 @@ export function renderBlueprintEditor(onUpdated) {
       durationMinutes: Number(q('bpDuration').value) || 0,
       listeningMaxPlays: Math.max(1, Number(q('bpPlays').value) || 2),
       difficulty: q('bpDiff').value || 'All',
+      partialCredit: q('bpPartial').checked,
       units: selectedUnits,
       listeningTypes: checked('.bp-ltype'),
       readingSkills: checked('.bp-rskill'),

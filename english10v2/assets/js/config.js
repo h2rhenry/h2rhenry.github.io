@@ -1,6 +1,6 @@
 // ==================== APPLICATION CONFIGURATION & CONSTANTS ====================
 
-export const APP_VERSION = '2.1.0';
+export const APP_VERSION = '2.2.0';
 export const SCHEMA_VERSION = '2.1.0';
 
 // Legacy LocalStorage keys preserved for 100% backward compatibility
@@ -15,7 +15,8 @@ export const STORAGE_KEYS = {
   BLUEPRINT: 'eng10_lab_blueprint_v2',
   SAFETY_BACKUP: 'eng10_lab_safety_backup_v2',
   LEGACY_BACKUP: 'eng10_lab_legacy_backup_v1',
-  PRE_MIGRATION: 'eng10_lab_pre_migration_backup_v1'
+  PRE_MIGRATION: 'eng10_lab_pre_migration_backup_v1',
+  VOCAB: 'eng10_lab_vocab_v1'
 };
 
 // Default Exam Blueprint (50 minutes, weighted sections summing to 10.0 pts)
@@ -28,6 +29,7 @@ export const DEFAULT_BLUEPRINT = {
   listeningTypes: ['mcq', 'tf', 'gap', 'note', 'match', 'short'],
   rewriteStructures: [1, 2, 3],
   readingSkills: [], // empty = all question types
+  partialCredit: true, // partial credit for matching items / rewrites that are 1 word off
   sections: {
     listening: { enabled: true, count: 7, maxScore: 2.5 },
     reading: { enabled: true, count: 6, maxScore: 2.5 },
@@ -97,6 +99,11 @@ export const state = {
   wpDrafts: {},
   mistakes: [],
   blueprint: structuredClone(DEFAULT_BLUEPRINT),
+
+  // Personal vocabulary notebook (words the learner marked as hard / new / strange)
+  vocab: [],
+  vocabFilter: { q: '', tag: 'all', status: 'all', sort: 'newest' },
+  vocabQuiz: false,
 
   // Listening state
   lUnit: 0,

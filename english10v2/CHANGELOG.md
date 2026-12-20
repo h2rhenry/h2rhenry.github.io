@@ -1,5 +1,22 @@
 # Changelog
 
+## 2.2.0 — 2026-12-20
+
+### Chấm điểm một phần (partial credit)
+- Câu nối (matching) ở Listening/Đề thi: điểm = số cặp nối đúng / tổng số cặp (ví dụ 2/3 = 0.67 câu).
+- Sentence Rewrite: đáp án lệch đúng 1 từ so với đáp án chấp nhận (câu từ 4 từ trở lên; thiếu, thừa hoặc sai 1 từ) được 0.5 câu. Lệch từ 2 từ trở lên = sai.
+- Trạng thái mới "Đúng một phần" (màu cam) trong thẻ câu, Question Navigator, báo cáo chi tiết (KPI, biểu đồ tròn, lọc, huy hiệu), lịch sử và điểm theo Blueprint. Có thể tắt trong Exam Blueprint (ô "Chấm điểm một phần").
+- Chỉ dùng quy tắc xác định được; Reading/Use of English là trắc nghiệm một đáp án nên không có điểm một phần.
+
+### Kho từ vựng riêng ("Từ vựng của tôi")
+- Bôi đen từ/cụm từ trong bài đọc, transcript, câu hỏi hoặc báo cáo → nút nổi "Lưu từ" → nhập nghĩa/ghi chú của bạn, chọn nhãn Từ khó / Từ mới / Từ lạ. Tự lấy câu ví dụ và nguồn.
+- Tab riêng: tìm kiếm, lọc theo nhãn/trạng thái, sắp xếp, đánh dấu "đã thuộc", sửa, xóa (có xác nhận), chế độ Tự kiểm tra (ẩn nghĩa, bấm để hiện).
+- Lưu trong khóa riêng `eng10_lab_vocab_v1`; được đưa vào Backup & Restore (bản sao lưu cũ không có từ vựng sẽ không xóa kho hiện tại); "Xóa toàn bộ dữ liệu học" giữ lại kho từ. Không gọi từ điển/API; nội dung hiển thị đều được escape.
+
+### Giao diện
+- Hệ thống căn chỉnh mới: chiều cao tag/nút thống nhất (--tag-h 26px, --ctl-h 36px), mọi tag/pill/badge căn giữa cả hai trục, hàng tag và tab con căn giữa, thẻ cùng hàng cao bằng nhau, True/False chia 2 cột đều, dòng nối câu dạng lưới.
+- Chuyển tiếp các style inline còn lại trong JS sang class tiện ích.
+
 ## 2.1.0 — 2026-12-19
 
 ### Giao diện

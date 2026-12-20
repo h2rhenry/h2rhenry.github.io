@@ -1,4 +1,4 @@
-# English 10 Lab (v2.1.0)
+# English 10 Lab (v2.2.0)
 
 Trang web ôn thi cuối học kì 1 môn Tiếng Anh 10 (Global Success, Units 1–5): Listening, Reading, Use of English, Writing và Đề thi thử 50 phút. Toàn bộ chạy trên trình duyệt, **không backend, không API key, không theo dõi**; dữ liệu học tập chỉ nằm trong LocalStorage của máy bạn.
 
@@ -80,6 +80,10 @@ Vào **Cài đặt & Dữ liệu → Cấu hình Đề thi thử**. Có thể ch
 - **Nhập:** chọn tệp JSON → ứng dụng kiểm tra định dạng, phiên bản và hiển thị bản xem trước (số lượt làm bài, câu lỗi, bản nháp, mục bị bỏ qua) → chọn **Gộp** (giữ cấu hình hiện tại) hoặc **Thay thế** → xác nhận.
 - Nếu nhập lỗi giữa chừng, dữ liệu hiện tại được hoàn nguyên. Tệp lỗi/không hợp lệ không làm mất dữ liệu; tệp lớn hơn 8 MB hoặc từ phiên bản mới hơn bị từ chối. Nội dung nhập luôn được làm sạch, không bao giờ thực thi mã.
 - Khi nâng cấp từ bản cũ, ứng dụng tự lưu một bản sao dữ liệu thô trước khi chuyển đổi; có nút khôi phục bản đó ở cùng màn hình.
+
+## 9. Điểm một phần và Từ vựng của tôi (v2.2.0)
+- **Điểm một phần:** câu nối = tỉ lệ cặp đúng; Sentence Rewrite lệch đúng 1 từ = 0.5. Tắt/bật trong Exam Blueprint → "Chấm điểm một phần".
+- **Từ vựng:** bôi đen một từ → bấm "Lưu từ". Dữ liệu ở khóa `eng10_lab_vocab_v1` trên máy bạn, có trong Backup. Nghĩa do bạn tự nhập (không dùng từ điển/API).
 
 ## Giấy phép thành phần
 

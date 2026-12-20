@@ -39,3 +39,10 @@ Hero gradient, thẻ thống kê có icon, màu nhận diện từng kỹ năng,
 - Ma trận mặc định không phải ma trận chính thức của Bộ GD&ĐT.
 - Không có biện pháp chống gian lận tuyệt đối (chạy hoàn toàn ở trình duyệt).
 - Dung lượng LocalStorage của trình duyệt có hạn (~5 MB); lỗi ghi được báo cho người dùng.
+
+
+---
+# Bản 2.2.0 (2026-12-20)
+Đã triển khai và kiểm tra: (1) điểm một phần (câu nối theo tỉ lệ cặp; Sentence Rewrite lệch 1 từ = 0.5; tắt/bật trong Blueprint), (2) hệ thống căn chỉnh tag/khung đều và căn giữa, (3) kho "Từ vựng của tôi" với khóa riêng `eng10_lab_vocab_v1`, nằm trong Backup, được giữ khi xóa dữ liệu học.
+Quyết định thiết kế: nghĩa từ do người học tự nhập (không từ điển/API); điểm một phần chỉ theo quy tắc xác định được. Chi tiết xem CHANGELOG.md.
+Chưa kiểm tra: hiển thị trên trình duyệt thật ngoài Chrome; thao tác bôi đen bằng cảm ứng trên điện thoại thật (chỉ giả lập sự kiện chọn văn bản).

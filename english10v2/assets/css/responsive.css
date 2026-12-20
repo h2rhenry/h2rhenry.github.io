@@ -60,3 +60,10 @@
   .search-input { min-width: 100%; width: 100%; }
   .lang-btn { padding: 4px 6px; font-size: 11px; }
 }
+
+@media (max-width: 560px) {
+  .filter-row .search-input, .vocab-search { width: 100%; max-width: none; flex-basis: 100%; }
+  .vocab-toolbar > * { flex: 1 1 140px; }
+  .vocab-grid { grid-template-columns: minmax(0, 1fr); }
+  .match-row { grid-template-columns: minmax(0, 1fr); }
+}

@@ -16,7 +16,7 @@
 ![No Build](https://img.shields.io/badge/Build-NO%20NEED-22c55e?style=flat-square)
 ![Accessibility](https://img.shields.io/badge/A11y-FOCUS%20%7C%20ARIA%20%7C%20REDUCED--motion-8b5cf6?style=flat-square)
 
-[Xem trang](https://h2rhenry.github.io) · [Tính năng](#tính-năng) · [Bắt đầu nhanh](#bắt-đầu-nhanh) · [Tùy chỉnh](#tùy-chỉnh) · [Giấy phép](#giấy-phép)
+[Xem trang](https://h2rhenry.is-a.dev) · [Nội dung chính](#nội-dung-chính) · [Bắt đầu nhanh](#chạy-thử-trên-máy) · [Triển khai](#triển-khai) · [Giấy phép](#giấy-phép)
 
 </div>
 
@@ -24,147 +24,148 @@
 
 ## Mục lục
 
-- [Giới thiệu](#giới-thiệu)
-- [Tính năng](#tính-năng)
-- [Các mục trên trang](#các-mục-trên-trang)
+- [Nội dung chính](#nội-dung-chính)
+- [Danh mục trang](#danh-mục-trang)
 - [Công nghệ](#công-nghệ)
 - [Cấu trúc thư mục](#cấu-trúc-thư-mục)
-- [Bắt đầu nhanh](#bắt-đầu-nhanh)
-- [Tùy chỉnh](#tùy-chỉnh)
-- [Hỗ trợ trình duyệt](#hỗ-trợ-trình-duyệt)
+- [Chạy thử trên máy](#chạy-thử-trên-máy)
+- [Triển khai](#triển-khai)
+- [Các ứng dụng con](#các-ứng-dụng-con)
+- [Bảo trì](#bảo-trì)
+- [Riêng tư](#riêng-tư)
 - [Giấy phép](#giấy-phép)
-- [Liên hệ](#liên-hệ)
 
-## Giới thiệu
+Website cá nhân và bộ công cụ học tập/web miễn phí của **Hoàng Hải (h2rhenry)**. Dự án được xây dựng chủ yếu bằng HTML, CSS và JavaScript thuần, không framework, không backend và không cần bước build.
 
-Trang web tĩnh giới thiệu kỹ năng, kinh nghiệm làm việc và các dự án Skript / Java của **h2rhenry**. Trang viết bằng HTML, CSS và JavaScript thuần, không cần bước build, có thể đưa thẳng lên GitHub Pages.
+**Website:** <https://h2rhenry.is-a.dev>  
+**GitHub:** <https://github.com/h2rhenry>
 
-## Tính năng
+## Nội dung chính
 
-| Tính năng | Mô tả |
+- Hồ sơ cá nhân, kỹ năng, kinh nghiệm và mạng xã hội
+- Trạng thái Discord trực tiếp qua Lanyard API
+- Trình phát nhạc và danh sách phát trên trang chủ
+- Chế độ sáng/tối, giao diện Việt/Anh và bộ đếm lượt truy cập
+- Trang tổng hợp dự án và tài nguyên Minecraft
+- Công cụ học Tiếng Anh và Hóa học
+- Progressive Web App (PWA) với service worker
+- Giao diện đáp ứng trên điện thoại và máy tính
+
+## Danh mục trang
+
+| Đường dẫn | Nội dung |
 | --- | --- |
-| **Sáng / Tối** | Lần đầu truy cập luôn ở chế độ tối. Lựa chọn sau đó được ghi nhớ và đồng bộ giữa các tab và trang (`js/theme.js`). |
-| **Hai ngôn ngữ** | Việt / Anh, lưu lại cho lần sau. Lần đầu, trang dùng ipwho.is để chọn ngôn ngữ mặc định. |
-| **Trạng thái Discord** | Hiển thị online, trò chơi đang chơi và bài hát Spotify đang nghe, lấy qua Lanyard API. |
-| **Trình phát nhạc** | Phát nhạc có sẵn trong `assets/music`, có tua, âm lượng và ảnh bìa. |
-| **Bộ đếm lượt truy cập** | Có dự phòng lưu cục bộ khi dịch vụ đếm không phản hồi. |
-| **Hiệu ứng động** | Chữ gõ luân phiên chức danh, nội dung hiện dần khi cuộn, thanh kỹ năng chạy, thẻ nhích nhẹ khi di chuột. |
-| **PWA** | Có `manifest.json` và service worker, cài được lên màn hình chính. |
-| **Study Corner** | Các trang học tập ẩn, mở bằng **Ctrl + Alt + Shift** trên máy tính hoặc nút chấm ẩn trên điện thoại. |
-| **Máy tính Casio fx-580VN X** | Lớp phủ mô phỏng, bật bằng **Ctrl + Alt + C** trong các trang Study Corner. |
-| **Truy cập tốt** | Liên kết bỏ qua nội dung, viền focus, nhãn ARIA, vùng chạm đủ lớn và tôn trọng chế độ giảm chuyển động. |
-
-## Các mục trên trang
-
-| Mục | Nội dung |
-| --- | --- |
-| Giới thiệu & Kỹ năng | Giới thiệu bản thân và thanh kỹ năng (Skript, tối ưu server, Java, cấu hình AntiCheat, Front-end) |
-| Kinh nghiệm làm việc | CoreLinks Studio, TbmVN Minecraft Server, SwordLand |
-| Dự án nổi bật | Better World Regen Script, Chat Manager Script |
-| Sở thích & Cảm hứng | Minecraft, game FPS, học thuật |
-| Projects & Resources (`projects/`) | Toàn bộ dự án, kèm file tải về trong `projects/resource/` |
+| [`/`](index.html) | Trang hồ sơ cá nhân |
+| [`/projects/`](projects/index.html) | Dự án Skript, plugin và tài nguyên Minecraft |
+| [`/EvoEnglish/`](EvoEnglish/index.html) | Nền tảng tự học Tiếng Anh, lộ trình CEFR, IELTS và TOEIC |
+| [`/english10/`](english10/index.html) | Luyện ngữ pháp và kỹ năng Tiếng Anh lớp 10 |
+| [`/english10v2/`](english10v2/index.html) | English 10 Lab dành cho ôn thi học kì |
+| [`/hoahoc/`](hoahoc/index.html) | Ôn tập Hóa học 10, liên kết hóa học |
+| [`/counter/`](counter/index.html) | Công cụ đếm thời gian học tập |
+| [`/study-corner/`](study-corner/) | Các công cụ học tập ẩn trong Study Corner |
 
 ## Công nghệ
 
-![HTML5](https://img.shields.io/badge/-HTML5-E34F26?style=flat-square&logo=html5&logoColor=white)
-![CSS3](https://img.shields.io/badge/-CSS3-1572B6?style=flat-square&logo=css3&logoColor=white)
-![JavaScript](https://img.shields.io/badge/-JavaScript-F7DF1E?style=flat-square&logo=javascript&logoColor=black)
-![Font Awesome](https://img.shields.io/badge/-Font%20Awesome%206-528DD7?style=flat-square&logo=fontawesome&logoColor=white)
-![Google Fonts](https://img.shields.io/badge/-Chakra%20Petch%20%7C%20Exo%202-4285F4?style=flat-square&logo=googlefonts&logoColor=white)
-![Lanyard](https://img.shields.io/badge/-Lanyard%20API-5865F2?style=flat-square&logo=discord&logoColor=white)
-![Service Worker](https://img.shields.io/badge/-Service%20Worker-5A0FC8?style=flat-square&logo=pwa&logoColor=white)
+- HTML5
+- CSS3, CSS custom properties và responsive layout
+- JavaScript thuần
+- Web APIs: `localStorage`, `CacheStorage`, Service Worker và Web Speech
+- PWA với `manifest.json`
+- Lanyard API cho trạng thái Discord
+- Font Awesome và Google Fonts
+- GitHub Pages để triển khai
 
 ## Cấu trúc thư mục
 
-```
+```text
 .
-├── index.html              Trang chủ
-├── manifest.json           Cấu hình PWA
-├── sw.js                   Service worker
-├── LICENSE                 Giấy phép MIT
-├── css/style.css           Giao diện và biến màu
+├── index.html              Trang hồ sơ
+├── projects/               Trang dự án và tài nguyên
+├── EvoEnglish/             Ứng dụng học Tiếng Anh độc lập
+├── english10/              Công cụ luyện Tiếng Anh lớp 10
+├── english10v2/            English 10 Lab và tài liệu bổ sung
+├── hoahoc/                 Công cụ ôn tập Hóa học 10
+├── counter/                Bộ đếm thời gian học tập
+├── study-corner/           Các công cụ hỗ trợ học tập
+├── css/style.css           Giao diện chung
 ├── js/
-│   ├── main.js             Logic chính (ngôn ngữ, Discord, nhạc, menu, trang ẩn)
-│   ├── theme.js            Chế độ sáng / tối
-│   ├── animations.js       Hiệu ứng động
-│   └── casio-fx580vnx.js   Máy tính Casio mô phỏng
-├── projects/
-│   ├── index.html          Trang dự án
-│   └── resource/           File .zip của các dự án
-├── study-corner/           Các trang học tập ẩn
-└── assets/                 Nhạc, ảnh bìa, icon
+│   ├── main.js             Logic trang chủ
+│   ├── theme.js            Chế độ sáng/tối
+│   ├── animations.js       Hiệu ứng cuộn và xuất hiện
+│   └── casio-fx580vnx.js   Mô phỏng máy tính Casio
+├── assets/                 Hình ảnh, biểu tượng và nhạc
+├── manifest.json           Cấu hình PWA
+├── sw.js                   Service worker của trang chính
+├── CNAME                   Tên miền tùy chỉnh
+└── LICENSE                 Giấy phép MIT
 ```
 
-## Bắt đầu nhanh
+## Chạy thử trên máy
 
-Service worker cần chạy qua máy chủ HTTP, không mở trực tiếp bằng `file://`.
+Trang cần được phục vụ qua HTTP để service worker và các module hoạt động đúng. Không khuyến nghị mở `index.html` trực tiếp bằng `file://`.
 
 ```bash
 git clone https://github.com/h2rhenry/h2rhenry.github.io.git
 cd h2rhenry.github.io
 
-python3 -m http.server 8000     # hoặc: npx serve .
+python3 -m http.server 8000
 ```
 
-Mở `http://localhost:8000`. Để triển khai, đẩy lên nhánh `main` của repo `<tên>.github.io` và bật GitHub Pages.
+Sau đó mở <http://localhost:8000>.
 
-## Tùy chỉnh
+## Triển khai
 
-<details>
-<summary><b>Màu sắc và chế độ mặc định</b></summary>
+Dự án được thiết kế cho GitHub Pages:
 
-- Màu nằm ở các biến `:root` cuối `css/style.css` (`--bg-main`, `--surface`, `--accent-cyan`, `--text-main`...). Chế độ sáng được ghi đè trong `:root[data-theme="light"]`.
-- Chế độ mặc định cho người truy cập lần đầu đặt trong `js/theme.js`, dòng `R.dataset.theme = read() || 'dark'`.
+1. Đẩy mã nguồn lên nhánh `main`.
+2. Vào **Settings → Pages**.
+3. Chọn **Deploy from a branch**.
+4. Chọn nhánh `main` và thư mục `/ (root)`.
+5. Lưu lại cấu hình và chờ GitHub Pages xuất bản.
 
-</details>
+Tên miền tùy chỉnh được cấu hình trong tệp [`CNAME`](CNAME).
 
-<details>
-<summary><b>Tài khoản Discord</b></summary>
+## Các ứng dụng con
 
-Đổi `DISCORD_USER_ID` trong `js/main.js`. Tài khoản cần tham gia máy chủ Discord của Lanyard để nhận được trạng thái.
+Một số thư mục hoạt động như ứng dụng độc lập:
 
-</details>
+- `EvoEnglish/` có `package.json`, dùng Node.js để chạy kiểm thử và máy chủ tĩnh.
+- `english10v2/` có tài liệu thay đổi và hướng dẫn riêng trong [`english10v2/README.md`](english10v2/README.md).
+- Các trang khác không có phụ thuộc npm ở cấp thư mục gốc.
 
-<details>
-<summary><b>Thêm bài hát vào playlist</b></summary>
+Ví dụ chạy EvoEnglish:
 
-1. Chép file `.mp3` vào `assets/music/` (tên không dấu, không khoảng trắng).
-2. (Tùy chọn) Chép ảnh bìa vào `assets/music/covers/`.
-3. Thêm một dòng vào mảng `PLAYLIST` trong `js/main.js`:
-
-```js
-{ title: 'Tên bài', artist: 'Tên ca sĩ', src: 'ten-bai.mp3', cover: '3.webp' },
+```bash
+cd EvoEnglish
+python3 -m http.server 8000
 ```
 
-</details>
+Hoặc chạy bộ kiểm thử của EvoEnglish:
 
-<details>
-<summary><b>Chức danh gõ chữ, trang ẩn, cache</b></summary>
+```bash
+cd EvoEnglish
+npm test
+```
 
-- Chức danh gõ luân phiên: sửa `data-roles` ở `index.html`, các chức danh cách nhau bằng `|`.
-- Thêm trang ẩn: thêm một object vào mảng `HIDDEN_PAGES` trong `js/main.js`.
-- Sau khi cập nhật file, tăng `CACHE_VERSION` trong `sw.js` và số `?v=` của file CSS/JS để người đã truy cập thấy bản mới.
+## Bảo trì
 
-</details>
+Một số điểm cần lưu ý khi cập nhật:
 
-## Hỗ trợ trình duyệt
+- Màu sắc chung nằm trong `css/style.css`.
+- Chế độ sáng/tối được xử lý tại `js/theme.js`.
+- Trình phát nhạc, trạng thái Discord và cấu hình trang chủ nằm trong `js/main.js`.
+- Khi thay đổi tài nguyên cache, cập nhật `CACHE_VERSION` trong `sw.js`.
+- Khi thay đổi CSS hoặc JavaScript của trang chính, có thể cần tăng tham số `?v=` trong các thẻ tải tài nguyên.
+- Dữ liệu học tập và cài đặt của nhiều ứng dụng được lưu trong `localStorage` của trình duyệt.
 
-Các trình duyệt hiện đại (Chrome, Edge, Firefox, Safari bản mới). Hiệu ứng tự tắt khi thiết bị bật chế độ giảm chuyển động.
+## Riêng tư
+
+Các trang học tập lưu tiến độ, cấu hình và bản nháp trên thiết bị của người dùng. Nội dung này không được đồng bộ với máy chủ trừ khi ứng dụng cung cấp tính năng sao lưu thủ công.
+
+Trang chủ gọi Lanyard API để hiển thị trạng thái Discord và có thể truy cập dịch vụ ngoài cho font, biểu tượng hoặc tài nguyên âm thanh.
 
 ## Giấy phép
 
-Mã nguồn được phát hành theo giấy phép [MIT](LICENSE).
+Mã nguồn của dự án này được phát hành theo [MIT License](LICENSE).
 
-Giấy phép này **không** áp dụng cho nội dung bên thứ ba trong repo: nhạc trong `assets/music/`, ảnh bìa, logo Java và Skript, cũng như các file trong `projects/resource/`. Các nội dung đó thuộc về chủ sở hữu tương ứng.
-
-## Liên hệ
-
-[![GitHub](https://img.shields.io/badge/GitHub-h2rhenry-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/h2rhenry)
-[![Facebook](https://img.shields.io/badge/Facebook-h2r.henry-1877F2?style=for-the-badge&logo=facebook&logoColor=white)](https://www.facebook.com/h2r.henry/)
-[![Discord](https://img.shields.io/badge/Discord-Tham%20gia-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/6araPUDjE2)
-
-<div align="center">
-
-Made with ♥ by **h2rhenry**
-
-</div>
+Giấy phép MIT không áp dụng mặc định cho nội dung bên thứ ba: ảnh, logo, nhạc, file tài nguyên Minecraft, dữ liệu đề luyện tập hoặc tài sản thương hiệu có thể thuộc về chủ sở hữu tương ứng.

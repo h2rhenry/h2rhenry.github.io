@@ -406,7 +406,7 @@ export function saveHistory(entry = null) {
     entry.at = entry.at || Date.now();
     state.history.unshift(entry);
   }
-  state.history = state.history.slice(0, 150);
+  // Unlimited history (bounded only by browser localStorage quota)
   return safeSet(STORAGE_KEYS.HISTORY, JSON.stringify(state.history));
 }
 

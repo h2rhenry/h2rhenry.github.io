@@ -532,7 +532,7 @@ function saveParagraphResult() {
   par.rated = true;
   res.rated = true;
   const patch = {
-    title: `${t('wr.historyTitle')}: ${wp.title.replace(/^Đề \d+:\s*/, '').slice(0, 70)}`,
+    title: t('wr.historyTitle', { title: wp.title.replace(/^Đề \d+:\s*/, '').slice(0, 70) }),
     correct: sc.gotCount,
     total: sc.totalCount,
     score10: Math.round(sc.earned * 100) / 10,

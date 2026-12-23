@@ -222,7 +222,7 @@ export function radarChart(items, { size = 280 } = {}) {
   if (n < 3) return '';
   const cx = size / 2;
   const cy = size / 2;
-  const R = size / 2 - 46;
+  const R = size / 2 - 64;
   const pt = (i, r) => {
     const a = (-Math.PI / 2) + (i * 2 * Math.PI) / n;
     return [cx + r * Math.cos(a), cy + r * Math.sin(a)];

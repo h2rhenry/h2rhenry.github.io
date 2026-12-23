@@ -1026,3 +1026,49 @@ body.dark .vocab-card { box-shadow: none; }
   opacity: 1;
   transform: scale(1);
 }
+
+
+/* ==================== DASHBOARD GRID & UNLIMITED SCROLLABLE HISTORY (v2.3.1) ==================== */
+/* Prevent wide children in either column from squeezing the opposite column on desktop */
+.two-col > *,
+.exam-layout > * {
+  min-width: 0;
+}
+
+/* Recent Activity: wrap long titles cleanly instead of expanding the column */
+.recent-row {
+  align-items: flex-start;
+}
+.recent-main strong {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  line-height: 1.35;
+}
+.recent-main small {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  margin-top: 2px;
+}
+
+/* Scrollable container for unlimited history */
+#dashRecentHistory {
+  max-height: 320px;
+  overflow-y: auto;
+  padding-right: 6px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+#dashRecentHistory::-webkit-scrollbar {
+  width: 6px;
+}
+#dashRecentHistory::-webkit-scrollbar-track {
+  background: transparent;
+}
+#dashRecentHistory::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 999px;
+}
+#dashRecentHistory::-webkit-scrollbar-thumb:hover {
+  background: var(--text-light);
+}

@@ -61,6 +61,6 @@ export function renderDashboard() {
   }
 
   document.getElementById('dashRecentHistory').innerHTML = h.length
-    ? h.slice(0, 6).map(x => `<div class="recent-row"><div class="recent-main"><span class="recent-ico" style="--c:${SKILL_META[x.skill]?.color || '#2563eb'}">${icon(SKILL_META[x.skill]?.icon || 'layers')}</span><div><strong>${esc(x.title)}</strong><small>${esc(x.skill)} · ${esc(x.time)}</small></div></div><div class="recent-score"><strong>${n1(x.score10)}${esc(t('common.pts'))}</strong><small>${esc(x.correct)}/${esc(x.total)}</small></div></div>`).join('')
+    ? h.map(x => `<div class="recent-row"><div class="recent-main"><span class="recent-ico" style="--c:${SKILL_META[x.skill]?.color || '#2563eb'}">${icon(SKILL_META[x.skill]?.icon || 'layers')}</span><div><strong>${esc(x.title)}</strong><small>${esc(x.skill)} · ${esc(x.time)}</small></div></div><div class="recent-score"><strong>${n1(x.score10)}${esc(t('common.pts'))}</strong><small>${esc(x.correct)}/${esc(x.total)}</small></div></div>`).join('')
     : `<p class="muted small">${esc(t('dash.noHistory'))}</p>`;
 }

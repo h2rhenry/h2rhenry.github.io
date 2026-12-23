@@ -59,6 +59,7 @@ export function sanitizeParagraph(p) {
     linkPick: Boolean(p.linkPick),
     errors: num(p.errors, 0, 0, 99),
     rated: Boolean(p.rated),
+    sampleIdx: num(p.sampleIdx, -1, -1, 1),
     earned: num(p.earned, 0, 0, 20),
     max: num(p.max, 1, 0, 20)
   };

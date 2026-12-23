@@ -46,3 +46,7 @@ Hero gradient, thẻ thống kê có icon, màu nhận diện từng kỹ năng,
 Đã triển khai và kiểm tra: (1) điểm một phần (câu nối theo tỉ lệ cặp; Sentence Rewrite lệch 1 từ = 0.5; tắt/bật trong Blueprint), (2) hệ thống căn chỉnh tag/khung đều và căn giữa, (3) kho "Từ vựng của tôi" với khóa riêng `eng10_lab_vocab_v1`, nằm trong Backup, được giữ khi xóa dữ liệu học.
 Quyết định thiết kế: nghĩa từ do người học tự nhập (không từ điển/API); điểm một phần chỉ theo quy tắc xác định được. Chi tiết xem CHANGELOG.md.
 Chưa kiểm tra: hiển thị trên trình duyệt thật ngoài Chrome; thao tác bôi đen bằng cảm ứng trên điện thoại thật (chỉ giả lập sự kiện chọn văn bản).
+
+---
+# Bản 2.3.0 (2026-12-23)
+Writing – Paragraph: bắt buộc chọn 1 trong 2 bài mẫu, viết theo mẫu, Rubric đối chiếu theo câu của mẫu đã chọn (ngưỡng 60% từ khóa), có "Mức bám mẫu", lưu mẫu đã chọn trong lịch sử. Chưa áp dụng cho phần đoạn văn trong Đề thi thử.

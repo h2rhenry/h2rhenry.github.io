@@ -41,3 +41,8 @@ Không tràn ngang ở 390px và 768px trên cả 9 tab (đo `scrollWidth - clie
 - Bộ mới e2e_v22: 29/29 đạt — chọn văn bản → nút nổi → modal điền sẵn ngữ cảnh/nguồn; lưu vào khóa riêng; huy hiệu thanh bên; từ trùng mở bản ghi cũ; thẻ từ, escape HTML; Tự kiểm tra; đánh dấu đã thuộc; tìm kiếm; thêm thủ công; còn sau khi tải lại; dịch EN; Backup chứa vocab; Restore (replace) khôi phục; bản sao lưu cũ không xóa vocab; dữ liệu lưu bị sửa tay được làm sạch, không thực thi mã; xóa có xác nhận; câu nối 2/3 → "Đúng một phần (67%)", lịch sử lưu 0.67; viết lại sai 1 từ → một phần; tắt được trong Blueprint; không lỗi trang.
 - Chạy lại bộ cũ: e2e_new (không có lỗi), e2e_more 12/12, kiểm tra i18n không thiếu khóa, không tràn ngang ở 390px và 768px trên cả 10 tab (kể cả Từ vựng).
 - Chưa kiểm tra tự động: báo cáo đề thi thử có biểu đồ phần "một phần" và điểm Blueprint có phần thập phân chỉ được xem qua mã/logic, chưa có kịch bản E2E riêng.
+
+---
+# Bản 2.3.0 — kiểm tra tự động
+e2e_v23 12/12 đạt: ô viết khóa khi chưa chọn; không nộp được khi chưa chọn; mở khóa sau khi chọn; mẫu hiển thị; chép nguyên Mẫu 2 → bám 100%, 9/9 tiêu chí, 1.0đ; lưu sampleIdx; đổi sang Mẫu 1 → bám <100%; văn bản không liên quan → 0 tiêu chí; nhãn EN; không lỗi trang. Chạy lại e2e_new, e2e_more, e2e_v22 (29/29) đều đạt (e2e_new được cập nhật để chọn mẫu trước khi viết).
+Chưa kiểm tra: tinh chỉnh ngưỡng 60% với bài viết thật của học sinh (có thể cần chỉnh); giao diện mobile của khối chọn mẫu chỉ kiểm tra qua CSS grid, chưa chụp ảnh.

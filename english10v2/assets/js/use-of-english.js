@@ -12,7 +12,7 @@ let onDrawerUpdateCb = null;
 export function renderUoE() {
   document.querySelectorAll('#uoeSubtabs .subtab').forEach(b => b.classList.toggle('active', b.dataset.uoe === state.uoeSub));
   ['ads', 'cloze', 'arrange', 'grammar'].forEach(k => document.getElementById(`uoe-${k}-view`).classList.toggle('hidden', k !== state.uoeSub));
-  document.getElementById('openUoeDrawerBtn')?.classList.toggle('hidden', !(state.uoeSub === 'ads' || state.uoeSub === 'cloze'));
+  document.getElementById('openUoeDrawerBtn').classList.toggle('hidden', !(state.uoeSub === 'ads' || state.uoeSub === 'cloze'));
 
   if (state.uoeSub === 'ads') {
     renderMcqPassage(ADS_DATA, 'adIdx', 'adSub', 'adAns', 'adMarked', 'adFilterMarked', 'adsPicker', 'adsTextCol', 'adsQuestionsCol', 'adsResultBox', 'adsSubmitBtn', 'adsQNav');
@@ -38,7 +38,7 @@ function renderMcqPassage(dataList, idxKey, subKey, ansKey, markedKey, filterKey
   }));
 
   const item = dataList[state[idxKey]];
-  document.getElementById(textId).innerHTML = `<div class="uoe-source-row"><span class="badge badge-tts">${esc(item.source)}</span></div><h3 class="u-title-l mb">${esc(item.title)}</h3><div class="passage-box pre">${item.text}</div>`;
+  document.getElementById(textId).innerHTML = `<span class="badge badge-tts mb-s u-inline">${esc(item.source)}</span><h3 class="u-title-l mb">${esc(item.title)}</h3><div class="passage-box pre">${item.text}</div>`;
 
   const qCol = document.getElementById(qColId);
   const dis = state[subKey] ? 'disabled' : '';

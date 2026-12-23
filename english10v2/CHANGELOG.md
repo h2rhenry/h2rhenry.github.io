@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.3.0 — 2026-12-23
+
+### Writing – Paragraph: chọn 1 trong 2 bài mẫu rồi viết theo
+- Trước khi viết phải chọn **Mẫu 1 hoặc Mẫu 2** của đề; ô viết bị khóa và không nộp được nếu chưa chọn. Bài mẫu đã chọn hiện ngay phía trên ô viết để bám theo; có thể đổi mẫu trước khi nộp.
+- Chấm theo tiêu chí của bài mẫu đã chọn: mỗi tiêu chí Rubric (câu chủ đề, kết luận, 3 ý, 3 lý do, lời khuyên) được đối chiếu với câu tương ứng của mẫu (đạt khi trùng ≥ 60% từ khóa nội dung), hiển thị "Bám mẫu x%" và câu mẫu đối chiếu. Hệ thống tự tick sẵn các tiêu chí đạt, bạn vẫn xác nhận/sửa lần cuối; điểm trừ (liên kết, cấu trúc/số từ, lỗi) giữ nguyên.
+- Thêm chỉ số "Mức bám mẫu" toàn bài; lịch sử lưu mẫu đã chọn (`sampleIdx`).
+- Phạm vi: Studio Writing và xem lại lịch sử. Phần đoạn văn trong Đề thi thử chưa đổi.
+
 ## 2.2.0 — 2026-12-20
 
 ### Chấm điểm một phần (partial credit)

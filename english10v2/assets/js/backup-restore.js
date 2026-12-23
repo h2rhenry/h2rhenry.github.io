@@ -190,7 +190,6 @@ export function renderBackupRestorePanel({ applyTheme, onRefreshAll }) {
       <div class="inline-actions">
         <button type="button" class="btn btn-outline btn-sm" id="bkClearHistoryBtn">${esc(t('bk.clearHistory'))}</button>
         <button type="button" class="btn btn-outline btn-sm" id="bkClearMistakesBtn">${esc(t('bk.clearMistakes'))}</button>
-        <button type="button" class="btn btn-outline btn-sm" id="bkClearVocabBtn">${esc(t('bk.clearVocab'))}</button>
         <button type="button" class="btn btn-outline btn-sm" id="bkResetDefaultsBtn">${esc(t('bk.resetDefaults'))}</button>
         <button type="button" class="btn btn-danger btn-sm" id="bkClearAllBtn">${esc(t('bk.clearAll'))}</button>
       </div>
@@ -322,21 +321,6 @@ export function renderBackupRestorePanel({ applyTheme, onRefreshAll }) {
     state.mistakes = [];
     saveMistakes();
     toast(t('bk.doneClearMistakes'));
-    if (typeof onRefreshAll === 'function') onRefreshAll();
-  });
-
-  document.getElementById('bkClearVocabBtn').addEventListener('click', async () => {
-    const ok = await showConfirmModal({
-      title: t('bk.clearVocab'),
-      bodyHtml: `<p>${esc(t('bk.confirmClearVocab'))}</p>`,
-      confirmLabel: t('common.delete'),
-      cancelLabel: t('common.cancel'),
-      danger: true
-    });
-    if (!ok) return;
-    state.vocab = [];
-    saveVocab();
-    toast(t('bk.doneClearVocab'));
     if (typeof onRefreshAll === 'function') onRefreshAll();
   });
 

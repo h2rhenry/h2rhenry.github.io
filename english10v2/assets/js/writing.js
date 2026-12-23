@@ -47,6 +47,67 @@ export function analyzeText(text) {
   };
 }
 
+
+// ---------------------------------------------------------------------------
+// Sample-based checking (v2.3): the learner picks ONE of the two model paragraphs and writes
+// along it. Each criterion is matched to the matching sentence(s) of that sample by shared content
+// words -- deterministic and explainable; the learner still confirms the final ticks.
+// ---------------------------------------------------------------------------
+export const SAMPLE_MATCH_OK = 0.6;
+const SAMPLE_STOP = new Set('a an the and or but of to in on at for with by from as is are was were be been it its this that these those we you they our your their can could should will would do does did so than then there here not very more most such into about out all any also'.split(' '));
+const ORDINAL_START = /^(first|firstly|second|secondly|third|thirdly|finally|lastly)\b/i;
+const stemWord = w => (w.length > 4 ? w.replace(/(ing|ed|es|s)$/, '') : w);
+const sentenceSplit = txt => String(txt || '').trim().split(/(?<=[.!?])\s+/).map(x => x.trim()).filter(Boolean);
+const contentSet = txt => new Set((String(txt || '').toLowerCase().match(/[a-z0-9]+/g) || []).filter(w => w.length > 2 && !SAMPLE_STOP.has(w)).map(stemWord));
+
+function bestCoverage(segment, userSents, maxWin = 2) {
+  const want = contentSet(segment);
+  if (!want.size) return 0;
+  let best = 0;
+  for (let i = 0; i < userSents.length; i++) {
+    for (let len = 1; len <= maxWin && i + len <= userSents.length; len++) {
+      const have = contentSet(userSents.slice(i, i + len).join(' '));
+      let hit = 0;
+      want.forEach(w => { if (have.has(w)) hit++; });
+      best = Math.max(best, hit / want.size);
+    }
+  }
+  return best;
+}
+
+export function sampleSegments(sampleText) {
+  const sents = sentenceSplit(sampleText);
+  const seg = { topic: [], conclusion: [], change1: [], change2: [], change3: [], reason1: [], reason2: [], reason3: [], advice: [] };
+  if (!sents.length) return seg;
+  seg.topic = [sents[0]];
+  if (sents.length > 1) seg.conclusion = [sents[sents.length - 1]];
+  const body = sents.slice(1, sents.length > 1 ? -1 : undefined);
+  const blocks = [];
+  body.forEach(x => { if (ORDINAL_START.test(x) || !blocks.length) blocks.push([x]); else blocks[blocks.length - 1].push(x); });
+  for (let k = 0; k < 3 && k < blocks.length; k++) {
+    seg[`change${k + 1}`] = [blocks[k][0]];
+    seg[`reason${k + 1}`] = [blocks[k].length > 1 ? blocks[k].slice(1).join(' ') : blocks[k][0]];
+  }
+  seg.advice = body.filter(x => new RegExp(ADVICE_RE.source, 'i').test(x));
+  return seg;
+}
+
+export function sampleMatch(sampleText, userText) {
+  const user = sentenceSplit(userText);
+  const seg = sampleSegments(sampleText);
+  const cov = {}, target = {};
+  Object.keys(seg).forEach(id => {
+    cov[id] = 0; target[id] = seg[id][0] || '';
+    seg[id].forEach(sg => {
+      const c = bestCoverage(sg, user, id.startsWith('reason') ? 2 : 1);
+      if (c >= cov[id]) { cov[id] = c; target[id] = sg; }
+    });
+  });
+  const all = sentenceSplit(sampleText);
+  const fidelity = all.length && user.length ? all.reduce((sum, sg) => sum + bestCoverage(sg, user, 1), 0) / all.length : 0;
+  return { fidelity, cov, target };
+}
+
 // Returns { state: 'yes' | 'no' | 'manual', detail } -- a HINT only, never used as a score.
 export function criterionHint(c, a) {
   const idx = Number(String(c.id).slice(-1)) || 1;
@@ -95,15 +156,20 @@ export function scoreRubric({ picks = {}, linkPick = false, errors = 0, analysis
 // ---------------------------------------------------------------------------
 // Shared rubric panel (Writing studio + Mock report + history review)
 // ---------------------------------------------------------------------------
-export function renderRubricPanel(container, { text, picks, linkPick, errors, locked = false, readonly = false, onChange }) {
+export function renderRubricPanel(container, { text, picks, linkPick, errors, locked = false, readonly = false, onChange, sample = '' }) {
   if (!container) return;
   const a = analyzeText(text);
   const sc = scoreRubric({ picks, linkPick, errors, analysis: a });
   const hintIcon = h => (h.state === 'yes' ? icon('circle-check', 'hint-yes') : (h.state === 'no' ? icon('circle-x', 'hint-no') : icon('info', 'hint-manual')));
   const hintLabel = h => (h.state === 'yes' ? t('rb.hint.detected') : (h.state === 'no' ? t('rb.hint.notDetected') : t('rb.hint.selfCheck')));
 
+  const sm = sample ? sampleMatch(sample, text) : null;
   const rows = RUBRIC_CRITERIA.map(c => {
-    const h = criterionHint(c, a);
+    let h = criterionHint(c, a);
+    if (sm) {
+      const cv = sm.cov[c.id] || 0;
+      h = { state: cv >= SAMPLE_MATCH_OK ? 'yes' : 'no', detail: t('rb.hint.sample', { pct: Math.round(cv * 100) }), target: sm.target[c.id] };
+    }
     const checked = Boolean(picks[c.id]);
     return `
       <div class="rubric-row ${checked ? 'is-got' : ''}">
@@ -111,6 +177,7 @@ export function renderRubricPanel(container, { text, picks, linkPick, errors, lo
           <input type="checkbox" class="rb-pos" data-id="${c.id}" ${checked ? 'checked' : ''} ${readonly || !locked ? 'disabled' : ''} />
           <span class="rb-text"><strong>${esc(t(`rb.${c.id}`))}</strong>
             <small class="rb-hint hint-${h.state}">${hintIcon(h)} ${esc(hintLabel(h))}${h.detail ? ` · ${esc(h.detail)}` : ''}</small>
+            ${h.target ? `<small class="rb-target">${esc(t('rb.hint.sampleTarget'))}: “${esc(h.target.length > 120 ? h.target.slice(0, 120) + '…' : h.target)}”</small>` : ''}
           </span>
         </label>
         <span class="rubric-pts">+${c.pts.toFixed(1)}</span>
@@ -152,7 +219,8 @@ export function renderRubricPanel(container, { text, picks, linkPick, errors, lo
         <h3 class="panel-title">${icon('list-checks')} ${esc(t('wr.rubricTitle'))}</h3>
         <span class="badge badge-score badge-lg" id="rubricTotalBadge">${sc.earned.toFixed(1)} / 1.0${esc(t('common.pts'))}</span>
       </div>
-      <p class="muted small rubric-note">${esc(!locked ? t('rb.lockedNote') : (readonly ? t('rb.readonlyNote') : t('rb.selfNote')))}</p>
+      <p class="muted small rubric-note">${esc(!locked ? t('rb.lockedNote') : (readonly ? t('rb.readonlyNote') : t('rb.selfNote')))}${sm ? ` ${esc(t('wr.sampleRubricNote'))}` : ''}</p>
+      ${sm ? `<div class="wp-meta-row"><span class="chip ${sm.fidelity >= SAMPLE_MATCH_OK ? 'ok' : 'warn'}">${esc(t('wr.fidelity'))} <b>${Math.round(sm.fidelity * 100)}%</b></span></div>` : ''}
       ${rows}${penRows}
     </div>`;
 
@@ -210,12 +278,14 @@ export function renderParagraphReview(container, par) {
         <span class="badge badge-score badge-lg">${sc.earned.toFixed(1)} / 1.0${esc(t('common.pts'))}</span></div>
       <div class="wp-meta-row">${paragraphMetaChips(a)}</div>
       <div class="passage-box wp-review-text">${esc(par.text) || `<em>${esc(t('common.unanswered'))}</em>`}</div>
+      ${par.sampleIdx >= 0 && wp?.samples[par.sampleIdx] ? `<div class="wp-meta-row"><span class="badge badge-unit">${esc(t('wr.sampleChosen', { n: par.sampleIdx + 1 }))}</span></div>` : ''}
       ${renderParagraphBreakdown(sc)}
       <div id="wpReviewRubric"></div>
       ${wp ? `<h4 class="section-title">${esc(t('wr.samplesTitle'))}</h4>${renderSamplesHtml(wp)}` : ''}
     </div>`;
   renderRubricPanel(container.querySelector('#wpReviewRubric'), {
-    text: par.text, picks: par.picks, linkPick: par.linkPick, errors: par.errors, locked: true, readonly: true
+    text: par.text, picks: par.picks, linkPick: par.linkPick, errors: par.errors, locked: true, readonly: true,
+    sample: par.sampleIdx >= 0 ? (wp?.samples[par.sampleIdx]?.text || '') : ''
   });
 }
 
@@ -325,7 +395,8 @@ export function renderRewrites() {
 // Paragraph studio
 // ---------------------------------------------------------------------------
 const currentPrompt = () => WPROMPTS[state.wpIdx];
-const resultFor = id => (state.wpResults[id] ||= { submitted: false, picks: {}, linkPick: false, errors: 0, historyId: null, rated: false });
+const resultFor = id => (state.wpResults[id] ||= { submitted: false, picks: {}, linkPick: false, errors: 0, historyId: null, rated: false, sampleIdx: null });
+const chosenSample = (wp, res) => (Number.isInteger(res.sampleIdx) ? wp.samples[res.sampleIdx] : null);
 
 function stopWpTimer() {
   clearInterval(state.wpTimer);
@@ -445,7 +516,8 @@ function currentParagraphPayload() {
     picks: { ...res.picks },
     linkPick: res.linkPick,
     errors: res.errors,
-    rated: res.rated
+    rated: res.rated,
+    sampleIdx: Number.isInteger(res.sampleIdx) ? res.sampleIdx : -1
   };
 }
 
@@ -483,14 +555,17 @@ function renderParagraphResult() {
   const samples = document.getElementById('wpSamplesContainer');
   const ta = document.getElementById('wpTextarea');
 
-  ta.readOnly = res.submitted;
+  ta.readOnly = res.submitted || !Number.isInteger(res.sampleIdx);
+  renderSamplePicker();
   document.getElementById('wpSubmitBtn').classList.toggle('hidden', res.submitted);
   document.getElementById('wpEditBtn').classList.toggle('hidden', !res.submitted);
   document.getElementById('wpClearBtn').disabled = res.submitted;
   document.getElementById('wpSaveBtn').disabled = res.submitted;
 
   const a = analyzeText(ta.value);
+  const smp = chosenSample(wp, res);
   const sc = renderRubricPanel(rubricHost, {
+    sample: smp ? smp.text : '',
     text: ta.value, picks: res.picks, linkPick: res.linkPick, errors: res.errors, locked: res.submitted,
     onChange: ({ picks, linkPick, errors }) => {
       res.picks = picks; res.linkPick = linkPick; res.errors = errors;
@@ -505,13 +580,14 @@ function renderParagraphResult() {
     return;
   }
 
+  const fid = smp ? sampleMatch(smp.text, ta.value).fidelity : 0;
   host.innerHTML = `
     <div class="result-box wp-result">
       <div class="score-circle"><strong>${sc.earned.toFixed(1)}</strong><span>/ 1.0${esc(t('common.pts'))}</span></div>
       <div class="result-text">
         <h3>${esc(t('wr.submittedTitle'))}</h3>
         <p class="muted small">${esc(res.rated ? t('wr.ratedNote') : t('wr.selfRateNote'))}</p>
-        <div class="wp-meta-row">${paragraphMetaChips(a)}</div>
+        <div class="wp-meta-row">${paragraphMetaChips(a)}${smp ? `<span class="chip">${esc(t('wr.sampleChosen', { n: res.sampleIdx + 1 }))}</span><span class="chip ${fid >= SAMPLE_MATCH_OK ? 'ok' : 'warn'}">${esc(t('wr.fidelity'))} <b>${Math.round(fid * 100)}%</b></span>` : ''}</div>
         <div class="result-actions">
           <button type="button" class="btn btn-primary btn-sm" id="wpFinishBtn">${icon('save')} ${esc(res.rated ? t('wr.updateResult') : t('wr.saveResult'))}</button>
         </div>
@@ -526,16 +602,45 @@ function renderParagraphResult() {
   samples.innerHTML = renderSamplesHtml(wp);
 }
 
+function renderSamplePicker() {
+  const host = document.getElementById('wpSamplePicker');
+  if (!host) return;
+  const wp = currentPrompt();
+  const res = resultFor(wp.id);
+  const chosen = chosenSample(wp, res);
+  host.innerHTML = `
+    <div class="sample-picker" role="radiogroup" aria-label="${esc(t('wr.pickSampleTitle'))}">
+      <div class="sample-picker-head"><strong>${esc(t('wr.pickSampleTitle'))}</strong><span class="muted small">${esc(t('wr.pickSampleHint'))}</span></div>
+      <div class="sample-picker-opts">
+        ${wp.samples.map((sm, i) => `<button type="button" role="radio" aria-checked="${res.sampleIdx === i}" class="sample-opt ${res.sampleIdx === i ? 'active' : ''}" data-si="${i}" ${res.submitted ? 'disabled' : ''}>${icon(res.sampleIdx === i ? 'circle-check' : 'file-text')}<span>${esc(t('wr.sampleN', { n: i + 1 }))}</span></button>`).join('')}
+      </div>
+      ${chosen ? `<div class="sample-box is-chosen"><div class="sample-name">${esc(t('wr.sampleChosen', { n: res.sampleIdx + 1 }))}</div><p>${esc(chosen.text)}</p></div>` : `<div class="locked-box">${icon('lock')}<span>${esc(t('wr.pickSampleWarn'))}</span></div>`}
+    </div>`;
+  host.querySelectorAll('.sample-opt').forEach(b => b.addEventListener('click', () => {
+    if (res.submitted) return;
+    res.sampleIdx = Number(b.dataset.si);
+    renderParagraphResult();
+    updateWpMetrics();
+    if (!document.getElementById('wpTextarea').value) document.getElementById('wpTextarea').focus();
+  }));
+}
+
 function submitParagraph(isAuto = false) {
   const wp = currentPrompt();
   const res = resultFor(wp.id);
   if (res.submitted) return;
   const ta = document.getElementById('wpTextarea');
+  if (!isAuto && !Number.isInteger(res.sampleIdx)) { toast(t('wr.pickSampleWarn')); return; }
   if (!ta.value.trim() && !isAuto) { toast(t('wr.emptyWarn')); return; }
   persistDraftNow();
   stopWpTimer();
   res.submitted = true;
   res.picks = {};
+  const smp = chosenSample(wp, res);
+  if (smp) {
+    const m = sampleMatch(smp.text, ta.value);
+    RUBRIC_CRITERIA.forEach(c => { if ((m.cov[c.id] || 0) >= SAMPLE_MATCH_OK) res.picks[c.id] = true; });
+  }
   res.linkPick = false;
   res.errors = 0;
   res.rated = false;

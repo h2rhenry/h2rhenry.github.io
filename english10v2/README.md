@@ -1,4 +1,4 @@
-# English 10 Lab (v2.2.0)
+# English 10 Lab (v2.3.0)
 
 Trang web ôn thi cuối học kì 1 môn Tiếng Anh 10 (Global Success, Units 1–5): Listening, Reading, Use of English, Writing và Đề thi thử 50 phút. Toàn bộ chạy trên trình duyệt, **không backend, không API key, không theo dõi**; dữ liệu học tập chỉ nằm trong LocalStorage của máy bạn.
 
@@ -84,6 +84,9 @@ Vào **Cài đặt & Dữ liệu → Cấu hình Đề thi thử**. Có thể ch
 ## 9. Điểm một phần và Từ vựng của tôi (v2.2.0)
 - **Điểm một phần:** câu nối = tỉ lệ cặp đúng; Sentence Rewrite lệch đúng 1 từ = 0.5. Tắt/bật trong Exam Blueprint → "Chấm điểm một phần".
 - **Từ vựng:** bôi đen một từ → bấm "Lưu từ". Dữ liệu ở khóa `eng10_lab_vocab_v1` trên máy bạn, có trong Backup. Nghĩa do bạn tự nhập (không dùng từ điển/API).
+
+## 10. Writing – Paragraph theo bài mẫu (v2.3.0)
+Chọn Mẫu 1 hoặc Mẫu 2 → viết bám theo mẫu → nộp. Rubric 1.0đ được đối chiếu với từng câu của mẫu đã chọn (≥ 60% từ khóa trùng thì tự tick, bạn xác nhận lần cuối).
 
 ## Giấy phép thành phần
 

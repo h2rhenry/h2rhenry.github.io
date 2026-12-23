@@ -742,3 +742,287 @@ body.dark .vocab-card { box-shadow: none; }
 .sample-opt:disabled { opacity: .7; cursor: default; }
 .sample-box.is-chosen { border-color: var(--primary, #2563EB); }
 .rb-target { display: block; margin-top: 2px; color: var(--text-muted, #64748B); font-style: italic; }
+
+/* ==================== POLISH & LAYOUT FIXES (v2.2.1) ==================== */
+.subtab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.uoe-source-row {
+  margin-bottom: 10px;
+}
+
+.form-field input[type="text"],
+.form-field textarea {
+  font-family: inherit;
+  font-size: 13.5px;
+  line-height: 1.45;
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+.form-field input[type="text"]::placeholder,
+.form-field textarea::placeholder {
+  font-family: inherit;
+  color: var(--text-light);
+}
+.form-field input[type="text"]:focus,
+.form-field textarea:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-ring);
+}
+
+.q-head.q-head-stacked {
+  flex-direction: column-reverse;
+  align-items: stretch;
+  gap: 8px;
+}
+.q-head.q-head-stacked .q-head-actions {
+  justify-content: flex-start;
+}
+
+#listenGrid .badge-tts {
+  white-space: nowrap;
+}
+
+@media (min-width: 720px) {
+  .grid-cards.grid-2x2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cheat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1020px) {
+  .stats-grid.stats-5 {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .two-col.equal-cols {
+    align-items: stretch;
+  }
+  .two-col.equal-cols > .panel {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+  .bp-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .bp-grid > .bp-section-card:last-child:nth-child(3n+2) {
+    grid-column: span 2;
+  }
+}
+
+
+/* ==================== TOOLBAR ALIGNMENT & SIDEBAR TOGGLE POLISH (v2.2.2) ==================== */
+/* Left-align subtabs & filter pills for clean visual hierarchy */
+.subtabs,
+.diff-pills {
+  justify-content: flex-start;
+}
+
+/* Use of English & Writing: cohesive segmented primary tabs */
+#uoeSubtabs,
+#writingSubtabs {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 5px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  box-shadow: var(--shadow-sm);
+  margin-bottom: 12px;
+  max-width: 100%;
+}
+#uoeSubtabs .subtab,
+#writingSubtabs .subtab {
+  border-color: transparent;
+  background: transparent;
+  border-radius: 9px;
+  padding: 8px 14px;
+}
+#uoeSubtabs .subtab:hover,
+#writingSubtabs .subtab:hover {
+  background: var(--surface-soft);
+  border-color: transparent;
+  color: var(--primary);
+}
+#uoeSubtabs .subtab.active,
+#writingSubtabs .subtab.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+  box-shadow: 0 3px 10px rgba(37, 99, 235, 0.28);
+}
+
+/* Secondary picker rows under UoE & Writing aligned cleanly flush-left */
+#tab-uoe .panel-head {
+  justify-content: flex-start;
+  margin-bottom: 12px;
+}
+#adsPicker,
+#clozePicker,
+#wpPromptTabs {
+  justify-content: flex-start;
+  gap: 8px;
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+#structFilter {
+  justify-content: flex-start;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+#structFilter .diff-pill {
+  padding: 7px 14px;
+  font-size: 12.6px;
+}
+
+/* Dynamic sidebar toggle button polish */
+#mobileMenuBtn {
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.16s ease;
+}
+#mobileMenuBtn:hover {
+  background: var(--primary-soft);
+  border-color: var(--primary-ring);
+  color: var(--primary);
+}
+#mobileMenuBtn:active {
+  transform: scale(0.93);
+}
+#mobileMenuBtn[data-state="collapsed"],
+#mobileMenuBtn[data-state="open"] {
+  background: var(--primary-soft);
+  border-color: var(--primary-ring);
+  color: var(--primary);
+}
+#mobileMenuBtn .ico {
+  transition: transform 0.2s ease;
+}
+
+@media (max-width: 860px) {
+  #uoeSubtabs,
+  #writingSubtabs {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    width: 100%;
+  }
+}
+
+
+/* ==================== CENTERED TABS & INSIDE SIDEBAR TOGGLE (v2.2.3) ==================== */
+/* Restore centered alignment across Reading, Use of English, and Writing */
+.subtabs,
+.diff-pills {
+  justify-content: center;
+}
+#tab-reading .panel-head,
+#tab-uoe .panel-head {
+  justify-content: center;
+}
+#uoeSubtabs,
+#writingSubtabs {
+  display: flex;
+  width: fit-content;
+  margin-left: auto;
+  margin-right: auto;
+  justify-content: center;
+}
+#readingTabs,
+#adsPicker,
+#clozePicker,
+#wpPromptTabs,
+#structFilter {
+  justify-content: center;
+}
+
+/* Sidebar header button (inside sidebar when open) */
+.sb-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.sb-header .brand {
+  min-width: 0;
+  flex: 1;
+}
+.sb-collapse-btn {
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.16s ease;
+}
+.sb-collapse-btn:hover {
+  background: var(--primary-soft);
+  border-color: var(--primary-ring);
+  color: var(--primary);
+}
+.sb-collapse-btn:active {
+  transform: scale(0.93);
+}
+
+/* Hide topbar hamburger on desktop since collapse button lives inside sidebar */
+@media (min-width: 861px) {
+  #mobileMenuBtn {
+    display: none;
+  }
+}
+
+/* Collapsed sidebar: hide inner collapse button & cross-fade E10 -> expand icon on hover */
+.sidebar.collapsed .sb-collapse-btn {
+  display: none;
+}
+.sidebar.collapsed .sb-header .brand {
+  flex: 0 0 auto;
+  justify-content: center;
+}
+.brand-badge {
+  position: relative;
+  overflow: hidden;
+}
+.brand-badge-text {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.16s ease, transform 0.16s ease;
+}
+.brand-badge-expand {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transform: scale(0.8);
+  transition: opacity 0.16s ease, transform 0.16s ease;
+  pointer-events: none;
+}
+.brand-badge-expand .ico {
+  width: 18px;
+  height: 18px;
+}
+.sidebar.collapsed .brand:hover .brand-badge-text,
+.sidebar.collapsed .brand:focus-visible .brand-badge-text {
+  opacity: 0;
+  transform: scale(0.8);
+}
+.sidebar.collapsed .brand:hover .brand-badge-expand,
+.sidebar.collapsed .brand:focus-visible .brand-badge-expand {
+  opacity: 1;
+  transform: scale(1);
+}

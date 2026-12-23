@@ -30,9 +30,65 @@ export function toggleTheme() {
   applyTheme(!state.dark, true);
 }
 
+const SB_COLLAPSE_KEY = 'eng10_lab_sb_collapsed';
+
+export function updateSidebarToggleBtn() {
+  const sb = document.getElementById('sidebar');
+  const mobBtn = document.getElementById('mobileMenuBtn');
+  const sbBtn = document.getElementById('sbCollapseBtn');
+  const brand = document.getElementById('brandHome');
+  if (!sb) return;
+  const isMobile = window.matchMedia('(max-width: 860px)').matches;
+  if (isMobile) {
+    const open = sb.classList.contains('mobile-open');
+    if (mobBtn) {
+      mobBtn.innerHTML = icon(open ? 'panel-left-close' : 'menu');
+      mobBtn.setAttribute('aria-expanded', String(open));
+      mobBtn.setAttribute('aria-label', open ? t('common.close') : t('topbar.openMenu'));
+      mobBtn.title = open ? t('common.close') : t('topbar.openMenu');
+      mobBtn.dataset.state = open ? 'open' : 'closed';
+    }
+    if (sbBtn) {
+      sbBtn.innerHTML = icon('panel-left-close');
+      sbBtn.setAttribute('aria-expanded', String(open));
+      sbBtn.setAttribute('aria-label', t('common.close'));
+      sbBtn.title = t('common.close');
+    }
+    if (brand) {
+      brand.removeAttribute('title');
+      brand.setAttribute('aria-label', 'English 10 Lab');
+    }
+  } else {
+    const collapsed = sb.classList.contains('collapsed');
+    if (sbBtn) {
+      sbBtn.innerHTML = icon('panel-left-close');
+      sbBtn.setAttribute('aria-expanded', String(!collapsed));
+      sbBtn.setAttribute('aria-label', t('sb.collapse'));
+      sbBtn.title = t('sb.collapse');
+    }
+    if (mobBtn) {
+      mobBtn.innerHTML = icon(collapsed ? 'panel-left-open' : 'panel-left-close');
+      mobBtn.setAttribute('aria-expanded', String(!collapsed));
+      mobBtn.setAttribute('aria-label', collapsed ? t('sb.expand') : t('sb.collapse'));
+      mobBtn.title = collapsed ? t('sb.expand') : t('sb.collapse');
+      mobBtn.dataset.state = collapsed ? 'collapsed' : 'expanded';
+    }
+    if (brand) {
+      if (collapsed) {
+        brand.title = t('sb.expand');
+        brand.setAttribute('aria-label', t('sb.expand'));
+      } else {
+        brand.removeAttribute('title');
+        brand.setAttribute('aria-label', 'English 10 Lab');
+      }
+    }
+  }
+}
+
 export function closeMobileSidebar() {
   document.getElementById('sidebar')?.classList.remove('mobile-open');
   document.getElementById('sbOverlay')?.classList.remove('open');
+  updateSidebarToggleBtn();
 }
 
 export function closeDrawer() {
@@ -134,7 +190,9 @@ export function switchTab(tab) {
 
   if (tabRenderers[tab]) tabRenderers[tab]();
   updateTopbarDrawerBtn();
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  try { window.scrollTo({ top: 0, left: 0, behavior: 'instant' }); } catch { window.scrollTo(0, 0); }
+  document.documentElement.scrollTop = 0;
+  document.body.scrollTop = 0;
 }
 
 export function initNavigation({ renderers, onStopAudio }) {
@@ -143,22 +201,56 @@ export function initNavigation({ renderers, onStopAudio }) {
 
   document.querySelectorAll('.sb-item[data-tab]').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
   document.querySelectorAll('.quick-nav').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.go)));
-  document.getElementById('brandHome')?.addEventListener('click', e => { e.preventDefault(); switchTab('dashboard'); });
-
-  // Sidebar collapse & mobile drawer
-  document.getElementById('mobileMenuBtn')?.addEventListener('click', () => {
+  document.getElementById('brandHome')?.addEventListener('click', e => {
+    e.preventDefault();
     const sb = document.getElementById('sidebar');
+    const isMobile = window.matchMedia('(max-width: 860px)').matches;
+    if (!isMobile && sb?.classList.contains('collapsed')) {
+      sb.classList.remove('collapsed');
+      try { localStorage.setItem(SB_COLLAPSE_KEY, '0'); } catch { /* ignore */ }
+      updateSidebarToggleBtn();
+      return;
+    }
+    switchTab('dashboard');
+  });
+
+  document.getElementById('sbCollapseBtn')?.addEventListener('click', () => {
+    const sb = document.getElementById('sidebar');
+    if (!sb) return;
     if (window.matchMedia('(max-width: 860px)').matches) {
-      sb.classList.add('mobile-open');
-      document.getElementById('sbOverlay').classList.add('open');
+      closeMobileSidebar();
     } else {
-      // Desktop: collapse / expand the sidebar
       const collapsed = sb.classList.toggle('collapsed');
-      const btn = document.getElementById('mobileMenuBtn');
-      btn.setAttribute('aria-expanded', String(!collapsed));
-      btn.title = collapsed ? t('sb.expand') : t('sb.collapse');
+      try { localStorage.setItem(SB_COLLAPSE_KEY, collapsed ? '1' : '0'); } catch { /* ignore */ }
+      updateSidebarToggleBtn();
     }
   });
+
+  // Sidebar collapse & mobile drawer with saved desktop preference & dynamic icon
+  try {
+    if (localStorage.getItem(SB_COLLAPSE_KEY) === '1' && !window.matchMedia('(max-width: 860px)').matches) {
+      document.getElementById('sidebar')?.classList.add('collapsed');
+    }
+  } catch { /* ignore storage errors */ }
+  updateSidebarToggleBtn();
+
+  document.getElementById('mobileMenuBtn')?.addEventListener('click', () => {
+    const sb = document.getElementById('sidebar');
+    if (!sb) return;
+    if (window.matchMedia('(max-width: 860px)').matches) {
+      const willOpen = !sb.classList.contains('mobile-open');
+      sb.classList.toggle('mobile-open', willOpen);
+      document.getElementById('sbOverlay')?.classList.toggle('open', willOpen);
+    } else {
+      const collapsed = sb.classList.toggle('collapsed');
+      try { localStorage.setItem(SB_COLLAPSE_KEY, collapsed ? '1' : '0'); } catch { /* ignore */ }
+    }
+    updateSidebarToggleBtn();
+  });
+
+  const sbMq = window.matchMedia('(max-width: 860px)');
+  if (sbMq.addEventListener) sbMq.addEventListener('change', updateSidebarToggleBtn);
+  else if (sbMq.addListener) sbMq.addListener(updateSidebarToggleBtn);
   document.getElementById('sbOverlay')?.addEventListener('click', closeMobileSidebar);
 
   // Theme & Language Switcher

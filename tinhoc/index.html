@@ -354,6 +354,17 @@
     @keyframes ring{0%{box-shadow:0 10px 28px rgba(0,102,255,.45),0 0 0 0 rgba(0,191,255,.55)}70%,100%{box-shadow:0 10px 28px rgba(0,102,255,.45),0 0 0 12px rgba(0,191,255,0)}}
     .start-alt{width:100%;margin-top:12px}
     body.gated{overflow:hidden}
+
+    /* Time spent + history */
+    #resUsed{color:var(--cyan-soft)}
+    .result-breakdown .bd-wide{grid-column:1/-1}
+    .history{margin-top:14px;text-align:left;font-size:13px;color:var(--sub);background:var(--inset);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+    .history[hidden]{display:none}
+    .history strong{display:block;margin-bottom:4px;color:var(--text)}
+    .history ol{margin:0;padding:0;list-style:none}
+    .history li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;padding:6px 0;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+    .result-info .history{grid-column:1/-1}
+    .start-card .history{margin:0 0 18px}
   </style>
 </head>
 <body>
@@ -427,7 +438,9 @@
           <div class="bd-item">Phần II (3 câu Đ/S)<strong id="resP2">0,0 / 3,0 đ</strong></div>
           <div class="bd-item">Số câu đúng hoàn toàn<strong id="resFull">0 / 19</strong></div>
           <div class="bd-item">Câu cần xem lại<strong id="resWrong">0 câu</strong></div>
+          <div class="bd-item bd-wide">Thời gian làm bài<strong id="resUsed">—</strong></div>
         </div>
+        <div class="history" id="resHistory" hidden></div>
       </div>
     </div>
 
@@ -502,6 +515,7 @@
         <div><b>19</b>câu hỏi</div><div><b>45</b>phút</div><div><b>7,0</b>điểm</div>
       </div>
       <p class="start-hint" id="startHint"></p>
+      <div class="history" id="startHistory" hidden></div>
       <button class="ic start-btn" id="startBtn" type="button">Bắt đầu làm bài</button>
       <button class="btn start-alt" id="startStudyBtn" type="button">Ôn tập không tính giờ</button>
     </div>
@@ -892,6 +906,7 @@
         document.getElementById("flaggedCount").textContent = Object.values(state.flagged).filter(Boolean).length;
 
         renderStartGate();
+        renderHistory();
 
         const scoreEl = document.getElementById("statScore");
         if (state.submitted || state.mode === "study") {
@@ -945,6 +960,42 @@
         } else {
           banner.classList.remove("show");
         }
+      }
+
+      const HISTORY_KEY = "tin10_ma122_history_v1";
+
+      function fmtUsed(sec) {
+        const m = Math.floor(sec / 60), s = sec % 60;
+        return (m ? m + " phút " : "") + s + " giây";
+      }
+
+      function loadHistory() {
+        try {
+          const list = JSON.parse(localStorage.getItem(HISTORY_KEY));
+          return Array.isArray(list) ? list : [];
+        } catch (e) { return []; }
+      }
+
+      function recordAttempt() {
+        const used = EXAM_SECONDS - state.timeLeft;
+        if (state.mode !== "exam" || used <= 0) return;
+        const list = loadHistory();
+        list.unshift({ at: Date.now(), used, score: calcTotals().total });
+        try { localStorage.setItem(HISTORY_KEY, JSON.stringify(list.slice(0, 5))); } catch (e) {}
+      }
+
+      function renderHistory() {
+        const rows = loadHistory().map(r => {
+          const when = new Date(r.at).toLocaleString("vi-VN", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+          return `<li><span>${when}</span><span>${fmtUsed(Number(r.used))} • ${fmtPts(Number(r.score))}đ</span></li>`;
+        }).join("");
+        ["resHistory", "startHistory"].forEach(id => {
+          const el = document.getElementById(id);
+          el.hidden = !rows;
+          el.innerHTML = rows ? "<strong>Các lần thi thử gần đây</strong><ol>" + rows + "</ol>" : "";
+        });
+        const used = EXAM_SECONDS - state.timeLeft;
+        document.getElementById("resUsed").textContent = used > 0 ? fmtUsed(used) : "Không tính giờ";
       }
 
       function renderStartGate() {
@@ -1158,6 +1209,7 @@
       function finishSubmit() {
         state.submitted = true;
         state.timerRunning = false;
+        recordAttempt();
         saveState();
         renderAll();
         window.scrollTo({ top: 0, behavior: "smooth" });
@@ -1167,18 +1219,25 @@
 
       function startTimer() {
         clearInterval(timerHandle);
-        timerHandle = setInterval(() => {
-          if (!state.began || state.mode !== "exam" || !state.timerRunning || state.submitted) return;
-          if (state.timeLeft > 0) {
-            state.timeLeft--;
-            document.getElementById("statTimer").textContent = fmtTime(state.timeLeft);
-            if (state.timeLeft % 15 === 0) saveState();
-          } else {
+        let last = null; // mốc thời gian thật của lần đếm trước
+        const tick = () => {
+          if (!state.began || state.mode !== "exam" || !state.timerRunning || state.submitted) { last = null; return; }
+          const now = Date.now();
+          if (last === null) { last = now; return; }
+          const passed = Math.floor((now - last) / 1000);
+          if (passed < 1) return;
+          last += passed * 1000;
+          state.timeLeft = Math.max(0, state.timeLeft - passed);
+          document.getElementById("statTimer").textContent = fmtTime(state.timeLeft);
+          saveState();
+          if (state.timeLeft === 0) {
             state.timerRunning = false;
             submitExam(true);
             showToast("Hết giờ làm bài 45 phút! Hệ thống đã tự động chấm điểm.");
           }
-        }, 1000);
+        };
+        timerHandle = setInterval(tick, 250);
+        document.addEventListener("visibilitychange", tick);
       }
 
       // Event Delegation for Question Container

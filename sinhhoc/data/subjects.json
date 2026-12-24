@@ -1,0 +1,69 @@
+{
+  "subject": "Sinh học 10",
+  "title": "Ôn tập cuối Học kì I – Khối 10",
+  "curriculum": "Chương trình GDPT 2018 (Việt Nam)",
+  "topics": [
+    {
+      "id": "T01",
+      "name": "Các cấp độ tổ chức sống",
+      "question_count": 2,
+      "types": [
+        "multiple_choice"
+      ]
+    },
+    {
+      "id": "T02",
+      "name": "Cấu tạo tế bào",
+      "question_count": 11,
+      "types": [
+        "multiple_choice",
+        "short_answer",
+        "true_false"
+      ]
+    },
+    {
+      "id": "T03",
+      "name": "Giới thiệu chung về thế giới sống",
+      "question_count": 4,
+      "types": [
+        "multiple_choice"
+      ]
+    },
+    {
+      "id": "T04",
+      "name": "Thành phần hóa học của tế bào",
+      "question_count": 5,
+      "types": [
+        "multiple_choice",
+        "true_false"
+      ]
+    },
+    {
+      "id": "T05",
+      "name": "Thực hành thí nghiệm sinh học",
+      "question_count": 8,
+      "types": [
+        "multiple_choice",
+        "short_answer",
+        "true_false"
+      ]
+    },
+    {
+      "id": "T06",
+      "name": "Trao đổi chất qua màng",
+      "question_count": 5,
+      "types": [
+        "multiple_choice",
+        "short_answer"
+      ]
+    },
+    {
+      "id": "T07",
+      "name": "Truyền tin tế bào",
+      "question_count": 5,
+      "types": [
+        "short_answer"
+      ]
+    }
+  ]
+}

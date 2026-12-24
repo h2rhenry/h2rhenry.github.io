@@ -1,0 +1,48 @@
+{
+  "project": "BIOLOGY 10 – FINAL EXAM PREPARATION",
+  "version": "1.0.0",
+  "source_document": "ONTAPHK1KHOI10CODAPAN.pdf",
+  "source_pages": 12,
+  "data_audit": {
+    "total_questions": 40,
+    "multiple_choice_count": 24,
+    "short_answer_count": 12,
+    "true_false_count": 4,
+    "true_false_statements_count": 16,
+    "images_extracted": [
+      "assets/images/sa_q3_transport.png",
+      "assets/images/sa_q10_signaling.png",
+      "assets/images/tf_q2_animal_cell.png"
+    ],
+    "omitted_sections": [
+      "Phần II. Tự luận (đã được lược bỏ trong file PDF nguồn)"
+    ],
+    "scoring_verification": "NEEDS_VERIFICATION — File PDF nguồn không quy định thang điểm chi tiết; đề thi thử 101/102/103 dùng thang điểm tham khảo 10.0 chuẩn GDPT 2018.",
+    "photo_cross_check_notes": [
+      "BIO_MC_001 (Câu 1): PDF đáp án B; ảnh chụp chưa khoanh.",
+      "BIO_MC_006 (Câu 6): PDF đáp án B; ảnh chụp chưa khoanh.",
+      "BIO_MC_016 (Câu 16): PDF đáp án B (chính xác); ảnh chụp có gạch chéo nhỏ ở C, không khoanh B."
+    ]
+  },
+  "grading_rules": {
+    "multiple_choice": {
+      "per_question": 0.25,
+      "rule": "Đúng: +0.25đ | Sai/Bỏ trống: 0đ"
+    },
+    "short_answer": {
+      "per_question": 0.25,
+      "rule": "Đúng (khớp chuẩn hóa khoảng trắng/đáp án tương đương): +0.25đ | Sai/Bỏ trống: 0đ"
+    },
+    "true_false": {
+      "per_question": 1.0,
+      "tiers": {
+        "0": 0.0,
+        "1": 0.1,
+        "2": 0.25,
+        "3": 0.5,
+        "4": 1.0
+      },
+      "rule": "Đúng 1 ý: 0.10đ | 2 ý: 0.25đ | 3 ý: 0.50đ | 4 ý: 1.00đ"
+    }
+  }
+}

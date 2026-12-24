@@ -32,7 +32,8 @@ const BioAnalytics = (() => {
     const byType = {
       multiple_choice: { ok: 0, total: 0 },
       true_false: { ok: 0, total: 0 },
-      short_answer: { ok: 0, total: 0 }
+      short_answer: { ok: 0, total: 0 },
+      essay: { ok: 0, total: 0 }
     };
     // By topic
     const byTopic = {};
@@ -132,11 +133,11 @@ const BioAnalytics = (() => {
       charts.push(new Chart(c2, {
         type: "bar",
         data: {
-          labels: ["Trắc nghiệm", "Đúng / Sai", "Trả lời ngắn"],
+          labels: ["Trắc nghiệm", "Đúng / Sai", "Trả lời ngắn", "Tự luận"],
           datasets: [{
             label: "Tỷ lệ đúng (%)",
-            data: [pct(st.byType.multiple_choice), pct(st.byType.true_false), pct(st.byType.short_answer)],
-            backgroundColor: ["#1769AA", "#E6A23C", "#16A36A"],
+            data: [pct(st.byType.multiple_choice), pct(st.byType.true_false), pct(st.byType.short_answer), pct(st.byType.essay)],
+            backgroundColor: ["#1769AA", "#E6A23C", "#16A36A", "#48A9E8"],
             borderRadius: 8
           }]
         },

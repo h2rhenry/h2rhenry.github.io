@@ -101,10 +101,71 @@ const BioGrading = (() => {
     };
   }
 
+
+  function stripVietnamese(str) {
+    if (str === null || str === undefined) return "";
+    return String(str)
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/đ/g, "d")
+      .replace(/[^a-z0-9\s\-–μ]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function gradeEssay(question, userAnswer) {
+    const raw = userAnswer !== null && userAnswer !== undefined ? String(userAnswer).trim() : "";
+    const answered = raw.length > 0;
+    const norm = stripVietnamese(raw);
+    const items = question.rubric_items || [];
+    let score = 0;
+    let hitCount = 0;
+
+    const rubricResults = items.map((item) => {
+      const kws = (item.keywords || []).map(stripVietnamese);
+      const matchedKws = kws.filter((kw) => kw && norm.includes(kw));
+      const hit = answered && matchedKws.length >= (item.min_hits || 1);
+      if (hit) {
+        score += item.weight || 0;
+        hitCount += 1;
+      }
+      return {
+        id: item.id,
+        label: item.label,
+        weight: item.weight || 0,
+        hit,
+        matchedCount: matchedKws.length,
+        minHits: item.min_hits || 1
+      };
+    });
+
+    const maxScore = question.max_score ?? 1.0;
+    const finalScore = Math.min(maxScore, Math.round(score * 100) / 100);
+    const pct = maxScore > 0 ? Math.round((finalScore / maxScore) * 100) : 0;
+    const isFullCorrect = hitCount === items.length && items.length > 0;
+
+    return {
+      questionId: question.id,
+      type: "essay",
+      answered,
+      isCorrect: pct >= 70,
+      isFullCorrect,
+      score: finalScore,
+      maxScore,
+      pct,
+      hitCount,
+      totalRubric: items.length,
+      rubricResults,
+      userAnswer: answered ? raw : null
+    };
+  }
+
   function gradeQuestion(question, userAnswer) {
     if (question.type === "multiple_choice") return gradeMultipleChoice(question, userAnswer);
     if (question.type === "short_answer") return gradeShortAnswer(question, userAnswer);
     if (question.type === "true_false") return gradeTrueFalse(question, userAnswer);
+    if (question.type === "essay") return gradeEssay(question, userAnswer);
     throw new Error(`Unsupported question type: ${question.type}`);
   }
 
@@ -233,6 +294,8 @@ const BioGrading = (() => {
     gradeMultipleChoice,
     gradeShortAnswer,
     gradeTrueFalse,
+    gradeEssay,
+    stripVietnamese,
     gradeQuestion,
     gradeExam,
     playTone

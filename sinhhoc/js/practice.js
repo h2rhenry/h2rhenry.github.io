@@ -24,6 +24,7 @@ const BioPractice = (() => {
       if (state.mode === "multiple_choice" && q.type !== "multiple_choice") return false;
       if (state.mode === "true_false" && q.type !== "true_false") return false;
       if (state.mode === "short_answer" && q.type !== "short_answer") return false;
+      if (state.mode === "essay" && q.type !== "essay") return false;
       if (state.mode === "mistakes") {
         const m = store.mistakes[q.id];
         if (!m || m.wrongCount <= 0 || m.resolved) return false;
@@ -75,10 +76,11 @@ const BioPractice = (() => {
     const bookmarkCount = store.bookmarks.length;
 
     const tabs = [
-      { id: "all", label: "Tất cả (40)" },
+      { id: "all", label: "Tất cả (46)" },
       { id: "multiple_choice", label: "Trắc nghiệm (24)" },
       { id: "true_false", label: "Đúng / Sai (4)" },
       { id: "short_answer", label: "Trả lời ngắn (12)" },
+      { id: "essay", label: "Tự luận (6)" },
       { id: "mistakes", label: `Câu sai (${mistakeCount})` },
       { id: "bookmarks", label: `Yêu thích (${bookmarkCount})` }
     ];
@@ -138,6 +140,8 @@ const BioPractice = (() => {
       ? `<span class="badge badge-blue">Trắc nghiệm nhiều lựa chọn</span>`
       : q.type === "true_false"
       ? `<span class="badge badge-orange">Đúng / Sai (4 ý)</span>`
+      : q.type === "essay"
+      ? `<span class="badge badge-blue">Tự luận</span>`
       : `<span class="badge badge-green">Trả lời ngắn</span>`;
 
     const diffLabel = q.difficulty === "easy" ? "Cơ bản" : q.difficulty === "hard" ? "Vận dụng" : "Thông hiểu";
@@ -194,22 +198,48 @@ const BioPractice = (() => {
           <input type="text" id="practiceSaInput" class="input-field sa-input" value="${BioApp.escapeHtml(ans || "")}" placeholder="${q.placeholder || "Nhập đáp án của bạn..."}" ${res && instant ? "disabled" : ""}>
           <button type="button" class="btn btn-primary" id="practiceCheckBtn" ${res && instant ? "disabled" : ""}>Kiểm tra</button>
         </div>`;
+    } else if (q.type === "essay") {
+      bodyHtml += `
+        <div>
+          <textarea id="practiceEssayInput" class="essay-textarea" placeholder="Nhập câu trả lời tự luận của bạn tại đây (đầy đủ các ý chính)..." ${res && instant ? "disabled" : ""}>${BioApp.escapeHtml(ans || "")}</textarea>
+          <div class="mt-1" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <button type="button" class="btn btn-primary" id="practiceCheckBtn" ${res && instant ? "disabled" : ""}>Chấm theo đáp án mẫu</button>
+            <span class="text-small text-muted">Chấm tự động theo ý chính bám sát đáp án gốc trong <strong>sinh.doc</strong> (trang 6).</span>
+          </div>
+        </div>`;
     }
 
     let feedbackHtml = "";
     if (res && instant) {
-      const boxCls = res.isFullCorrect ? "success" : "error";
-      const heading = q.type === "true_false"
-        ? `Kết quả: đúng ${res.correctCount}/${res.totalStatements} ý (${res.score.toFixed(2)}/${res.maxScore.toFixed(2)} điểm)`
-        : res.isFullCorrect
-        ? "Chính xác! Rất tốt."
-        : `Chưa chính xác. Đáp án chuẩn: ${q.type === "multiple_choice" ? q.correct_answer : q.accepted_answers.slice(0, 2).join(" hoặc ")}`;
+      if (q.type === "essay") {
+        const boxCls = res.pct >= 70 ? "success" : "error";
+        const rubricHtml = (res.rubricResults || []).map((ri) => `
+          <div class="rubric-item ${ri.hit ? "hit" : "miss"}">
+            <span><strong>${ri.hit ? "✓ Đạt" : "✗ Thiếu"}:</strong> ${BioApp.escapeHtml(ri.label)}</span>
+            <span class="font-mono" style="font-weight:700;white-space:nowrap;">${ri.hit ? ri.weight.toFixed(2) : "0.00"}/${ri.weight.toFixed(2)}đ</span>
+          </div>`).join("");
+        feedbackHtml = `
+          <div class="explanation-box ${boxCls}">
+            <strong>Kết quả chấm ý chính: ${res.hitCount}/${res.totalRubric} ý • Điểm ước tính ${res.score.toFixed(2)}/${res.maxScore.toFixed(2)}đ (${res.pct}%)</strong>
+            <div class="rubric-list">${rubricHtml}</div>
+          </div>
+          <div class="sample-answer-box">
+            <strong>Đáp án mẫu gốc (sinh.doc – trang 6):</strong>${BioApp.escapeHtml(q.sample_answer)}
+          </div>`;
+      } else {
+        const boxCls = res.isFullCorrect ? "success" : "error";
+        const heading = q.type === "true_false"
+          ? `Kết quả: đúng ${res.correctCount}/${res.totalStatements} ý (${res.score.toFixed(2)}/${res.maxScore.toFixed(2)} điểm)`
+          : res.isFullCorrect
+          ? "Chính xác! Rất tốt."
+          : `Chưa chính xác. Đáp án chuẩn: ${q.type === "multiple_choice" ? q.correct_answer : q.accepted_answers.slice(0, 2).join(" hoặc ")}`;
 
-      feedbackHtml = `
-        <div class="explanation-box ${boxCls}">
-          <strong>${heading}</strong>
-          ${q.type !== "true_false" ? `<div>${BioApp.escapeHtml(q.explanation)}</div>` : ""}
-        </div>`;
+        feedbackHtml = `
+          <div class="explanation-box ${boxCls}">
+            <strong>${heading}</strong>
+            ${q.type !== "true_false" ? `<div>${BioApp.escapeHtml(q.explanation)}</div>` : ""}
+          </div>`;
+      }
     } else if (res && !instant) {
       feedbackHtml = `<div class="explanation-box"><strong>Đã ghi nhận câu trả lời.</strong> Chế độ hiển thị đáp án ngay đang tắt (bật lại ở thanh công cụ nếu muốn xem giải thích).</div>`;
     }
@@ -303,6 +333,10 @@ const BioPractice = (() => {
       const inp = document.getElementById("practiceSaInput");
       if (inp) state.answers[q.id] = inp.value;
     }
+    if (q.type === "essay") {
+      const inp = document.getElementById("practiceEssayInput");
+      if (inp) state.answers[q.id] = inp.value;
+    }
     const res = BioGrading.gradeQuestion(q, state.answers[q.id]);
     if (!res.answered) {
       BioApp.toast("Vui lòng chọn hoặc nhập câu trả lời trước khi kiểm tra.", "warning");
@@ -313,12 +347,12 @@ const BioPractice = (() => {
       questionId: q.id,
       type: q.type,
       topic: q.topic,
-      isCorrect: res.isFullCorrect,
+      isCorrect: q.type === "essay" ? res.isCorrect : res.isFullCorrect,
       score: res.score,
       maxScore: res.maxScore,
       userAnswer: res.userAnswer
     });
-    BioGrading.playTone(res.isFullCorrect ? "correct" : "wrong");
+    BioGrading.playTone((q.type === "essay" ? res.isCorrect : res.isFullCorrect) ? "correct" : "wrong");
     BioApp.refreshDashboardIfNeeded();
     render();
   }

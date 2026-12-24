@@ -59,7 +59,7 @@ const BioSettings = (() => {
         <div class="card-header"><h3 class="card-title">Thông tin nền tảng & Kiểm định dữ liệu</h3></div>
         <div class="grid-3">
           <div class="list-item"><div class="list-item-main"><strong>Nguồn đề chính thức</strong><span>${meta.source_document} (${meta.source_pages} trang)</span></div></div>
-          <div class="list-item"><div class="list-item-main"><strong>Ngân hàng câu hỏi</strong><span>${meta.data_audit.total_questions} câu khách quan (${meta.data_audit.multiple_choice_count} TN • ${meta.data_audit.true_false_count} Đ/S • ${meta.data_audit.short_answer_count} TLN)</span></div></div>
+          <div class="list-item"><div class="list-item-main"><strong>Ngân hàng câu hỏi</strong><span>${meta.data_audit.total_questions} câu (${meta.data_audit.multiple_choice_count} TN • ${meta.data_audit.true_false_count} Đ/S • ${meta.data_audit.short_answer_count} TLN • ${meta.data_audit.essay_count || 0} Tự luận)</span></div></div>
           <div class="list-item"><div class="list-item-main"><strong>Phiên bản dữ liệu</strong><span>v${meta.version} • Không cần đăng nhập</span></div></div>
         </div>
         <div class="notice-banner mt-2">

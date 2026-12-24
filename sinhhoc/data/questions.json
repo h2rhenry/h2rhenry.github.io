@@ -834,5 +834,340 @@
     ],
     "max_score": 1.0,
     "scoring_rule": "vn_tf_tiered"
+  },
+  {
+    "id": "BIO_ES_001",
+    "source_ref": "Phần II (Tự luận) - Câu 1 (sinh.doc, trang 6)",
+    "type": "essay",
+    "topic": "Cấu tạo tế bào",
+    "difficulty": "medium",
+    "content": "Trình bày chức năng của các thành phần sau ở tế bào nhân sơ: lông, roi, thành tế bào, tế bào chất.",
+    "sample_answer": "- Lông (pilus/fimbriae): Giúp vi khuẩn bám vào bề mặt giá thể, mô vật chủ hoặc tiếp hợp, trao đổi vật chất di truyền.\n- Roi (tiên mao): Là cơ quan giúp vi khuẩn di chuyển.\n- Thành tế bào: Quy định hình dạng tế bào, bảo vệ và giữ ổn định tế bào trước áp suất thẩm thấu.\n- Tế bào chất: nơi diễn ra nhiều phản ứng chuyển hóa vật chất và năng lượng của tế bào.",
+    "rubric_items": [
+      {
+        "id": "r1",
+        "label": "Lông (pilus/fimbriae): bám vào giá thể, mô vật chủ hoặc tiếp hợp, trao đổi vật chất di truyền.",
+        "keywords": [
+          "long",
+          "pilus",
+          "fimbriae",
+          "bam",
+          "gia the",
+          "vat chu",
+          "tiep hop",
+          "trao doi"
+        ],
+        "min_hits": 2,
+        "weight": 0.25
+      },
+      {
+        "id": "r2",
+        "label": "Roi (tiên mao): cơ quan giúp vi khuẩn di chuyển.",
+        "keywords": [
+          "roi",
+          "tien mao",
+          "di chuyen"
+        ],
+        "min_hits": 2,
+        "weight": 0.25
+      },
+      {
+        "id": "r3",
+        "label": "Thành tế bào: quy định hình dạng tế bào, bảo vệ và giữ ổn định trước áp suất thẩm thấu.",
+        "keywords": [
+          "thanh te bao",
+          "hinh dang",
+          "bao ve",
+          "ap suat tham thau",
+          "on dinh"
+        ],
+        "min_hits": 2,
+        "weight": 0.25
+      },
+      {
+        "id": "r4",
+        "label": "Tế bào chất: nơi diễn ra nhiều phản ứng chuyển hóa vật chất và năng lượng của tế bào.",
+        "keywords": [
+          "te bao chat",
+          "phan ung",
+          "chuyen hoa",
+          "vat chat",
+          "nang luong"
+        ],
+        "min_hits": 2,
+        "weight": 0.25
+      }
+    ],
+    "max_score": 1.0,
+    "scoring_rule": "essay_rubric_keywords"
+  },
+  {
+    "id": "BIO_ES_002",
+    "source_ref": "Phần II (Tự luận) - Câu 2 (sinh.doc, trang 6)",
+    "type": "essay",
+    "topic": "Cấu tạo tế bào",
+    "difficulty": "easy",
+    "content": "Trình bày đặc điểm chung của tế bào nhân sơ.",
+    "sample_answer": "- Kích thước nhỏ khoảng 1–5 μm.\n- Chưa có nhân hoàn chỉnh: Không có màng nhân bao bọc vật chất di truyền.\n- Tế bào chất đơn giản: Không có hệ thống nội màng; không có các bào quan có màng bao bọc và không có khung xương tế bào.",
+    "rubric_items": [
+      {
+        "id": "r1",
+        "label": "Kích thước nhỏ khoảng 1–5 μm.",
+        "keywords": [
+          "kich thuoc",
+          "nho",
+          "1-5",
+          "1–5",
+          "um",
+          "μm"
+        ],
+        "min_hits": 2,
+        "weight": 0.3
+      },
+      {
+        "id": "r2",
+        "label": "Chưa có nhân hoàn chỉnh (không có màng nhân bao bọc vật chất di truyền).",
+        "keywords": [
+          "chua co nhan",
+          "nhan hoan chinh",
+          "mang nhan",
+          "vat chat di truyen"
+        ],
+        "min_hits": 2,
+        "weight": 0.35
+      },
+      {
+        "id": "r3",
+        "label": "Tế bào chất đơn giản: không có hệ thống nội màng, bào quan có màng bao bọc, khung xương tế bào.",
+        "keywords": [
+          "don gian",
+          "noi mang",
+          "bao quan co mang",
+          "khung xuong te bao"
+        ],
+        "min_hits": 2,
+        "weight": 0.35
+      }
+    ],
+    "max_score": 1.0,
+    "scoring_rule": "essay_rubric_keywords"
+  },
+  {
+    "id": "BIO_ES_003",
+    "source_ref": "Phần II (Tự luận) - Câu 3 (sinh.doc, trang 6)",
+    "type": "essay",
+    "topic": "Cấu tạo tế bào",
+    "difficulty": "hard",
+    "content": "Cấu trúc của lục lạp phù hợp với chức năng của chúng như thế nào?",
+    "sample_answer": "- Lớp màng kép trơn nhẵn.\n- Hệ thống màng thylakoid xếp chồng lên nhau tạo thành các hạt grana giúp làm tăng diện tích bề mặt tiếp xúc ánh sáng; trên màng thylakoid chứa diệp lục, các sắc tố quang hợp và chuỗi truyền electron quang hợp để hấp thụ, chuyển hóa năng lượng ánh sáng thành năng lượng hóa học trong pha sáng.\n- Chất nền chứa hệ enzyme tham gia cố định CO₂ thực hiện pha tối tổng hợp carbohydrate, đồng thời chứa DNA vòng và ribosome 70S giúp lục lạp có thể tự tổng hợp một số protein riêng.",
+    "rubric_items": [
+      {
+        "id": "r1",
+        "label": "Có lớp màng kép trơn nhẵn.",
+        "keywords": [
+          "mang kep",
+          "tron nhan"
+        ],
+        "min_hits": 1,
+        "weight": 0.2
+      },
+      {
+        "id": "r2",
+        "label": "Màng thylakoid xếp chồng thành hạt grana tăng diện tích tiếp xúc ánh sáng; chứa diệp lục, sắc tố và chuỗi truyền electron thực hiện pha sáng.",
+        "keywords": [
+          "thylakoid",
+          "grana",
+          "dien tich",
+          "diep luc",
+          "anh sang",
+          "pha sang",
+          "electron"
+        ],
+        "min_hits": 3,
+        "weight": 0.4
+      },
+      {
+        "id": "r3",
+        "label": "Chất nền chứa enzyme cố định CO₂ thực hiện pha tối tổng hợp carbohydrate; có DNA vòng và ribosome 70S tự tổng hợp một số protein riêng.",
+        "keywords": [
+          "chat nen",
+          "enzyme",
+          "co2",
+          "pha toi",
+          "carbohydrate",
+          "dna vong",
+          "70s",
+          "protein"
+        ],
+        "min_hits": 3,
+        "weight": 0.4
+      }
+    ],
+    "max_score": 1.0,
+    "scoring_rule": "essay_rubric_keywords"
+  },
+  {
+    "id": "BIO_ES_004",
+    "source_ref": "Phần II (Tự luận) - Câu 4 (sinh.doc, trang 6)",
+    "type": "essay",
+    "topic": "Cấu tạo tế bào",
+    "difficulty": "hard",
+    "content": "Cấu trúc của ti thể phù hợp với chức năng của chúng như thế nào?",
+    "sample_answer": "- Màng ngoài trơn nhẵn bao bọc, màng trong gấp nếp thành các mào (cristae) làm tăng diện tích bề mặt gắn các enzyme hô hấp và phức hệ tổng hợp ATP.\n- Chất nền ti thể chứa nhiều enzyme hô hấp, ribosome, DNA/RNA... tạo môi trường thuận lợi cho các pha hô hấp tế bào (như chu trình Krebs) diễn ra hiệu quả, giải phóng và tích lũy năng lượng ATP cho tế bào.",
+    "rubric_items": [
+      {
+        "id": "r1",
+        "label": "Màng ngoài trơn nhẵn bao bọc.",
+        "keywords": [
+          "mang ngoai",
+          "tron nhan"
+        ],
+        "min_hits": 2,
+        "weight": 0.2
+      },
+      {
+        "id": "r2",
+        "label": "Màng trong gấp nếp thành các mào (cristae) tăng diện tích bề mặt gắn enzyme hô hấp và phức hệ tổng hợp ATP.",
+        "keywords": [
+          "mang trong",
+          "gap nep",
+          "mao",
+          "cristae",
+          "dien tich",
+          "enzyme ho hap",
+          "atp"
+        ],
+        "min_hits": 3,
+        "weight": 0.4
+      },
+      {
+        "id": "r3",
+        "label": "Chất nền chứa enzyme hô hấp, ribosome, DNA/RNA tạo môi trường cho hô hấp tế bào (chu trình Krebs) giải phóng năng lượng ATP.",
+        "keywords": [
+          "chat nen",
+          "enzyme",
+          "ribosome",
+          "dna",
+          "krebs",
+          "atp",
+          "ho hap"
+        ],
+        "min_hits": 3,
+        "weight": 0.4
+      }
+    ],
+    "max_score": 1.0,
+    "scoring_rule": "essay_rubric_keywords"
+  },
+  {
+    "id": "BIO_ES_005",
+    "source_ref": "Phần II (Tự luận) - Câu 5 (sinh.doc, trang 6)",
+    "type": "essay",
+    "topic": "Trao đổi chất qua màng",
+    "difficulty": "medium",
+    "content": "Nếu chất nguyên sinh trong các tế bào ở tiêu bản thí nghiệm co quá chậm thì cần phải làm gì để điều chỉnh? Giải thích lí do.",
+    "sample_answer": "- Cách điều chỉnh: Nếu chất nguyên sinh co quá chậm: Tăng nồng độ dung dịch ưu trương hoặc tăng thêm thời gian ngâm mẫu.\n- Giải thích: Sự co nguyên sinh xảy ra do nước rút từ tế bào ra môi trường ưu trương theo chênh lệch áp suất thẩm thấu. Nồng độ chất tan bên ngoài càng cao so với dịch tế bào thì nước thoát ra càng nhanh; ngược lại, giảm độ chênh lệch nồng độ sẽ làm quá trình rút nước chậm lại và bớt gắt hơn.",
+    "rubric_items": [
+      {
+        "id": "r1",
+        "label": "Cách điều chỉnh: tăng nồng độ dung dịch ưu trương hoặc tăng thêm thời gian ngâm mẫu.",
+        "keywords": [
+          "tang nong do",
+          "uu truong",
+          "thoi gian ngam",
+          "ngam mau"
+        ],
+        "min_hits": 2,
+        "weight": 0.4
+      },
+      {
+        "id": "r2",
+        "label": "Cơ chế: co nguyên sinh xảy ra do nước rút từ tế bào ra môi trường ưu trương theo chênh lệch áp suất thẩm thấu.",
+        "keywords": [
+          "nuoc rut",
+          "uu truong",
+          "tham thau",
+          "chenh lech"
+        ],
+        "min_hits": 2,
+        "weight": 0.3
+      },
+      {
+        "id": "r3",
+        "label": "Giải thích: nồng độ chất tan bên ngoài càng cao thì nước thoát ra càng nhanh (và ngược lại).",
+        "keywords": [
+          "nong do chat tan",
+          "cao",
+          "thoat ra",
+          "nhanh",
+          "cham lai"
+        ],
+        "min_hits": 2,
+        "weight": 0.3
+      }
+    ],
+    "max_score": 1.0,
+    "scoring_rule": "essay_rubric_keywords"
+  },
+  {
+    "id": "BIO_ES_006",
+    "source_ref": "Phần II (Tự luận) - Câu 6 (sinh.doc, trang 6)",
+    "type": "essay",
+    "topic": "Trao đổi chất qua màng",
+    "difficulty": "hard",
+    "content": "Tế bào co nguyên sinh thì khí khổng đóng hay mở? Giải thích.",
+    "sample_answer": "- Khí khổng sẽ đóng lại.\n- Mỗi khí khổng được cấu tạo bởi hai tế bào hình hạt đậu có đặc điểm cấu trúc không đồng đều: thành phía trong dày, còn thành phía ngoài mỏng.\n- Khi tế bào khí khổng mất nước, khối nguyên sinh chất co lại, áp suất thẩm thấu và sức trương nước giảm xuống.\n- Thành ngoài mỏng không còn bị căng ra nên co lại kéo theo thành trong dày duỗi thẳng, làm hai tế bào hạt đậu áp sát vào nhau và khép kín khe khí khổng.",
+    "rubric_items": [
+      {
+        "id": "r1",
+        "label": "Kết luận: Khí khổng sẽ đóng lại.",
+        "keywords": [
+          "dong lai",
+          "khi khong dong"
+        ],
+        "min_hits": 1,
+        "weight": 0.2
+      },
+      {
+        "id": "r2",
+        "label": "Cấu tạo hai tế bào hình hạt đậu không đồng đều: thành trong dày, thành ngoài mỏng.",
+        "keywords": [
+          "hat dau",
+          "thanh trong day",
+          "thanh ngoai mong",
+          "khong dong deu"
+        ],
+        "min_hits": 2,
+        "weight": 0.3
+      },
+      {
+        "id": "r3",
+        "label": "Khi mất nước: nguyên sinh chất co lại, áp suất thẩm thấu và sức trương nước giảm.",
+        "keywords": [
+          "mat nuoc",
+          "co lai",
+          "suc truong",
+          "tham thau",
+          "giam"
+        ],
+        "min_hits": 2,
+        "weight": 0.25
+      },
+      {
+        "id": "r4",
+        "label": "Thành ngoài mỏng co lại kéo thành trong dày duỗi thẳng, hai tế bào áp sát khép kín khe khí khổng.",
+        "keywords": [
+          "duoi thang",
+          "ap sat",
+          "khep kin",
+          "khe khi khong",
+          "khong con bi cang"
+        ],
+        "min_hits": 2,
+        "weight": 0.25
+      }
+    ],
+    "max_score": 1.0,
+    "scoring_rule": "essay_rubric_keywords"
   }
 ]

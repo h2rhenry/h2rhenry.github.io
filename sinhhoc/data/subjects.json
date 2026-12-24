@@ -14,8 +14,9 @@
     {
       "id": "T02",
       "name": "Cấu tạo tế bào",
-      "question_count": 11,
+      "question_count": 15,
       "types": [
+        "essay",
         "multiple_choice",
         "short_answer",
         "true_false"
@@ -51,8 +52,9 @@
     {
       "id": "T06",
       "name": "Trao đổi chất qua màng",
-      "question_count": 5,
+      "question_count": 7,
       "types": [
+        "essay",
         "multiple_choice",
         "short_answer"
       ]

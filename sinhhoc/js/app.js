@@ -122,7 +122,7 @@ const BioApp = (() => {
           </div>
         </div>
         <div class="hero-badge-grid">
-          <div class="hero-stat"><strong>40</strong><span>Câu hỏi gốc</span></div>
+          <div class="hero-stat"><strong>46</strong><span>Câu hỏi gốc</span></div>
           <div class="hero-stat"><strong>3</strong><span>Mã đề (101–103)</span></div>
           <div class="hero-stat"><strong>45'</strong><span>Mỗi bài thi</span></div>
           <div class="hero-stat"><strong>${progPct}%</strong><span>Tiến độ học</span></div>
@@ -130,7 +130,7 @@ const BioApp = (() => {
       </div>
 
       <div class="kpi-grid mb-3">
-        <div class="kpi-card"><span class="kpi-label">Câu đã luyện</span><span class="kpi-value">${st.questionsSolved}<span style="font-size:0.95rem;color:var(--text-muted);">/${st.totalQuestionsBank}</span></span><span class="kpi-sub">Ngân hàng 40 câu</span></div>
+        <div class="kpi-card"><span class="kpi-label">Câu đã luyện</span><span class="kpi-value">${st.questionsSolved}<span style="font-size:0.95rem;color:var(--text-muted);">/${st.totalQuestionsBank}</span></span><span class="kpi-sub">Ngân hàng 46 câu</span></div>
         <div class="kpi-card"><span class="kpi-label">Tỷ lệ trả lời đúng</span><span class="kpi-value">${st.totalPractice ? st.accuracy + "%" : "—"}</span><span class="kpi-sub">${st.totalPractice} lượt luyện</span></div>
         <div class="kpi-card"><span class="kpi-label">Tổng lượt làm bài</span><span class="kpi-value">${st.totalAttempts}</span><span class="kpi-sub">${st.totalExams} bài thi thử</span></div>
         <div class="kpi-card"><span class="kpi-label">Điểm gần nhất</span><span class="kpi-value">${st.latestScore !== null ? st.latestScore.toFixed(2) : "—"}</span><span class="kpi-sub">Thang 10.00đ</span></div>
@@ -161,6 +161,14 @@ const BioApp = (() => {
           <h3>Trắc nghiệm Trả lời ngắn</h3>
           <p class="text-small mt-1">Nhập số/dãy số trực tiếp, hỗ trợ đáp án tương đương và sơ đồ.</p>
         </div>
+      </div>
+      <div class="card card-hover mb-3" style="cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;" data-quick-mode="essay">
+        <div>
+          <span class="badge badge-blue mb-1">6 câu • Bổ sung từ sinh.doc</span>
+          <h3>Phần II – Tự luận (Chấm theo ý chính & đáp án mẫu)</h3>
+          <p class="text-small mt-1">Tự nhập bài làm cho 6 câu tự luận gốc trong file <code>sinh.doc</code> (trang 6), hệ thống tự so khớp ý chính và hiển thị nguyên văn đáp án mẫu.</p>
+        </div>
+        <span class="btn btn-primary btn-sm">Luyện tự luận →</span>
       </div>
 
       <div class="grid-2">
@@ -214,12 +222,14 @@ const BioApp = (() => {
 
     const cards = filtered.map((q) => {
       const bm = store.bookmarks.includes(q.id);
-      const tBadge = q.type === "multiple_choice" ? `<span class="badge badge-blue">Trắc nghiệm</span>` : q.type === "true_false" ? `<span class="badge badge-orange">Đúng/Sai</span>` : `<span class="badge badge-green">Trả lời ngắn</span>`;
+      const tBadge = q.type === "multiple_choice" ? `<span class="badge badge-blue">Trắc nghiệm</span>` : q.type === "true_false" ? `<span class="badge badge-orange">Đúng/Sai</span>` : q.type === "essay" ? `<span class="badge badge-blue">Tự luận</span>` : `<span class="badge badge-green">Trả lời ngắn</span>`;
       let answerHtml = "";
       if (q.type === "multiple_choice") {
         answerHtml = `<div class="text-small mt-1" style="color:var(--success);font-weight:700;">Đáp án: ${q.correct_answer}. ${escapeHtml(q.options[q.correct_answer])}</div>`;
       } else if (q.type === "short_answer") {
         answerHtml = `<div class="text-small mt-1" style="color:var(--success);font-weight:700;">Đáp án: ${escapeHtml(q.accepted_answers.slice(0, 2).join(" hoặc "))}</div>`;
+      } else if (q.type === "essay") {
+        answerHtml = `<div class="sample-answer-box" style="margin-top:8px;"><strong>Đáp án mẫu gốc:</strong>${escapeHtml(q.sample_answer)}</div>`;
       } else {
         answerHtml = `<div class="mt-1 text-small">${q.statements.map((s) => `<div><strong>${s.key})</strong> ${escapeHtml(s.text)} → <strong style="color:${s.correct_answer ? "var(--success)" : "var(--error)"}">${s.correct_answer ? "ĐÚNG" : "SAI"}</strong></div>`).join("")}</div>`;
       }
@@ -258,6 +268,7 @@ const BioApp = (() => {
               <option value="multiple_choice" ${libFilter.type === "multiple_choice" ? "selected" : ""}>Trắc nghiệm</option>
               <option value="true_false" ${libFilter.type === "true_false" ? "selected" : ""}>Đúng / Sai</option>
               <option value="short_answer" ${libFilter.type === "short_answer" ? "selected" : ""}>Trả lời ngắn</option>
+              <option value="essay" ${libFilter.type === "essay" ? "selected" : ""}>Tự luận</option>
             </select>
           </div>
           <div>

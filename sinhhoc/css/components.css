@@ -962,3 +962,62 @@
   border-top: 1px solid var(--border-light);
   flex-wrap: wrap;
 }
+
+/* Essay Questions & Rubric Grading */
+.essay-textarea {
+  width: 100%;
+  min-height: 150px;
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--border-medium);
+  background: var(--bg-input);
+  color: var(--text-primary);
+  font-size: 0.94rem;
+  line-height: 1.6;
+  resize: vertical;
+  outline: none;
+}
+.essay-textarea:focus {
+  border-color: var(--border-focus);
+  box-shadow: 0 0 0 3px rgba(23, 105, 170, 0.14);
+}
+.rubric-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+.rubric-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-light);
+  font-size: 0.86rem;
+}
+.rubric-item.hit {
+  background: var(--success-bg);
+  border-color: var(--success-border);
+}
+.rubric-item.miss {
+  background: var(--error-bg);
+  border-color: var(--error-border);
+}
+.sample-answer-box {
+  margin-top: 14px;
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-medium);
+  font-size: 0.89rem;
+  line-height: 1.65;
+  white-space: pre-line;
+  color: var(--text-primary);
+}
+.sample-answer-box strong {
+  display: block;
+  color: var(--blue-primary);
+  margin-bottom: 6px;
+}

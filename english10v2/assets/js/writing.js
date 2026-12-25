@@ -7,7 +7,7 @@ import { icon } from './icons.js';
 import { t } from './i18n.js';
 import { renderQuestionNavigator, renderMarkButton, applyMarkedFilterToCards } from './question-navigator.js';
 import { recordMistake } from './mistake-notebook.js';
-import { getGeminiKey, gradeParagraphWithGemini, renderAiFeedbackHtml, openAiTokenModal } from './ai-grader.js';
+import { getGeminiKey, gradeParagraphWithGemini, renderAiFeedbackHtml, openAiTokenModal } from './ai-grader.js?v=3.0.1';
 
 // ---------------------------------------------------------------------------
 // Text analysis: ONLY things JavaScript can measure reliably (counts, patterns).
@@ -98,7 +98,7 @@ export function sampleMatch(sampleText, userText) {
   Object.keys(seg).forEach(id => {
     cov[id] = 0; target[id] = seg[id][0] || '';
     seg[id].forEach(sg => {
-      const c = bestCoverage(sg, user, id.startsWith('reason') ? 2 : 1);
+      const c = bestCoverage(sg, user, (id.startsWith('reason') || id.startsWith('way')) ? 3 : 1);
       if (c >= cov[id]) { cov[id] = c; target[id] = sg; }
     });
   });

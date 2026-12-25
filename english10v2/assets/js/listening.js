@@ -8,60 +8,29 @@ import { t } from './i18n.js';
 import { renderQuestionNavigator, renderMarkButton, applyMarkedFilterToCards } from './question-navigator.js';
 import { recordMistake } from './mistake-notebook.js';
 
-let audioEl, playPauseBtn, seekSlider, curTimeEl, totTimeEl, replayBtn, playCounterEl;
+let ytFrame, ytOpenLink, playCounterEl;
 let onDrawerUpdateCb = null;
 
 export function stopMainAudio() {
-  if (!audioEl) return;
-  audioEl.pause();
-  audioEl.currentTime = 0;
+  if (ytFrame) ytFrame.src = '';
   state.lSessionActive = false;
-  updatePlayerUI();
 }
 
 export function updatePlayerUI() {
-  if (!audioEl) return;
-  const playing = !audioEl.paused && !audioEl.ended;
-  playPauseBtn.innerHTML = icon(playing ? 'pause' : 'play');
-  curTimeEl.textContent = fmtTime(audioEl.currentTime);
-  if (audioEl.duration > 0) {
-    seekSlider.max = audioEl.duration;
-    seekSlider.value = audioEl.currentTime;
-    totTimeEl.textContent = fmtTime(audioEl.duration);
-  }
-  if (state.lMode === 'exam' && !state.lSub) {
-    seekSlider.disabled = true;
-    const rem = Math.max(0, state.lMaxPlays - state.lPlaysUsed);
-    playPauseBtn.disabled = rem === 0 && !state.lSessionActive;
-    replayBtn.disabled = rem === 0;
-    playCounterEl.textContent = state.lSessionActive
-      ? t('listen.playingTurn', { used: state.lPlaysUsed, max: state.lMaxPlays })
-      : (rem === 0
-        ? t('listen.playsOut', { used: state.lPlaysUsed, max: state.lMaxPlays })
-        : t('listen.playsLeft', { rem, max: state.lMaxPlays }));
-    playCounterEl.classList.toggle('depleted', rem === 0 && !state.lSessionActive);
+  if (!playCounterEl) return;
+  const p = LISTEN_PASSAGES.find(x => x.id === state.lId);
+  const examLock = state.lMode === 'exam' && !state.lSub;
+  if (examLock) {
+    playCounterEl.textContent = `Thi thử · Khuyến nghị nghe tối đa ${state.lMaxPlays} lần`;
+    playCounterEl.classList.remove('depleted');
   } else {
-    seekSlider.disabled = false;
-    playPauseBtn.disabled = false;
-    replayBtn.disabled = false;
-    playCounterEl.textContent = state.lPlaysCount > 0 ? t('listen.practiceCount', { n: state.lPlaysCount }) : t('listen.unlimited');
+    playCounterEl.textContent = p?.youtubeId ? 'Phát trực tiếp từ YouTube · Không giới hạn' : t('listen.unlimited');
     playCounterEl.classList.remove('depleted');
   }
 }
 
 function tryPlayMain() {
-  if (state.lMode === 'exam' && !state.lSub && !state.lSessionActive) {
-    if (state.lPlaysUsed >= state.lMaxPlays) {
-      toast(t('listen.noPlaysToast'));
-      return;
-    }
-    state.lPlaysUsed += 1;
-    state.lSessionActive = true;
-    audioEl.currentTime = 0;
-  }
-  if (!(state.lMode === 'exam' && !state.lSub) && (audioEl.currentTime < 0.3 || audioEl.ended)) state.lPlaysCount += 1;
-  audioEl.play().catch(() => toast(t('listen.audioError')));
-  updatePlayerUI();
+  // YouTube iframe playback is controlled directly inside the embedded player.
 }
 
 export function renderListenBank() {
@@ -117,13 +86,13 @@ export function openListening(id, mode) {
   state.lPlaysCount = 0;
   state.lSessionActive = false;
 
-  audioEl.src = AUDIO_FILES[p.id];
-  audioEl.playbackRate = 1;
-  document.querySelectorAll('.speed-btn').forEach(b => b.classList.toggle('active', b.dataset.rate === '1'));
-  audioEl.load();
-  totTimeEl.textContent = p.durationLabel;
-  curTimeEl.textContent = '0:00';
-  seekSlider.value = 0;
+  if (ytFrame && p.youtubeId) {
+    const start = Number(p.youtubeStart) || 0;
+    ytFrame.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(p.youtubeId)}?rel=0${start > 0 ? `&start=${start}` : ''}`;
+  }
+  if (ytOpenLink) {
+    ytOpenLink.href = p.youtubeUrl || (p.youtubeId ? `https://www.youtube.com/watch?v=${encodeURIComponent(p.youtubeId)}` : '#');
+  }
 
   document.getElementById('listen-bank-view').classList.add('hidden');
   document.getElementById('listen-workspace-view').classList.remove('hidden');
@@ -390,44 +359,9 @@ export function submitListening() {
 
 export function initListeningModule({ onBackToBank, onDrawerUpdate }) {
   onDrawerUpdateCb = onDrawerUpdate;
-  audioEl = document.getElementById('audioEl');
-  playPauseBtn = document.getElementById('playPauseBtn');
-  seekSlider = document.getElementById('seekSlider');
-  curTimeEl = document.getElementById('curTime');
-  totTimeEl = document.getElementById('totTime');
-  replayBtn = document.getElementById('replayBtn');
+  ytFrame = document.getElementById('ytFrame');
+  ytOpenLink = document.getElementById('ytOpenLink');
   playCounterEl = document.getElementById('playCounter');
-
-  playPauseBtn.addEventListener('click', () => {
-    if (!audioEl.paused && !audioEl.ended) { audioEl.pause(); updatePlayerUI(); }
-    else tryPlayMain();
-  });
-  replayBtn.addEventListener('click', () => {
-    if (state.lMode === 'exam' && !state.lSub) {
-      if (state.lPlaysUsed >= state.lMaxPlays) { toast(t('listen.noPlaysToast')); return; }
-      audioEl.pause(); audioEl.currentTime = 0; state.lSessionActive = false; tryPlayMain();
-    } else { audioEl.currentTime = 0; tryPlayMain(); }
-  });
-  seekSlider.addEventListener('input', () => {
-    if (state.lMode === 'exam' && !state.lSub) return;
-    audioEl.currentTime = Number(seekSlider.value);
-  });
-  document.getElementById('volSlider').addEventListener('input', e => {
-    audioEl.volume = Number(e.target.value);
-    audioEl.muted = audioEl.volume === 0;
-    document.getElementById('muteBtn').innerHTML = audioEl.muted ? icon('volume-x') : icon('volume-2');
-  });
-  document.getElementById('muteBtn').addEventListener('click', () => {
-    audioEl.muted = !audioEl.muted;
-    document.getElementById('muteBtn').innerHTML = audioEl.muted ? icon('volume-x') : icon('volume-2');
-  });
-  document.querySelectorAll('.speed-btn').forEach(b => b.addEventListener('click', () => {
-    audioEl.playbackRate = Number(b.dataset.rate);
-    document.querySelectorAll('.speed-btn').forEach(x => x.classList.toggle('active', x === b));
-  }));
-  audioEl.addEventListener('timeupdate', updatePlayerUI);
-  audioEl.addEventListener('loadedmetadata', updatePlayerUI);
-  audioEl.addEventListener('ended', () => { state.lSessionActive = false; updatePlayerUI(); });
 
   document.querySelectorAll('#diffPills .diff-pill').forEach(b => b.addEventListener('click', () => {
     state.lLevel = b.dataset.level;

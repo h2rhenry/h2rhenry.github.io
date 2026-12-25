@@ -125,7 +125,7 @@ export function sanitizeHistoryEntry(e) {
   const out = {
     id: str(e.id || '', 60) || `h_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`,
     skill: e.skill,
-    title: str(e.title, 200),
+    title: str(e.title, 200).replace(/^(Paragraph|Đoạn văn):\s*\{title\}:\s*/i, '$1: ').replace(/\{title\}:?\s*/gi, ''),
     correct: num(e.correct, 0, 0, 1e5),
     total: num(e.total, 0, 0, 1e5),
     score10: num(e.score10, 0, 0, 10),

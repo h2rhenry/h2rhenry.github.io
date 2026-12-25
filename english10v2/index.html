@@ -43,7 +43,7 @@
       <div class="sb-group-label" data-i18n="sb.group.skills">Luyện kỹ năng (Units 1–5)</div>
       <button type="button" class="sb-item" data-tab="listening">
         <span class="sb-item-left"><span class="sb-ico"><i data-icon="headphones"></i></span><span class="sb-text" data-i18n="sb.listening">Listening</span></span>
-        <span class="sb-count">15</span>
+        <span class="sb-count">4</span>
       </button>
       <button type="button" class="sb-item" data-tab="reading">
         <span class="sb-item-left"><span class="sb-ico"><i data-icon="book-open"></i></span><span class="sb-text" data-i18n="sb.reading">Reading</span></span>
@@ -133,7 +133,7 @@
         <h3 class="section-title" data-i18n="dash.quickTitle">Truy cập nhanh các kỹ năng</h3>
         <div class="grid-cards grid-2x2 mb-xl">
           <div class="card">
-            <div class="badges"><span class="badge badge-unit" data-i18n="dash.cardListenMeta">15 bài · 105 câu</span><span class="badge badge-tts">2.5 pts · MP3</span></div>
+            <div class="badges"><span class="badge badge-unit" data-i18n="dash.cardListenMeta">4 bài · 56 câu</span><span class="badge badge-tts">2.5 pts · YouTube</span></div>
             <h4><i data-icon="headphones"></i>Listening (Units 1–5)</h4>
             <p class="card-desc" data-i18n="dash.cardListenDesc">Chế độ Practice tự do và Exam giới hạn lượt nghe, đếm ngược thời gian, highlight dẫn chứng transcript.</p>
             <button type="button" class="btn btn-primary btn-sm quick-nav" data-go="listening" data-i18n="dash.cardListenBtn">Vào luyện nghe →</button>
@@ -228,28 +228,13 @@
               <button type="button" class="btn btn-primary btn-sm" id="applyCfgBtn" data-i18n="listen.cfgApply">Áp dụng</button>
             </div>
 
-            <div class="player-box">
-              <audio id="audioEl" preload="metadata"></audio>
-              <div class="player-main">
-                <button type="button" class="play-btn" id="playPauseBtn" title="Play / Pause (Space)"><i data-icon="play"></i></button>
-                <div class="progress-wrap">
-                  <input type="range" id="seekSlider" class="seek-slider" min="0" max="100" value="0" step="0.1" />
-                  <div class="time-row"><span id="curTime">0:00</span><span id="totTime">0:00</span></div>
-                </div>
-                <button type="button" class="btn btn-outline btn-sm" id="replayBtn" data-i18n="listen.replay">↺ Phát lại</button>
+            <div class="player-box yt-player-box">
+              <div class="yt-frame-wrap">
+                <iframe id="ytFrame" class="yt-frame" title="Listening Audio (YouTube)" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
               </div>
-              <div class="player-controls">
-                <div class="inline-actions">
-                  <span data-i18n="listen.speed" class="lbl-muted">Tốc độ:</span>
-                  <button type="button" class="speed-btn" data-rate="0.75">0.75x</button>
-                  <button type="button" class="speed-btn active" data-rate="1">1x</button>
-                  <button type="button" class="speed-btn" data-rate="1.25">1.25x</button>
-                </div>
-                <div class="inline-actions">
-                  <button type="button" class="btn btn-outline btn-sm btn-tight" id="muteBtn" aria-label="Mute"><i data-icon="volume-2"></i></button>
-                  <input type="range" id="volSlider" min="0" max="1" step="0.05" value="1"  class="vol-slider" />
-                </div>
-                <span class="play-counter" id="playCounter">Không giới hạn lượt nghe</span>
+              <div class="player-controls yt-controls">
+                <span class="play-counter" id="playCounter">Phát trực tiếp từ YouTube</span>
+                <a id="ytOpenLink" class="btn btn-outline btn-sm" href="#" target="_blank" rel="noopener noreferrer"><i data-icon="play"></i>Mở trên YouTube ↗</a>
               </div>
             </div>
           </div>
@@ -407,6 +392,7 @@
                 <h3 id="wpTitle" class="panel-title"></h3>
                 <p id="wpDesc" class="sub-text mb-l"></p>
                 <div id="wpSamplePicker"></div>
+                <div id="wpAiBar" class="ai-bar"></div>
                 <div class="wp-timer-row">
                   <span class="timer-pill" id="wpTimer"><i data-icon="timer"></i>25:00</span>
                   <button type="button" class="btn btn-soft btn-sm" id="wpTimerBtn"></button>
@@ -434,6 +420,7 @@
                 </div>
                 <div id="wpLinkerChips" class="chip-row"></div>
               </div>
+              <div id="wpAiFeedbackHost"></div>
               <div id="wpResultHost"></div>
               <div class="panel">
                 <h3 class="panel-title"><i data-icon="library"></i> <span data-i18n="wr.samplesTitle">Bài mẫu chuẩn</span></h3>

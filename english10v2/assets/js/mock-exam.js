@@ -473,7 +473,7 @@ export function renderMockBody() {
       <div class="panel sk-listening">
         <div class="panel-head"><h3 class="mk-sec-title">${icon('headphones')} ${esc(t('mock.secListening'))} — ${esc(m.lp.title)} (Unit ${m.lp.unit})</h3></div>
         <div class="player-box">
-          <audio id="mockAudio" src="${esc(AUDIO_FILES[m.lp.id])}"></audio>
+          ${m.lp.youtubeId ? `<div class="yt-frame-wrap mb-s"><iframe class="yt-frame" src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(m.lp.youtubeId)}?rel=0" title="Mock Listening Audio" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>` : `<audio id="mockAudio" src="${esc(AUDIO_FILES[m.lp.id] || '')}"></audio>`}
           <div class="player-row">
             <button type="button" class="btn btn-primary btn-sm" id="mockPlayBtn">${esc(t('mock.playAudio'))}</button>
             <span id="mockPlayStatus" class="play-counter"></span>

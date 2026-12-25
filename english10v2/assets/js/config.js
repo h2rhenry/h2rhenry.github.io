@@ -1,6 +1,6 @@
 // ==================== APPLICATION CONFIGURATION & CONSTANTS ====================
 
-export const APP_VERSION = '2.3.0';
+export const APP_VERSION = '3.0.0';
 export const SCHEMA_VERSION = '2.1.0';
 
 // Legacy LocalStorage keys preserved for 100% backward compatibility
@@ -68,13 +68,10 @@ export const SKILLS_LIST = ['Listening', 'Reading', 'Use of English', 'Writing',
 export const RUBRIC_CRITERIA = [
   { id: 'topic', pts: 0.1, auto: 'topic' },
   { id: 'conclusion', pts: 0.1, auto: 'conclusion' },
-  { id: 'change1', pts: 0.1, auto: 'ordinal' },
-  { id: 'change2', pts: 0.1, auto: 'ordinal' },
-  { id: 'change3', pts: 0.1, auto: 'ordinal' },
-  { id: 'reason1', pts: 0.1, auto: 'reason' },
-  { id: 'reason2', pts: 0.1, auto: 'reason' },
-  { id: 'reason3', pts: 0.1, auto: 'reason' },
-  { id: 'advice', pts: 0.2, auto: 'advice' }
+  { id: 'way1', pts: 0.2, auto: 'way' },
+  { id: 'way2', pts: 0.2, auto: 'way' },
+  { id: 'way3', pts: 0.2, auto: 'way' },
+  { id: 'way4', pts: 0.2, auto: 'way' }
 ];
 export const RUBRIC_PENALTIES = [
   { id: 'linking', pts: 0.1 },

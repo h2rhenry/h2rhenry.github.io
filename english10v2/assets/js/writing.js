@@ -7,6 +7,7 @@ import { icon } from './icons.js';
 import { t } from './i18n.js';
 import { renderQuestionNavigator, renderMarkButton, applyMarkedFilterToCards } from './question-navigator.js';
 import { recordMistake } from './mistake-notebook.js';
+import { getGeminiKey, gradeParagraphWithGemini, renderAiFeedbackHtml, openAiTokenModal } from './ai-grader.js';
 
 // ---------------------------------------------------------------------------
 // Text analysis: ONLY things JavaScript can measure reliably (counts, patterns).
@@ -77,18 +78,16 @@ function bestCoverage(segment, userSents, maxWin = 2) {
 
 export function sampleSegments(sampleText) {
   const sents = sentenceSplit(sampleText);
-  const seg = { topic: [], conclusion: [], change1: [], change2: [], change3: [], reason1: [], reason2: [], reason3: [], advice: [] };
+  const seg = { topic: [], conclusion: [], way1: [], way2: [], way3: [], way4: [] };
   if (!sents.length) return seg;
   seg.topic = [sents[0]];
   if (sents.length > 1) seg.conclusion = [sents[sents.length - 1]];
   const body = sents.slice(1, sents.length > 1 ? -1 : undefined);
   const blocks = [];
   body.forEach(x => { if (ORDINAL_START.test(x) || !blocks.length) blocks.push([x]); else blocks[blocks.length - 1].push(x); });
-  for (let k = 0; k < 3 && k < blocks.length; k++) {
-    seg[`change${k + 1}`] = [blocks[k][0]];
-    seg[`reason${k + 1}`] = [blocks[k].length > 1 ? blocks[k].slice(1).join(' ') : blocks[k][0]];
+  for (let k = 0; k < 4 && k < blocks.length; k++) {
+    seg[`way${k + 1}`] = [blocks[k].join(' ')];
   }
-  seg.advice = body.filter(x => new RegExp(ADVICE_RE.source, 'i').test(x));
   return seg;
 }
 
@@ -114,12 +113,8 @@ export function criterionHint(c, a) {
   switch (c.auto) {
     case 'conclusion':
       return { state: a.hasConclusionMarker ? 'yes' : 'no', detail: '' };
-    case 'ordinal':
-      return { state: a.sequenceCount >= idx ? 'yes' : 'no', detail: t('rb.hint.seq', { n: a.sequenceCount }) };
-    case 'reason':
-      return { state: a.reasonCount >= idx ? 'yes' : 'no', detail: t('rb.hint.reasonCount', { n: a.reasonCount }) };
-    case 'advice':
-      return { state: a.adviceCount >= 1 ? 'yes' : 'no', detail: t('rb.hint.adviceCount', { n: a.adviceCount }) };
+    case 'way':
+      return { state: a.sequenceCount >= idx ? 'yes' : 'no', detail: t('rb.hint.wayCount', { n: a.sequenceCount }) };
     default:
       return { state: 'manual', detail: a.firstSentence ? `“${a.firstSentence.slice(0, 110)}${a.firstSentence.length > 110 ? '…' : ''}”` : '' };
   }
@@ -557,6 +552,7 @@ function renderParagraphResult() {
 
   ta.readOnly = res.submitted || !Number.isInteger(res.sampleIdx);
   renderSamplePicker();
+  renderAiBar();
   document.getElementById('wpSubmitBtn').classList.toggle('hidden', res.submitted);
   document.getElementById('wpEditBtn').classList.toggle('hidden', !res.submitted);
   document.getElementById('wpClearBtn').disabled = res.submitted;
@@ -787,4 +783,68 @@ export function initWritingModule() {
   });
   document.getElementById('wpTimerResetBtn').addEventListener('click', resetWpTimer);
   resetWpTimer();
+}
+
+
+// ---------------------------------------------------------------------------
+// Google AI (Gemini) Paragraph Grading UI (token stored strictly in localStorage)
+// ---------------------------------------------------------------------------
+const lastAiFeedback = {};
+
+function renderAiBar() {
+  const bar = document.getElementById('wpAiBar');
+  const fbHost = document.getElementById('wpAiFeedbackHost');
+  if (!bar) return;
+  const wp = currentPrompt();
+  const res = resultFor(wp.id);
+  const hasKey = Boolean(getGeminiKey());
+  if (fbHost) fbHost.innerHTML = renderAiFeedbackHtml(lastAiFeedback[wp.id] || null);
+  bar.innerHTML = `
+    <span class="ai-status-pill ${hasKey ? 'ok' : 'off'}">${icon(hasKey ? 'shield-check' : 'lock')} ${esc(hasKey ? t('ai.hasKey') : t('ai.noKey'))}</span>
+    <div class="ai-bar-actions">
+      <button type="button" class="btn btn-outline btn-sm" id="wpAiTokenBtn">${icon('settings')} ${esc(t('ai.tokenBtn'))}</button>
+      <button type="button" class="btn btn-primary btn-sm" id="wpAiGradeBtn">${icon('sparkles')} ${esc(t('ai.gradeBtn'))}</button>
+    </div>`;
+
+  bar.querySelector('#wpAiTokenBtn')?.addEventListener('click', () => {
+    openAiTokenModal(() => renderAiBar());
+  });
+  bar.querySelector('#wpAiGradeBtn')?.addEventListener('click', async () => {
+    if (!getGeminiKey()) {
+      openAiTokenModal(() => renderAiBar());
+      return;
+    }
+    const ta = document.getElementById('wpTextarea');
+    const text = (ta?.value || '').trim();
+    if (!text) { toast('Hãy viết đoạn văn trước khi chấm bằng AI.'); return; }
+    const btn = bar.querySelector('#wpAiGradeBtn');
+    const prevHtml = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = `${icon('sparkles')} ${esc(t('ai.grading'))}`;
+    try {
+      const a = analyzeText(text);
+      const smp = chosenSample(wp, res);
+      const aiRes = await gradeParagraphWithGemini({
+        promptTitle: wp.title,
+        promptDesc: wp.prompt || wp.desc || '',
+        userText: text,
+        sampleText: smp ? smp.text : '',
+        wordCount: a.words
+      });
+      lastAiFeedback[wp.id] = aiRes;
+      res.submitted = true;
+      res.picks = aiRes.picks;
+      res.linkPick = aiRes.linkPick;
+      res.errors = aiRes.errors;
+      res.rated = true;
+      if (fbHost) fbHost.innerHTML = renderAiFeedbackHtml(aiRes);
+      renderParagraphResult();
+      toast(t('ai.doneToast'));
+    } catch (err) {
+      toast(err.message || 'Lỗi khi chấm bằng AI.');
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = prevHtml;
+    }
+  });
 }

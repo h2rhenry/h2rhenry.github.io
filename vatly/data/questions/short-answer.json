@@ -1,0 +1,398 @@
+[
+  {
+    "id": "sa_d1_01",
+    "source": "Ôn tập 1",
+    "type": "short-answer",
+    "maxScore": 0.25,
+    "groupId": "de1_sa_g1",
+    "sharedContext": "Sử dụng dữ liệu sau để trả lời 2 câu liên tiếp: Một người đi bộ đi với tốc độ không đổi dọc theo nửa đường tròn có bán kính 5,0 m với thời gian đi là 6,0 s, từ A đến B như hình sau. Lấy π = 3,14.",
+    "image": "data/assets/de1_sa12_semicircle.png",
+    "question": "Khi đó, độ lớn độ dịch chuyển của người này là bao nhiêu cm? (kết quả làm tròn đến chữ số hàng đơn vị).",
+    "answer": "1000",
+    "acceptedAnswers": [
+      "1000",
+      "1000 cm",
+      "1000cm"
+    ],
+    "unit": "cm",
+    "explanation": "Độ lớn độ dịch chuyển bằng đường kính nửa đường tròn: d = 2R = 2 × 5,0 = 10 m = 1000 cm."
+  },
+  {
+    "id": "sa_d1_02",
+    "source": "Ôn tập 1",
+    "type": "short-answer",
+    "maxScore": 0.25,
+    "groupId": "de1_sa_g1",
+    "sharedContext": "Sử dụng dữ liệu sau để trả lời 2 câu liên tiếp: Một người đi bộ đi với tốc độ không đổi dọc theo nửa đường tròn có bán kính 5,0 m với thời gian đi là 6,0 s, từ A đến B như hình sau. Lấy π = 3,14.",
+    "image": "data/assets/de1_sa12_semicircle.png",
+    "question": "Tốc độ trung bình của người này bằng bao nhiêu m/s? (kết quả làm tròn đến chữ số hàng phần trăm).",
+    "answer": "2,62",
+    "acceptedAnswers": [
+      "2,62",
+      "2.62",
+      "2,62 m/s",
+      "2.62 m/s"
+    ],
+    "unit": "m/s",
+    "explanation": "s = π·R = 3,14 × 5 = 15,7 m; v_tb = s/t = 15,7 / 6 ≈ 2,62 m/s."
+  },
+  {
+    "id": "sa_d1_03",
+    "source": "Ôn tập 1",
+    "type": "short-answer",
+    "maxScore": 0.25,
+    "groupId": "de1_sa_g2",
+    "sharedContext": "Sử dụng dữ liệu sau để trả lời 2 câu liên tiếp: Lúc t₁ = 0 s một ô tô hãm phanh chuyển động thẳng chậm dần đều để dừng lại với phương trình vận tốc v = 20 − 2t, trong đó v tính bằng mét/giây (m/s) và t tính bằng giây (s). Chọn chiều dương là chiều chuyển động của ô tô.",
+    "question": "Gia tốc của ô tô trong khi hãm phanh bằng bao nhiêu m/s²? (kết quả làm tròn đến chữ số hàng đơn vị).",
+    "answer": "-2",
+    "acceptedAnswers": [
+      "-2",
+      "-2 m/s2",
+      "-2 m/s²"
+    ],
+    "unit": "m/s²",
+    "explanation": "So sánh v = v₀ + a·t với v = 20 − 2t ⇒ a = −2 m/s²."
+  },
+  {
+    "id": "sa_d1_04",
+    "source": "Ôn tập 1",
+    "type": "short-answer",
+    "maxScore": 0.25,
+    "groupId": "de1_sa_g2",
+    "sharedContext": "Sử dụng dữ liệu sau để trả lời 2 câu liên tiếp: Lúc t₁ = 0 s một ô tô hãm phanh chuyển động thẳng chậm dần đều để dừng lại với phương trình vận tốc v = 20 − 2t, trong đó v tính bằng mét/giây (m/s) và t tính bằng giây (s). Chọn chiều dương là chiều chuyển động của ô tô.",
+    "question": "Quãng đường ô tô đi được từ lúc t₁ = 0 s đến lúc t₂ = 5 s là bao nhiêu centimét (cm)? (kết quả làm tròn đến chữ số hàng đơn vị).",
+    "answer": "7500",
+    "acceptedAnswers": [
+      "7500",
+      "7500 cm",
+      "7500cm"
+    ],
+    "unit": "cm",
+    "explanation": "s = v₀·t + ½·a·t² = 20×5 + ½×(−2)×5² = 100 − 25 = 75 m = 7500 cm."
+  },
+  {
+    "id": "sa_d1_05",
+    "source": "Ôn tập 1",
+    "type": "short-answer",
+    "maxScore": 0.25,
+    "groupId": "de1_sa_g3",
+    "sharedContext": "Sử dụng dữ liệu sau để trả lời 2 câu liên tiếp: Một vật có khối lượng m₁ = 2 kg đang chuyển động về phía trước với vận tốc 2 m/s va chạm với vật m₂ = 1 kg đang đứng yên. Ngay sau khi va chạm vật thứ nhất bị bật ngược trở lại với tốc độ 0,5 m/s. Cho thời gian mà hai vật va chạm là 0,04 s. Chọn chiều dương là chiều chuyển động ban đầu của vật một.",
+    "question": "Sau va chạm độ lớn gia tốc của vật một bằng bao nhiêu m/s²? (kết quả làm tròn đến chữ số hàng phần mười).",
+    "answer": "62,5",
+    "acceptedAnswers": [
+      "62,5",
+      "62.5",
+      "62,5 m/s2",
+      "62,5 m/s²"
+    ],
+    "unit": "m/s²",
+    "explanation": "a₁ = (v₁' − v₁)/Δt = (−0,5 − 2)/0,04 = −62,5 m/s² ⇒ |a₁| = 62,5 m/s²."
+  },
+  {
+    "id": "sa_d1_06",
+    "source": "Ôn tập 1",
+    "type": "short-answer",
+    "maxScore": 0.25,
+    "groupId": "de1_sa_g3",
+    "sharedContext": "Sử dụng dữ liệu sau để trả lời 2 câu liên tiếp: Một vật có khối lượng m₁ = 2 kg đang chuyển động về phía trước với vận tốc 2 m/s va chạm với vật m₂ = 1 kg đang đứng yên. Ngay sau khi va chạm vật thứ nhất bị bật ngược trở lại với tốc độ 0,5 m/s. Cho thời gian mà hai vật va chạm là 0,04 s. Chọn chiều dương là chiều chuyển động ban đầu của vật một.",
+    "question": "Sau va chạm vật thứ hai chuyển động với vận tốc v₂ có giá trị bằng bao nhiêu m/s? (kết quả làm tròn đến chữ số hàng đơn vị).",
+    "answer": "5",
+    "acceptedAnswers": [
+      "5",
+      "5 m/s",
+      "5m/s"
+    ],
+    "unit": "m/s",
+    "explanation": "Theo định luật 3 Newton: m₁a₁ = −m₂a₂ ⇒ 2×62,5 = 1×(v₂/0,04) ⇒ v₂ = 5 m/s."
+  },
+  {
+    "id": "sa_d1_07",
+    "source": "Ôn tập 1",
+    "type": "short-answer",
+    "maxScore": 0.25,
+    "groupId": "de1_sa_g4",
+    "sharedContext": "Sử dụng dữ liệu sau để trả lời 2 câu liên tiếp: Một người dùng búa để nhổ một chiếc đinh như hình vẽ bên dưới. Khi người ấy tác dụng một lực F = 100 N vào đầu búa thì đinh bắt đầu chuyển động. Trục quay của búa là trục vuông góc với mặt phẳng hình vẽ và đi qua điểm tiếp xúc của búa với mặt phẳng nằm ngang.",
+    "image": "data/assets/de1_sa78_hammer.png",
+    "question": "Moment của lực F tác dụng vào đầu búa bằng bao nhiêu N.m? (kết quả làm tròn đến chữ số hàng đơn vị).",
+    "answer": "20",
+    "acceptedAnswers": [
+      "20",
+      "20 N.m",
+      "20 Nm"
+    ],
+    "unit": "N.m",
+    "explanation": "M = F·d = 100 × 0,2 = 20 N.m."
+  },
+  {
+    "id": "sa_d1_08",
+    "source": "Ôn tập 1",
+    "type": "short-answer",
+    "maxScore": 0.25,
+    "groupId": "de1_sa_g4",
+    "sharedContext": "Sử dụng dữ liệu sau để trả lời 2 câu liên tiếp: Một người dùng búa để nhổ một chiếc đinh như hình vẽ bên dưới. Khi người ấy tác dụng một lực F = 100 N vào đầu búa thì đinh bắt đầu chuyển động. Trục quay của búa là trục vuông góc với mặt phẳng hình vẽ và đi qua điểm tiếp xúc của búa với mặt phẳng nằm ngang.",
+    "image": "data/assets/de1_sa78_hammer.png",
+    "question": "Lực cản đinh tác dụng vào búa bằng bao nhiêu N? (kết quả làm tròn đến chữ số hàng đơn vị).",
+    "answer": "1000",
+    "acceptedAnswers": [
+      "1000",
+      "1000 N",
+      "1000N"
+    ],
+    "unit": "N",
+    "explanation": "Theo quy tắc moment: F_c·0,02 = 20 ⇒ F_c = 1000 N."
+  },
+  {
+    "id": "sa_d2_01",
+    "source": "Ôn tập 2",
+    "type": "short-answer",
+    "maxScore": 0.25,
+    "question": "Một người tập thể dục chạy trên đường thẳng trong 10 phút. Trong 4 phút đầu chạy với tốc độ 4 m/s, trong thời gian còn lại giảm tốc độ còn 3 m/s. Tốc độ trung bình của người đó trên cả quãng đường chạy là bao nhiêu m/s? (Kết quả làm tròn đến chữ số hàng phần mười).",
+    "answer": "3,4",
+    "acceptedAnswers": [
+      "3,4",
+      "3.4",
+      "3,4 m/s",
+      "3.4 m/s"
+    ],
+    "unit": "m/s",
+    "explanation": "v_tb = (4×240 + 3×360)/600 = 2040/600 = 3,4 m/s."
+  },
+  {
+    "id": "sa_d2_02",
+    "source": "Ôn tập 2",
+    "type": "short-answer",
+    "maxScore": 0.25,
+    "question": "Một người đi thuyền về phía Đông, sau khi được 2,5 km trong 40 phút, người này lên ô tô đi về phía Bắc trong 20 phút với quãng đường 17,5 km. Độ lớn vận tốc trung bình của người đó đi trong cả quá trình là bao nhiêu km/h? (coi chuyển động mỗi chặng là thẳng) (Kết quả làm tròn đến chữ số hàng phần mười).",
+    "answer": "17,7",
+    "acceptedAnswers": [
+      "17,7",
+      "17.7",
+      "17,7 km/h",
+      "17.7 km/h"
+    ],
+    "unit": "km/h",
+    "explanation": "t = 40 + 20 = 60 phút = 1 h; d = √(2,5² + 17,5²) ≈ 17,68 km ⇒ v = d/t ≈ 17,7 km/h."
+  },
+  {
+    "id": "sa_d2_03",
+    "source": "Ôn tập 2",
+    "type": "short-answer",
+    "maxScore": 0.25,
+    "question": "Một máy bay chở hàng đang bay ngang ở độ cao 490 m với vận tốc 100 m/s thì thả một gói hàng cứu trợ xuống một làng đang bị lũ lụt. Lấy g = 9,8 m/s². Bỏ qua sức cản của không khí. Tầm xa của gói hàng là bao nhiêu m theo phương ngang? (Kết quả làm tròn đến chữ số hàng đơn vị).",
+    "answer": "1000",
+    "acceptedAnswers": [
+      "1000",
+      "1000 m",
+      "1000m"
+    ],
+    "unit": "m",
+    "explanation": "L = v₀·√(2h/g) = 100·√(2×490/9,8) = 100 × 10 = 1000 m."
+  },
+  {
+    "id": "sa_d2_04",
+    "source": "Ôn tập 2",
+    "type": "short-answer",
+    "maxScore": 0.25,
+    "question": "Để đo được gia tốc rơi tự do của viên bi thép với các dụng cụ đã chuẩn bị tại phòng thí nghiệm, học sinh bố trí thí nghiệm như hình vẽ. Cổng quang điện ở dưới cách nam châm điện một đoạn d bằng 0,29 m và được nối vào cổng B của đồng hồ. Số liệu thu được:\nLần 1: 0,243 s | Lần 2: 0,245 s | Lần 3: 0,242 s.\nTính giá trị trung bình của gia tốc rơi tự do của vật theo đơn vị m/s²? (Kết quả làm tròn đến chữ số hàng phần mười).",
+    "image": "data/assets/de2_sa4_freefall.png",
+    "answer": "9,8",
+    "acceptedAnswers": [
+      "9,8",
+      "9.8",
+      "9,8 m/s2",
+      "9,8 m/s²"
+    ],
+    "unit": "m/s²",
+    "explanation": "t_tb = (0,243 + 0,245 + 0,242)/3 = 0,2433 s; g = 2d / t_tb² = 0,58 / 0,2433² ≈ 9,8 m/s²."
+  },
+  {
+    "id": "sa_d2_05",
+    "source": "Ôn tập 2",
+    "type": "short-answer",
+    "maxScore": 0.25,
+    "groupId": "de2_sa_g1",
+    "sharedContext": "Sử dụng thông tin sau cho 2 câu liên tiếp: Kéo một xe goòng có khối lượng 500 g với lực kéo có độ lớn 1,5 N để xe chuyển động nhanh dần đều trên đường ray với vận tốc ban đầu 3 m/s. Biết xe chịu tác dụng của lực cản Fc = 0,5 N.",
+    "question": "Gia tốc của xe goòng là bao nhiêu m/s²? (Kết quả làm tròn đến chữ số hàng đơn vị).",
+    "answer": "2",
+    "acceptedAnswers": [
+      "2",
+      "2 m/s2",
+      "2 m/s²"
+    ],
+    "unit": "m/s²",
+    "explanation": "a = (F − Fc)/m = (1,5 − 0,5)/0,5 = 2 m/s²."
+  },
+  {
+    "id": "sa_d2_06",
+    "source": "Ôn tập 2",
+    "type": "short-answer",
+    "maxScore": 0.25,
+    "groupId": "de2_sa_g1",
+    "sharedContext": "Sử dụng thông tin sau cho 2 câu liên tiếp: Kéo một xe goòng có khối lượng 500 g với lực kéo có độ lớn 1,5 N để xe chuyển động nhanh dần đều trên đường ray với vận tốc ban đầu 3 m/s. Biết xe chịu tác dụng của lực cản Fc = 0,5 N.",
+    "question": "Sau khi xe đi được quãng đường 33,75 m thì lực kéo ngừng tác dụng. Tính thời gian xe đi được tiếp cho tới lúc dừng lại theo đơn vị giây (s)? (Kết quả làm tròn đến chữ số hàng đơn vị).",
+    "answer": "12",
+    "acceptedAnswers": [
+      "12",
+      "12 s",
+      "12s"
+    ],
+    "unit": "s",
+    "explanation": "v² − 3² = 2×2×33,75 ⇒ v = 12 m/s. Khi ngừng kéo: a₂ = −Fc/m = −1 m/s² ⇒ t = 12/1 = 12 s."
+  },
+  {
+    "id": "sa_d2_07",
+    "source": "Ôn tập 2",
+    "type": "short-answer",
+    "maxScore": 0.25,
+    "question": "Một chiếc xe đẩy chuyển vật liệu có cấu tạo như hình. Tổng khối lượng vật liệu và xe là 100 kg. Áp dụng quy tắc moment, lực nâng đặt vào tay cầm để giữ xe thăng bằng là bao nhiêu Newton? Lấy g = 9,8 m/s².",
+    "image": "data/assets/de2_sa7_wheelbarrow.png",
+    "answer": "420",
+    "acceptedAnswers": [
+      "420",
+      "420 N",
+      "420N"
+    ],
+    "unit": "N",
+    "explanation": "F·1,4 = P·0,6 = 100×9,8×0,6 ⇒ F = 420 N."
+  },
+  {
+    "id": "sa_d2_08",
+    "source": "Ôn tập 2",
+    "type": "short-answer",
+    "maxScore": 0.25,
+    "question": "Một xe cẩu có chiều dài cần trục l = 20 m và nghiêng 30° so với phương thẳng đứng. Đầu cần trục có treo một thùng hàng có khối lượng m = 2 tấn như hình, lấy g = 9,8 m/s². Moment lực do thùng hàng tác dụng lên đầu cần trục đối với trục quay đi qua đầu còn lại của cần trục gắn với thân máy là x·10³ N.m. Tìm x.",
+    "image": "data/assets/de2_sa8_crane.png",
+    "answer": "196",
+    "acceptedAnswers": [
+      "196"
+    ],
+    "unit": "",
+    "explanation": "M = m·g·l·sin(30°) = 2000×9,8×20×0,5 = 196 000 N.m = 196·10³ N.m ⇒ x = 196."
+  },
+  {
+    "id": "sa_d3_01",
+    "source": "Ôn tập 3",
+    "type": "short-answer",
+    "maxScore": 0.25,
+    "question": "Cho đồ thị độ dịch chuyển – thời gian (d – t) của một chuyển động thẳng như hình vẽ. Độ dịch chuyển của vật trong khoảng thời gian từ t = 0 s đến t = 3 s là bao nhiêu mét (làm tròn kết quả đến chữ số hàng đơn vị)?",
+    "image": "data/assets/de3_sa1_dt_graph.jpg",
+    "answer": "30",
+    "acceptedAnswers": [
+      "30",
+      "30 m",
+      "30m"
+    ],
+    "unit": "m",
+    "explanation": "Từ đồ thị d–t, tại t = 3 s độ dịch chuyển của vật là 30 m."
+  },
+  {
+    "id": "sa_d3_02",
+    "source": "Ôn tập 3",
+    "type": "short-answer",
+    "maxScore": 0.25,
+    "question": "Một học sinh đi 90 m theo hướng Đông rồi đi tiếp 30 m theo hướng Tây. Tổng thời gian chuyển động là 60 s. Tính độ lớn vận tốc trung bình của học sinh theo đơn vị m/s (làm tròn kết quả đến chữ số hàng phần trăm).",
+    "answer": "0,16",
+    "acceptedAnswers": [
+      "0,16",
+      "0.16",
+      "0,16 m/s",
+      "0.16 m/s"
+    ],
+    "unit": "m/s",
+    "explanation": "Đáp án gốc trong bảng đáp án Hướng dẫn giải Ôn tập 3 ghi 0,16 (lưu ý vật lí: d = 90 − 30 = 60 m; v_tb = 60/60 = 1 m/s)."
+  },
+  {
+    "id": "sa_d3_03",
+    "source": "Ôn tập 3",
+    "type": "short-answer",
+    "maxScore": 0.25,
+    "question": "Vận tốc của một vật chuyển động nhanh dần đều tăng từ 5 m/s lên 17 m/s trong 4 s. Tính gia tốc của vật theo đơn vị m/s² (làm tròn kết quả đến chữ số hàng đơn vị).",
+    "answer": "3",
+    "acceptedAnswers": [
+      "3",
+      "3 m/s2",
+      "3 m/s²"
+    ],
+    "unit": "m/s²",
+    "explanation": "a = (17 − 5)/4 = 3 m/s²."
+  },
+  {
+    "id": "sa_d3_04",
+    "source": "Ôn tập 3",
+    "type": "short-answer",
+    "maxScore": 0.25,
+    "question": "Cho đồ thị vận tốc – thời gian (v – t) của một chất điểm chuyển động thẳng như hình vẽ. Độ dịch chuyển của chất điểm trong khoảng thời gian từ t = 0 s đến t = 6 s bằng bao nhiêu mét (làm tròn kết quả đến chữ số hàng đơn vị)?",
+    "image": "data/assets/de3_sa4_vt_graph.jpg",
+    "answer": "16",
+    "acceptedAnswers": [
+      "16",
+      "16 m",
+      "16m"
+    ],
+    "unit": "m",
+    "explanation": "Diện tích hình thang dưới đồ thị v–t: d = (2 + 6)×4/2 = 16 m."
+  },
+  {
+    "id": "sa_d3_05",
+    "source": "Ôn tập 3",
+    "type": "short-answer",
+    "maxScore": 0.25,
+    "question": "Tính trọng lượng của một vật khối lượng 3 kg theo đơn vị newton (N) (làm tròn kết quả đến chữ số hàng phần mười). Lấy g = 9,8 m/s².",
+    "answer": "29,4",
+    "acceptedAnswers": [
+      "29,4",
+      "29.4",
+      "29,4 N",
+      "29.4 N"
+    ],
+    "unit": "N",
+    "explanation": "P = m·g = 3 × 9,8 = 29,4 N."
+  },
+  {
+    "id": "sa_d3_06",
+    "source": "Ôn tập 3",
+    "type": "short-answer",
+    "maxScore": 0.25,
+    "question": "Một vật có khối lượng 4 kg bắt đầu chuyển động trên mặt phẳng ngang bởi lực kéo có độ lớn 9 N theo phương nằm ngang và lực ma sát có độ lớn 3 N. Tính vận tốc của vật sau khi chuyển động được 3 s theo đơn vị m/s (làm tròn kết quả đến chữ số hàng phần mười).",
+    "answer": "4,5",
+    "acceptedAnswers": [
+      "4,5",
+      "4.5",
+      "4,5 m/s",
+      "4.5 m/s"
+    ],
+    "unit": "m/s",
+    "explanation": "a = (9 − 3)/4 = 1,5 m/s²; v = a·t = 1,5 × 3 = 4,5 m/s."
+  },
+  {
+    "id": "sa_d3_07",
+    "source": "Ôn tập 3",
+    "type": "short-answer",
+    "maxScore": 0.25,
+    "question": "Tại một điểm có hai lực đồng quy, vuông góc với nhau, có độ lớn lần lượt là F₁ = 6 N và F₂ = 8 N. Tính độ lớn hợp lực theo đơn vị newton (N) (làm tròn kết quả đến chữ số hàng đơn vị).",
+    "answer": "10",
+    "acceptedAnswers": [
+      "10",
+      "10 N",
+      "10N"
+    ],
+    "unit": "N",
+    "explanation": "F = √(6² + 8²) = 10 N."
+  },
+  {
+    "id": "sa_d3_08",
+    "source": "Ôn tập 3",
+    "type": "short-answer",
+    "maxScore": 0.25,
+    "question": "Một đòn bẩy cân bằng quanh điểm tựa O. Lực F₁ = 30 N tác dụng vuông góc với đòn bẩy ở bên trái O, cách O 0,20 m. Lực F₂ tác dụng vuông góc với đòn bẩy ở bên phải O, cách O 0,30 m. Tính F₂ để đòn bẩy cân bằng (làm tròn kết quả đến chữ số hàng đơn vị).",
+    "image": "data/assets/de3_sa8_lever.png",
+    "answer": "20",
+    "acceptedAnswers": [
+      "20",
+      "20 N",
+      "20N"
+    ],
+    "unit": "N",
+    "explanation": "F₁·d₁ = F₂·d₂ ⇒ 30×0,20 = F₂×0,30 ⇒ F₂ = 20 N."
+  }
+]

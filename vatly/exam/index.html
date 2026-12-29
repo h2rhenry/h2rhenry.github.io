@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Làm bài thi – Physics 10 Exam</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/icons/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../assets/css/variables.css" />
+  <link rel="stylesheet" href="../assets/css/main.css" />
+  <link rel="stylesheet" href="../assets/css/components.css" />
+  <link rel="stylesheet" href="../assets/css/exam.css" />
+  <link rel="stylesheet" href="../assets/css/responsive.css" />
+</head>
+<body>
+  <header class="exam-topbar">
+    <div class="container exam-topbar-inner">
+      <div class="exam-info-group">
+        <a href="../" class="brand" title="Về trang chủ">
+          <span class="brand-mark">Φ10</span>
+        </a>
+        <span id="exam-code" class="exam-code-badge">PHY10-....</span>
+        <span id="save-status" class="form-hint">Đã lưu tự động</span>
+      </div>
+      <div class="exam-info-group">
+        <div id="timer-box" class="timer-box" aria-live="polite" title="Thời gian còn lại">
+          <span>⏱</span>
+          <span id="timer-text">45:00</span>
+        </div>
+        <button type="button" id="submit-exam-btn" class="btn btn-primary">Nộp bài</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="exam-layout">
+      <section class="question-stage">
+        <div id="section-tabs" class="section-tabs" role="tablist" aria-label="Các phần đề thi"></div>
+        <div id="question-stage">
+          <div class="card">
+            <span class="spinner"></span> Đang khởi tạo đề thi...
+          </div>
+        </div>
+      </section>
+
+      <aside class="exam-sidebar">
+        <button type="button" id="sidebar-toggle" class="btn nav-panel-toggle">Ẩn / hiện bảng câu hỏi</button>
+        <div id="sidebar-body" class="card exam-sidebar-body">
+          <h2 style="font-size:0.98rem; margin-bottom:12px;">Điều hướng câu hỏi</h2>
+          <div id="question-nav-container"></div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <script type="module" src="../assets/js/pages/exam.js"></script>
+</body>
+</html>

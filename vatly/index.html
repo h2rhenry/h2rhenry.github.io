@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Physics 10 Exam – Ôn thi Vật lí 10 cuối học kì I</title>
+  <link rel="icon" type="image/svg+xml" href="assets/icons/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/css/variables.css" />
+  <link rel="stylesheet" href="assets/css/main.css" />
+  <link rel="stylesheet" href="assets/css/components.css" />
+  <link rel="stylesheet" href="assets/css/dashboard.css" />
+  <link rel="stylesheet" href="assets/css/responsive.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="./" class="brand">
+        <span class="brand-mark">Φ10</span>
+        <span class="brand-text">Physics 10 Exam</span>
+      </a>
+      <nav class="nav-links" aria-label="Điều hướng chính">
+        <a href="./" class="nav-link" data-page="dashboard">Trang chủ</a>
+        <a href="exam/?new=1" class="nav-link" data-page="exam">Thi thử</a>
+        <a href="history/" class="nav-link" data-page="history">Lịch sử</a>
+        <a href="settings/" class="nav-link" data-page="settings">Cài đặt</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <div class="container">
+      <div id="active-exam-banner" class="card active-session-banner hidden">
+        <div>
+          <strong>Bạn có lượt thi đang làm dở: <span id="active-exam-code" class="mono"></span></strong>
+          <div class="form-hint">Thời gian còn lại: <strong id="active-exam-time" class="mono"></strong></div>
+        </div>
+        <div class="toolbar-actions">
+          <a href="exam/" class="btn btn-primary btn-sm">Tiếp tục làm bài</a>
+          <button type="button" id="discard-active-btn" class="btn btn-danger btn-sm">Hủy lượt dở</button>
+        </div>
+      </div>
+
+      <section class="hero">
+        <div class="card hero-main">
+          <div>
+            <span class="badge badge-primary mb-2">Vật lí 10 · Cuối học kì I</span>
+            <h1 class="hero-title">Ôn thi Vật lí 10 cuối học kì I</h1>
+            <p class="hero-desc">
+              Hệ thống thi thử trực tuyến 45 phút với mã đề ngẫu nhiên từ 3 bộ đề ôn tập chuẩn.
+              Phần khách quan được chấm tự động ngay lập tức, phần tự luận hỗ trợ nộp ảnh bài làm và chấm bằng Google Gemini API.
+            </p>
+            <div class="exam-meta-grid">
+              <div class="exam-meta-item">
+                <div class="exam-meta-label">Phần I · Trắc nghiệm</div>
+                <div class="exam-meta-value">12 câu · 3,0 điểm</div>
+              </div>
+              <div class="exam-meta-item">
+                <div class="exam-meta-label">Phần II · Đúng / Sai</div>
+                <div class="exam-meta-value">2 câu (8 ý) · 2,0 điểm</div>
+              </div>
+              <div class="exam-meta-item">
+                <div class="exam-meta-label">Phần III · Trả lời ngắn</div>
+                <div class="exam-meta-value">8 câu · 2,0 điểm</div>
+              </div>
+              <div class="exam-meta-item">
+                <div class="exam-meta-label">Phần IV · Tự luận</div>
+                <div class="exam-meta-value">2 câu · 3,0 điểm</div>
+              </div>
+            </div>
+          </div>
+          <div class="hero-actions">
+            <a href="exam/?new=1" class="btn btn-primary btn-lg">Bắt đầu thi (45 phút)</a>
+            <a href="history/" class="btn btn-lg">Xem lịch sử thi</a>
+          </div>
+        </div>
+
+        <aside class="card api-status-card">
+          <div>
+            <h2 style="font-size:1.1rem;">Cài đặt Gemini API</h2>
+            <p class="form-hint">Chỉ dùng để chấm phần Tự luận. Dữ liệu và khóa lưu hoàn toàn trên trình duyệt của bạn.</p>
+            <div class="status-row">
+              <span class="text-secondary">Trạng thái API Key</span>
+              <span id="api-key-badge" class="badge">Đang tải...</span>
+            </div>
+            <div class="status-row">
+              <span class="text-secondary">Trạng thái Gemini API</span>
+              <span id="gemini-status-badge" class="badge">—</span>
+            </div>
+            <div class="status-row">
+              <span class="text-secondary">Model đang chọn</span>
+              <span id="selected-model-text" class="mono" style="font-size:0.84rem;">—</span>
+            </div>
+          </div>
+          <a href="settings/" class="btn">Cấu hình API Key</a>
+        </aside>
+      </section>
+
+      <section class="stats-grid" aria-label="Thống kê luyện thi">
+        <div class="stat-card">
+          <div class="stat-label">Tổng số lượt thi</div>
+          <div id="stat-total-attempts" class="stat-value">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Điểm cao nhất</div>
+          <div id="stat-best-score" class="stat-value">—</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Điểm trung bình</div>
+          <div id="stat-avg-score" class="stat-value">—</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Lượt thi gần nhất</div>
+          <div id="stat-latest-score" class="stat-value">—</div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="section-header">
+          <h2>Lịch sử gần đây</h2>
+          <a href="history/" class="btn btn-sm">Xem tất cả</a>
+        </div>
+        <div id="recent-history-container">
+          <div class="form-hint">Đang tải lịch sử...</div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>Physics 10 Exam · Ôn thi Vật lí 10 cuối học kì I</span>
+      <span>Lưu trữ cục bộ bằng IndexedDB &amp; localStorage · Sẵn sàng cho GitHub Pages</span>
+    </div>
+  </footer>
+
+  <script type="module" src="assets/js/pages/dashboard.js"></script>
+</body>
+</html>

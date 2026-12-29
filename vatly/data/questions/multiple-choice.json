@@ -1,0 +1,583 @@
+[
+  {
+    "id": "mc_d1_01",
+    "source": "Ôn tập 1",
+    "type": "multiple-choice",
+    "maxScore": 0.25,
+    "allowShuffleOptions": false,
+    "question": "Cho các dữ kiện sau:\n1. Tiến hành thí nghiệm kiểm tra giả thuyết\n2. Đưa ra dự đoán, giả thuyết\n3. Rút ra kết luận.\n4. Quan sát, thu thập thông tin\n5. Xác định vấn đề cần nghiên cứu.\nSắp xếp lại đúng thứ tự các bước của phương pháp thực nghiệm trong nghiên cứu Vật lí.",
+    "options": {
+      "A": "1 – 2 – 3 – 4 – 5.",
+      "B": "2 – 1 – 5 – 4 – 3.",
+      "C": "5 – 2 – 1 – 4 – 3.",
+      "D": "5 – 4 – 2 – 1 – 3."
+    },
+    "answer": "D",
+    "explanation": "Thứ tự đúng: Xác định vấn đề (5) → Quan sát, thu thập thông tin (4) → Đưa ra dự đoán, giả thuyết (2) → Tiến hành thí nghiệm kiểm tra (1) → Rút ra kết luận (3)."
+  },
+  {
+    "id": "mc_d1_02",
+    "source": "Ôn tập 1",
+    "type": "multiple-choice",
+    "maxScore": 0.25,
+    "allowShuffleOptions": true,
+    "question": "Khi so sánh quãng đường đi được và độ dịch chuyển của một vật chuyển động, kết luận nào sau đây là đúng?",
+    "options": {
+      "A": "Quãng đường đi lớn hơn hoặc bằng độ lớn của độ dịch chuyển.",
+      "B": "Quãng đường nhỏ hơn hoặc bằng độ lớn của độ dịch chuyển.",
+      "C": "Quãng đường bằng độ lớn của độ dịch chuyển.",
+      "D": "Quãng đường nhỏ hơn độ lớn của độ dịch chuyển."
+    },
+    "answer": "A",
+    "explanation": "Ta luôn có s ≥ |d|. Dấu bằng xảy ra khi vật chuyển động thẳng và không đổi chiều."
+  },
+  {
+    "id": "mc_d1_03",
+    "source": "Ôn tập 1",
+    "type": "multiple-choice",
+    "maxScore": 0.25,
+    "allowShuffleOptions": true,
+    "question": "Gia tốc là một đại lượng",
+    "options": {
+      "A": "đại số, đặc trưng cho sự biến thiên nhanh hay chậm của chuyển động.",
+      "B": "đại số, đặc trưng cho tính không đổi của vận tốc.",
+      "C": "vectơ, đặc trưng cho sự biến thiên nhanh hay chậm của chuyển động.",
+      "D": "vectơ, đặc trưng cho sự thay đổi nhanh hay chậm của vận tốc."
+    },
+    "answer": "D",
+    "explanation": "Gia tốc là đại lượng vectơ đặc trưng cho sự thay đổi (biến thiên) nhanh hay chậm của vận tốc theo thời gian."
+  },
+  {
+    "id": "mc_d1_04",
+    "source": "Ôn tập 1",
+    "type": "multiple-choice",
+    "maxScore": 0.25,
+    "allowShuffleOptions": true,
+    "question": "Gọi v₀ là vận tốc ban đầu của chuyển động. Công thức liên hệ giữa vận tốc v, gia tốc a và độ dịch chuyển d trong chuyển động thẳng biến đổi đều là:",
+    "options": {
+      "A": "v − v₀ = √(2ad)",
+      "B": "v² − v₀² = 2ad",
+      "C": "v + v₀ = √(2ad)",
+      "D": "v² + v₀² = 2ad"
+    },
+    "answer": "B",
+    "explanation": "Công thức độc lập thời gian trong chuyển động thẳng biến đổi đều: v² − v₀² = 2ad."
+  },
+  {
+    "id": "mc_d1_05",
+    "source": "Ôn tập 1",
+    "type": "multiple-choice",
+    "maxScore": 0.25,
+    "allowShuffleOptions": true,
+    "question": "Theo định luật 1 Newton thì",
+    "options": {
+      "A": "lực là nguyên nhân duy trì chuyển động.",
+      "B": "một vật sẽ giữ nguyên trạng thái đứng yên hoặc chuyển động thẳng đều nếu nó không chịu tác dụng của lực nào.",
+      "C": "một vật không thể chuyển động được nếu hợp lực tác dụng lên nó bằng 0.",
+      "D": "mọi vật đang chuyển động đều có xu hướng dừng lại do quán tính."
+    },
+    "answer": "B",
+    "explanation": "Nếu không chịu tác dụng của lực nào (hoặc tổng hợp lực bằng 0), vật đang đứng yên sẽ tiếp tục đứng yên, đang chuyển động sẽ tiếp tục chuyển động thẳng đều."
+  },
+  {
+    "id": "mc_d1_06",
+    "source": "Ôn tập 1",
+    "type": "multiple-choice",
+    "maxScore": 0.25,
+    "allowShuffleOptions": true,
+    "question": "Phát biểu nào sau đây là sai khi nói về trọng lực?",
+    "options": {
+      "A": "Trọng lực xác định bởi biểu thức P = mg.",
+      "B": "Trọng lực là lực hút của Trái Đất tác dụng lên vật.",
+      "C": "Độ lớn của trọng lực tác dụng lên vật tỷ lệ thuận với khối lượng vật.",
+      "D": "Trọng lực có điểm đặt bất kỳ trên vật, phương thẳng đứng, chiều từ trên xuống."
+    },
+    "answer": "D",
+    "explanation": "Trọng lực có điểm đặt tại trọng tâm của vật, không phải điểm bất kỳ."
+  },
+  {
+    "id": "mc_d1_07",
+    "source": "Ôn tập 1",
+    "type": "multiple-choice",
+    "maxScore": 0.25,
+    "allowShuffleOptions": true,
+    "question": "Một người có trọng lượng 500 N đứng trên mặt đất. Lực mà mặt đất tác dụng lên người đó có độ lớn",
+    "options": {
+      "A": "bằng 500 N.",
+      "B": "lớn hơn 500 N.",
+      "C": "nhỏ hơn 500 N.",
+      "D": "bằng 250 N."
+    },
+    "answer": "A",
+    "explanation": "Người đứng yên cân bằng trên mặt đất nên phản lực của mặt đất cân bằng với trọng lực: N = P = 500 N."
+  },
+  {
+    "id": "mc_d1_08",
+    "source": "Ôn tập 1",
+    "type": "multiple-choice",
+    "maxScore": 0.25,
+    "allowShuffleOptions": true,
+    "question": "Dùng tay kéo một vật nặng như hình dưới đây. Lực căng dây tác dụng vào vật nào?",
+    "image": "data/assets/de1_mc8_tension.png",
+    "options": {
+      "A": "Tác dụng lên tay người.",
+      "B": "Tác dụng lên vật nặng.",
+      "C": "Tác dụng lên cả tay và vật nặng.",
+      "D": "Tác dụng lên điểm giữa của sợi dây."
+    },
+    "answer": "C",
+    "explanation": "Lực căng dây xuất hiện ở hai đầu sợi dây, tác dụng vào cả tay người (T') và vật nặng (T)."
+  },
+  {
+    "id": "mc_d1_09",
+    "source": "Ôn tập 1",
+    "type": "multiple-choice",
+    "maxScore": 0.25,
+    "allowShuffleOptions": true,
+    "question": "Moment lực tác dụng lên một vật là đại lượng",
+    "options": {
+      "A": "vectơ.",
+      "B": "đặc trưng cho tác dụng làm quay của lực.",
+      "C": "để xác định độ lớn của lực tác dụng.",
+      "D": "luôn có giá trị dương."
+    },
+    "answer": "B",
+    "explanation": "Moment lực đặc trưng cho tác dụng làm quay của lực quanh một trục quay."
+  },
+  {
+    "id": "mc_d1_10",
+    "source": "Ôn tập 1",
+    "type": "multiple-choice",
+    "maxScore": 0.25,
+    "allowShuffleOptions": false,
+    "question": "Hình vẽ biểu diễn đúng lực tổng hợp của hai lực F⃗₁, F⃗₂ là",
+    "image": "data/assets/de1_mc10_forces.png",
+    "options": {
+      "A": "hình 1.",
+      "B": "hình 2.",
+      "C": "hình 3.",
+      "D": "hình 4."
+    },
+    "answer": "C",
+    "explanation": "Theo quy tắc hình bình hành, vectơ lực tổng hợp F⃗ là đường chéo xuất phát từ cùng gốc với F⃗₁ và F⃗₂ (Hình 3)."
+  },
+  {
+    "id": "mc_d1_11",
+    "source": "Ôn tập 1",
+    "type": "multiple-choice",
+    "maxScore": 0.25,
+    "allowShuffleOptions": true,
+    "question": "Một chiếc thuyền chuyển động ngược dòng với tốc độ 14,4 km/h so với mặt nước, nước chảy với tốc độ 2 m/s so với bờ. Tốc độ của thuyền so với bờ là",
+    "options": {
+      "A": "2 m/s.",
+      "B": "6 m/s.",
+      "C": "12,4 km/h.",
+      "D": "16,4 km/h."
+    },
+    "answer": "A",
+    "explanation": "Đổi 14,4 km/h = 4 m/s. Vì thuyền đi ngược dòng nên v = 4 − 2 = 2 m/s."
+  },
+  {
+    "id": "mc_d1_12",
+    "source": "Ôn tập 1",
+    "type": "multiple-choice",
+    "maxScore": 0.25,
+    "allowShuffleOptions": true,
+    "question": "Một xe ô tô đang chuyển động thẳng với vận tốc không đổi là 20 m/s. Hợp lực tác dụng lên ô tô có độ lớn bằng",
+    "options": {
+      "A": "20 N.",
+      "B": "0 N.",
+      "C": "10 N.",
+      "D": "-20 N."
+    },
+    "answer": "B",
+    "explanation": "Xe chuyển động thẳng đều (vận tốc không đổi, a = 0) nên hợp lực tác dụng lên xe bằng 0 N."
+  },
+  {
+    "id": "mc_d2_01",
+    "source": "Ôn tập 2",
+    "type": "multiple-choice",
+    "maxScore": 0.25,
+    "allowShuffleOptions": true,
+    "question": "Vào đầu thế kỉ XX, J. J. Thomson đã đề xuất mô hình cấu tạo nguyên tử gồm các electron phân bố đều trong một khối điện dương kết cấu tựa như khối mây. Để kiểm chứng giả thuyết này, E. Rutherford đã sử dụng tia alpha gồm các hạt mang điện dương bắn vào các nguyên tử kim loại vàng. Kết quả của thí nghiệm đã bác bỏ giả thuyết của J. J. Thomson, đồng thời đã giúp khám phá ra hạt nhân nguyên tử. E. Rutherford đã vận dụng phương pháp nghiên cứu nào để nghiên cứu vấn đề này?",
+    "image": "data/assets/de2_mc1_rutherford.png",
+    "options": {
+      "A": "Phương pháp lí thuyết.",
+      "B": "Phương pháp khảo sát.",
+      "C": "Phương pháp thực nghiệm.",
+      "D": "Phương pháp quy nạp."
+    },
+    "answer": "C",
+    "explanation": "E. Rutherford tiến hành thí nghiệm bắn tia alpha vào lá vàng để kiểm chứng giả thuyết nên đó là phương pháp thực nghiệm."
+  },
+  {
+    "id": "mc_d2_02",
+    "source": "Ôn tập 2",
+    "type": "multiple-choice",
+    "maxScore": 0.25,
+    "allowShuffleOptions": true,
+    "question": "Chọn phát biểu sai khi nói về độ dịch chuyển.",
+    "options": {
+      "A": "Độ dịch chuyển là vectơ nối vị trí đầu và vị trí cuối của chất điểm chuyển động.",
+      "B": "Độ dịch chuyển có độ lớn luôn bằng quãng đường đi được của chất điểm.",
+      "C": "Độ dịch chuyển có thể dương, âm hoặc bằng không.",
+      "D": "Chất điểm đi trên một đường thẳng rồi quay về vị trí ban đầu thì có độ dịch chuyển bằng không."
+    },
+    "answer": "B",
+    "explanation": "Độ lớn độ dịch chuyển chỉ bằng quãng đường khi vật chuyển động thẳng và không đổi chiều."
+  },
+  {
+    "id": "mc_d2_03",
+    "source": "Ôn tập 2",
+    "type": "multiple-choice",
+    "maxScore": 0.25,
+    "allowShuffleOptions": true,
+    "question": "Gia tốc trong chuyển động thẳng biến đổi đều là một đại lượng",
+    "options": {
+      "A": "vectơ, đặc trưng cho sự biến thiên nhanh hay chậm của chuyển động.",
+      "B": "đại số, đặc trưng cho sự biến thiên nhanh hay chậm của chuyển động.",
+      "C": "đại số, đặc trưng cho sự biến thiên nhanh hay chậm của độ dịch chuyển.",
+      "D": "vectơ, đặc trưng cho sự biến thiên của vận tốc theo thời gian."
+    },
+    "answer": "D",
+    "explanation": "Gia tốc là đại lượng vectơ đặc trưng cho sự biến thiên của vận tốc theo thời gian."
+  },
+  {
+    "id": "mc_d2_04",
+    "source": "Ôn tập 2",
+    "type": "multiple-choice",
+    "maxScore": 0.25,
+    "allowShuffleOptions": true,
+    "question": "Một xe máy đang đứng yên, sau đó khởi động và bắt đầu tăng tốc chuyển động trên một đường thẳng. Nếu chọn chiều dương là chiều chuyển động của xe, nhận xét nào sau đây là đúng?",
+    "options": {
+      "A": "a > 0, v > 0.",
+      "B": "a < 0, v < 0.",
+      "C": "a > 0, v < 0.",
+      "D": "a < 0, v > 0."
+    },
+    "answer": "A",
+    "explanation": "Chiều dương là chiều chuyển động nên v > 0; xe chuyển động nhanh dần nên a cùng dấu với v, tức a > 0."
+  },
+  {
+    "id": "mc_d2_05",
+    "source": "Ôn tập 2",
+    "type": "multiple-choice",
+    "maxScore": 0.25,
+    "allowShuffleOptions": true,
+    "question": "Trong các cách viết hệ thức của định luật 2 Newton sau đây, cách nào viết đúng?",
+    "options": {
+      "A": "F = ma.",
+      "B": "F⃗ = ma.",
+      "C": "F⃗ = -ma.",
+      "D": "F⃗ = ma⃗."
+    },
+    "answer": "D",
+    "explanation": "Biểu thức vectơ đúng của định luật 2 Newton là F⃗ = m·a⃗."
+  },
+  {
+    "id": "mc_d2_06",
+    "source": "Ôn tập 2",
+    "type": "multiple-choice",
+    "maxScore": 0.25,
+    "allowShuffleOptions": true,
+    "question": "Phát biểu nào sau đây sai? Trọng lực tác dụng lên vật m tại nơi có gia tốc trọng trường g có",
+    "options": {
+      "A": "điểm đặt tại trọng tâm của vật.",
+      "B": "phương thẳng đứng.",
+      "C": "chiều từ trên xuống.",
+      "D": "độ lớn là P = m/g."
+    },
+    "answer": "D",
+    "explanation": "Độ lớn trọng lực là P = m·g, không phải P = m/g."
+  },
+  {
+    "id": "mc_d2_07",
+    "source": "Ôn tập 2",
+    "type": "multiple-choice",
+    "maxScore": 0.25,
+    "allowShuffleOptions": true,
+    "question": "Đại lượng đặc trưng cho mức quán tính của một vật là",
+    "options": {
+      "A": "trọng lượng.",
+      "B": "khối lượng.",
+      "C": "vận tốc.",
+      "D": "lực."
+    },
+    "answer": "B",
+    "explanation": "Khối lượng là đại lượng đặc trưng cho mức quán tính của vật."
+  },
+  {
+    "id": "mc_d2_08",
+    "source": "Ôn tập 2",
+    "type": "multiple-choice",
+    "maxScore": 0.25,
+    "allowShuffleOptions": true,
+    "question": "Một vận động viên đua xe đạp đang chạy nước rút để về đích như hình vẽ. Lực F⃗ trong hình là",
+    "image": "data/assets/de2_mc8_cyclist.png",
+    "options": {
+      "A": "trọng lực.",
+      "B": "lực đẩy Archimedes.",
+      "C": "lực cản của không khí.",
+      "D": "lực căng dây."
+    },
+    "answer": "C",
+    "explanation": "Lực F⃗ hướng ngược với hướng chuyển động của vận động viên nên đó là lực cản của không khí."
+  },
+  {
+    "id": "mc_d2_09",
+    "source": "Ôn tập 2",
+    "type": "multiple-choice",
+    "maxScore": 0.25,
+    "allowShuffleOptions": true,
+    "question": "Moment lực tác dụng lên một vật là đại lượng",
+    "options": {
+      "A": "để xác định cánh tay đòn.",
+      "B": "đặc trưng cho tác dụng làm quay vật của lực.",
+      "C": "để xác định độ lớn của lực tác dụng lên vật.",
+      "D": "luôn có giá trị dương."
+    },
+    "answer": "B",
+    "explanation": "Moment lực đặc trưng cho tác dụng làm quay vật của lực."
+  },
+  {
+    "id": "mc_d2_10",
+    "source": "Ôn tập 2",
+    "type": "multiple-choice",
+    "maxScore": 0.25,
+    "allowShuffleOptions": true,
+    "question": "Phát biểu nào sau đây đúng với nội dung quy tắc moment?",
+    "options": {
+      "A": "Muốn cho một vật có trục quay cố định nằm cân bằng thì tổng độ lớn các moment lực có xu hướng làm vật quay theo chiều kim đồng hồ phải bằng tổng độ lớn các moment lực có xu hướng làm vật quay theo chiều ngược lại.",
+      "B": "Muốn cho một vật có trục quay cố định nằm cân bằng thì tổng moment của các lực phải bằng hằng số.",
+      "C": "Muốn cho một vật có trục quay cố định nằm cân bằng thì tổng moment của các lực phải khác 0.",
+      "D": "Muốn cho một vật có trục quay cố định nằm cân bằng thì tổng moment của các lực phải là một vectơ có giá đi qua trục quay."
+    },
+    "answer": "A",
+    "explanation": "Đây là phát biểu đúng nội dung quy tắc moment lực."
+  },
+  {
+    "id": "mc_d2_11",
+    "source": "Ôn tập 2",
+    "type": "multiple-choice",
+    "maxScore": 0.25,
+    "allowShuffleOptions": true,
+    "question": "Cho đồ thị độ dịch chuyển – thời gian của một vật chuyển động thẳng như hình. Chọn phát biểu đúng.",
+    "image": "data/assets/de2_mc11_dt_graph.png",
+    "options": {
+      "A": "Vật đang chuyển động thẳng đều theo chiều dương.",
+      "B": "Vật đang chuyển động thẳng đều theo chiều âm.",
+      "C": "Vật chuyển động thẳng đều theo chiều dương rồi đổi chiều chuyển động ngược lại.",
+      "D": "Vật đang đứng yên."
+    },
+    "answer": "C",
+    "explanation": "Đoạn đầu đồ thị d–t đi lên thẳng (d tăng đều theo chiều dương), đoạn sau đi xuống thẳng (d giảm đều, đổi chiều ngược lại)."
+  },
+  {
+    "id": "mc_d2_12",
+    "source": "Ôn tập 2",
+    "type": "multiple-choice",
+    "maxScore": 0.25,
+    "allowShuffleOptions": true,
+    "question": "Chọn phát biểu đúng về định luật 1 Newton?",
+    "options": {
+      "A": "Khi một vật đang chuyển động mà đột nhiên không còn lực nào tác dụng lên vật nữa thì vật sẽ dừng lại ngay lập tức.",
+      "B": "Theo định luật 1 Niu-tơn, nếu một vật không chịu tác dụng của lực nào thì vật phải đứng yên.",
+      "C": "Lực là nguyên nhân gây ra chuyển động vì khi ta tác dụng lực lên một vật đang đứng yên thì vật đó bắt đầu chuyển động.",
+      "D": "Khi vật bị biến dạng hoặc vận tốc của vật thay đổi thì chắc chắn đã có lực tác dụng lên vật."
+    },
+    "answer": "D",
+    "explanation": "Theo định luật 1 Newton, khi không có lực (hoặc hợp lực bằng 0) vật giữ nguyên trạng thái. Vì vậy khi vật biến dạng hoặc đổi vận tốc, chắc chắn có lực tác dụng."
+  },
+  {
+    "id": "mc_d3_01",
+    "source": "Ôn tập 3",
+    "type": "multiple-choice",
+    "maxScore": 0.25,
+    "allowShuffleOptions": true,
+    "question": "Đối tượng nghiên cứu chủ yếu của Vật lí học là",
+    "options": {
+      "A": "các dạng vận động của vật chất và năng lượng.",
+      "B": "sự hình thành và phát triển của các loài sinh vật.",
+      "C": "thành phần và sự biến đổi của các chất trong phản ứng hóa học.",
+      "D": "các quy luật phát triển của xã hội loài người."
+    },
+    "answer": "A",
+    "explanation": "Vật lí học tập trung nghiên cứu các dạng vận động của vật chất (chất và trường) và năng lượng."
+  },
+  {
+    "id": "mc_d3_02",
+    "source": "Ôn tập 3",
+    "type": "multiple-choice",
+    "maxScore": 0.25,
+    "allowShuffleOptions": true,
+    "question": "Trên đồ thị độ dịch chuyển – thời gian của chuyển động thẳng, độ dốc của đồ thị cho biết đại lượng nào?",
+    "options": {
+      "A": "Gia tốc của vật.",
+      "B": "Vận tốc của vật.",
+      "C": "Quãng đường vật đi được.",
+      "D": "Thời gian chuyển động của vật."
+    },
+    "answer": "B",
+    "explanation": "Độ dốc của đồ thị d–t là Δd/Δt, biểu thị vận tốc của vật."
+  },
+  {
+    "id": "mc_d3_03",
+    "source": "Ôn tập 3",
+    "type": "multiple-choice",
+    "maxScore": 0.25,
+    "allowShuffleOptions": true,
+    "question": "Đơn vị đo gia tốc trong hệ SI là",
+    "options": {
+      "A": "m/s.",
+      "B": "m/s².",
+      "C": "N.",
+      "D": "kg/m³."
+    },
+    "answer": "B",
+    "explanation": "Đơn vị của gia tốc trong hệ SI là mét trên giây bình phương (m/s²)."
+  },
+  {
+    "id": "mc_d3_04",
+    "source": "Ôn tập 3",
+    "type": "multiple-choice",
+    "maxScore": 0.25,
+    "allowShuffleOptions": true,
+    "question": "Gọi v₀ là vận tốc của vật tại thời điểm t₀, v là vận tốc của vật tại thời điểm t. Công thức tính gia tốc của vật trong khoảng thời gian từ t₀ đến t là",
+    "options": {
+      "A": "a = (v + v₀) / (t + t₀).",
+      "B": "a = (v − v₀) / (t + t₀).",
+      "C": "a = (v + v₀) / (t − t₀).",
+      "D": "a = (v − v₀) / (t − t₀)."
+    },
+    "answer": "D",
+    "explanation": "Công thức gia tốc: a = Δv / Δt = (v − v₀) / (t − t₀)."
+  },
+  {
+    "id": "mc_d3_05",
+    "source": "Ôn tập 3",
+    "type": "multiple-choice",
+    "maxScore": 0.25,
+    "allowShuffleOptions": true,
+    "question": "Khối lượng của một vật là đại lượng đặc trưng cho",
+    "options": {
+      "A": "sự nhanh chậm của chuyển động.",
+      "B": "sự biến thiên nhanh chậm của vận tốc.",
+      "C": "mức quán tính của vật.",
+      "D": "lực hút do vật tác dụng lên Trái Đất."
+    },
+    "answer": "C",
+    "explanation": "Khối lượng là đại lượng đặc trưng cho mức quán tính của vật."
+  },
+  {
+    "id": "mc_d3_06",
+    "source": "Ôn tập 3",
+    "type": "multiple-choice",
+    "maxScore": 0.25,
+    "allowShuffleOptions": true,
+    "question": "Gần mặt đất, trọng lượng P của một vật có khối lượng m được tính bằng công thức",
+    "options": {
+      "A": "P = m/g.",
+      "B": "P = m.g.",
+      "C": "P = m.g².",
+      "D": "P = g/m."
+    },
+    "answer": "B",
+    "explanation": "Công thức tính trọng lượng: P = m·g."
+  },
+  {
+    "id": "mc_d3_07",
+    "source": "Ôn tập 3",
+    "type": "multiple-choice",
+    "maxScore": 0.25,
+    "allowShuffleOptions": true,
+    "question": "Khi vật A tác dụng lên vật B một lực F⃗_AB thì đồng thời vật B cũng tác dụng trở lại vật A một lực F⃗_BA. Hai lực này",
+    "options": {
+      "A": "cùng phương, cùng chiều và có độ lớn bằng nhau.",
+      "B": "cùng phương, ngược chiều và đều tác dụng vào vật A.",
+      "C": "là hai lực trực đối.",
+      "D": "là hai lực bằng nhau."
+    },
+    "answer": "C",
+    "explanation": "Theo định luật 3 Newton, lực và phản lực là hai lực trực đối (cùng giá, ngược chiều, cùng độ lớn, đặt vào hai vật khác nhau)."
+  },
+  {
+    "id": "mc_d3_08",
+    "source": "Ôn tập 3",
+    "type": "multiple-choice",
+    "maxScore": 0.25,
+    "allowShuffleOptions": true,
+    "question": "Lực cản của môi trường tác dụng lên một vật đang chuyển động có hướng",
+    "options": {
+      "A": "ngược với hướng chuyển động tương đối của vật đối với môi trường.",
+      "B": "cùng hướng chuyển động của vật.",
+      "C": "xuống dưới mặt đất.",
+      "D": "thẳng đứng lên trên."
+    },
+    "answer": "A",
+    "explanation": "Lực cản luôn ngược hướng chuyển động tương đối của vật so với môi trường."
+  },
+  {
+    "id": "mc_d3_09",
+    "source": "Ôn tập 3",
+    "type": "multiple-choice",
+    "maxScore": 0.25,
+    "allowShuffleOptions": true,
+    "question": "Moment lực đối với một trục quay được xác định bằng",
+    "options": {
+      "A": "tích của độ lớn lực với cánh tay đòn của lực.",
+      "B": "tích của độ lớn lực với khoảng cách từ trục quay đến điểm đặt lực trong mọi trường hợp.",
+      "C": "thương số giữa độ lớn lực và cánh tay đòn của lực.",
+      "D": "tích của lực với quãng đường vật dịch chuyển."
+    },
+    "answer": "A",
+    "explanation": "M = F·d, trong đó d là cánh tay đòn (khoảng cách từ trục quay đến giá của lực)."
+  },
+  {
+    "id": "mc_d3_10",
+    "source": "Ôn tập 3",
+    "type": "multiple-choice",
+    "maxScore": 0.25,
+    "allowShuffleOptions": true,
+    "question": "Tác dụng của ngẫu lực lên một vật chỉ làm",
+    "options": {
+      "A": "vật chuyển động thẳng đều.",
+      "B": "vật chuyển động thẳng biến đổi đều.",
+      "C": "vật đứng yên.",
+      "D": "quay vật."
+    },
+    "answer": "D",
+    "explanation": "Ngẫu lực gồm hai lực song song, ngược chiều, cùng độ lớn nên hợp lực bằng 0, chỉ có tác dụng làm quay vật."
+  },
+  {
+    "id": "mc_d3_11",
+    "source": "Ôn tập 3",
+    "type": "multiple-choice",
+    "maxScore": 0.25,
+    "allowShuffleOptions": true,
+    "question": "Một học sinh chạy đúng một vòng sân rồi trở về vị trí xuất phát. Kết luận nào sau đây đúng?",
+    "options": {
+      "A": "Quãng đường đi được bằng 0, độ dịch chuyển khác 0.",
+      "B": "Quãng đường đi được và độ dịch chuyển đều bằng 0.",
+      "C": "Quãng đường đi được khác 0, độ dịch chuyển bằng 0.",
+      "D": "Quãng đường đi được bằng độ lớn độ dịch chuyển."
+    },
+    "answer": "C",
+    "explanation": "Quãng đường bằng chu vi vòng sân (khác 0); vị trí đầu trùng vị trí cuối nên độ dịch chuyển bằng 0."
+  },
+  {
+    "id": "mc_d3_12",
+    "source": "Ôn tập 3",
+    "type": "multiple-choice",
+    "maxScore": 0.25,
+    "allowShuffleOptions": true,
+    "question": "Hai vật có khối lượng lần lượt là m và 2m cùng chịu tác dụng của một hợp lực có độ lớn F. Phát biểu nào sau đây đúng?",
+    "options": {
+      "A": "Vật có khối lượng 2m có gia tốc lớn gấp đôi vật có khối lượng m.",
+      "B": "Hai có mức quán tính bằng nhau vì chịu tác dụng của cùng một hợp lực.",
+      "C": "Hai vật có gia tốc bằng nhau vì chịu tác dụng của cùng một hợp lực.",
+      "D": "Vật có khối lượng 2m có mức quán tính lớn hơn vật có khối lượng m."
+    },
+    "answer": "D",
+    "explanation": "Khối lượng càng lớn thì mức quán tính càng lớn (2m > m)."
+  }
+]

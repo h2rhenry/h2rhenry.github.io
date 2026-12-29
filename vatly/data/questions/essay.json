@@ -1,0 +1,163 @@
+[
+  {
+    "id": "es_d1_01",
+    "source": "Ôn tập 1",
+    "type": "essay",
+    "maxScore": 1.5,
+    "question": "Một ô tô có khối lượng 1,5 tấn chuyển động thẳng nhanh dần đều với gia tốc 0,25 m/s² trên đường nằm ngang. Hệ số ma sát giữa các bánh xe với mặt đường là 0,01. Biết lực kéo gây ra bởi động cơ song song với mặt đường. Lấy g = 9,8 m/s².\na) Kể tên và nêu kí hiệu những lực tác dụng lên ô tô.\nb) Xác định độ lớn của lực kéo gây ra bởi động cơ của ô tô.\nc) Để ô tô chuyển động thẳng đều thì độ lớn của lực kéo gây ra bởi động cơ của ô tô phải bằng bao nhiêu Newton?",
+    "image": "data/assets/de1_essay1_car.jpg",
+    "referenceSolution": "a) Các lực tác dụng lên ô tô: Trọng lực P⃗, phản lực N⃗, lực ma sát F⃗_ms, lực kéo của động cơ F⃗.\nb) Theo định luật 2 Newton: P⃗ + N⃗ + F⃗_ms + F⃗ = m·a⃗. Chọn chiều dương là chiều chuyển động của xe: −F_ms + F = m·a ⇒ −μ·m·g + F = m·a ⇒ −0,01×1500×9,8 + F = 1500×0,25 ⇒ F = 147 + 375 = 522 N.\nc) Để xe chuyển động thẳng đều (a = 0): −μ·m·g + F = 0 ⇒ F = 147 N.",
+    "rubric": [
+      {
+        "name": "Kiến thức",
+        "maxScore": 0.5,
+        "description": "Kể đúng tên và kí hiệu 4 lực (P⃗, N⃗, F⃗_ms, F⃗); nêu đúng định luật 2 Newton và công thức lực ma sát F_ms = μN = μmg."
+      },
+      {
+        "name": "Phương pháp",
+        "maxScore": 0.5,
+        "description": "Đổi đúng 1,5 tấn = 1500 kg, chọn chiều dương và chiếu phương trình đúng cho cả câu b và câu c."
+      },
+      {
+        "name": "Các bước giải & kết quả",
+        "maxScore": 0.5,
+        "description": "Tính đúng F = 522 N ở câu b và F = 147 N ở câu c kèm đơn vị Newton (N)."
+      }
+    ],
+    "alternativeMethods": "Chấp nhận cách giải không chiếu hệ trục nếu lập luận rõ hợp lực F_hợp = F − F_ms = m·a."
+  },
+  {
+    "id": "es_d1_02",
+    "source": "Ôn tập 1",
+    "type": "essay",
+    "maxScore": 1.5,
+    "question": "Cho hai vật được treo vào hai đầu của một thanh đồng chất như hình đặt trong không khí, với OA = 2OB. Vật (1) bằng sắt, vật (2) bằng nhôm có cùng khối lượng là 500 g. Biết khối lượng riêng của sắt và nhôm lần lượt là 7800 kg/m³ và 2700 kg/m³. Xem gia tốc trọng trường có giá trị không đổi g = 9,8 m/s².\na) Khi đó, thanh AB nghiêng về vật nào? Vì sao?\nb) Khi cả hệ thống trên được nhúng ngập vào rượu, để thanh AB cân bằng thì cần thay vật (2) bằng một vật có khối lượng là bao nhiêu? Biết khối lượng riêng của rượu là 790 kg/m³.",
+    "image": "data/assets/de1_essay2_lever.png",
+    "referenceSolution": "a) M_{P1} = m₁·g·OA = m₁·g·2OB; M_{P2} = m₂·g·OB. Vì m₁ = m₂ nên M_{P1} > M_{P2}, do đó thanh AB nghiêng về phía vật (1).\nb) Để thanh AB cân bằng: M₁ = M₂ ⇔ (P₁ − F_{A1})·2OB = (P₂' − F_{A2}')·OB ⇔ (m₁·g − ρ·g·V₁)·2 = (m₂·g − ρ·g·V₂) ⇔ (0,5 − 790×0,5/7800)×2 = m₂ − 790×m₂/2700 ⇒ m₂ ≈ 1,27 kg.",
+    "rubric": [
+      {
+        "name": "Kiến thức",
+        "maxScore": 0.5,
+        "description": "Áp dụng đúng công thức moment lực M = F·d, lực đẩy Archimedes F_A = ρ·g·V và thể tích V = m/D."
+      },
+      {
+        "name": "Phương pháp",
+        "maxScore": 0.5,
+        "description": "So sánh đúng M_{P1} > M_{P2} để kết luận thanh nghiêng về vật (1); lập đúng phương trình cân bằng moment khi nhúng trong rượu."
+      },
+      {
+        "name": "Các bước giải & kết quả",
+        "maxScore": 0.5,
+        "description": "Đổi đúng 500 g = 0,5 kg, thay số chính xác và ra m₂ ≈ 1,27 kg (có đơn vị)."
+      }
+    ],
+    "alternativeMethods": "Chấp nhận kết quả làm tròn tương đương từ 1,26 kg đến 1,28 kg tùy bước làm tròn trung gian."
+  },
+  {
+    "id": "es_d2_01",
+    "source": "Ôn tập 2",
+    "type": "essay",
+    "maxScore": 1.5,
+    "question": "Một khối gỗ có khối lượng 15 kg được kéo trên sàn nhà bằng một lực kéo F⃗ như hình vẽ. Nếu biết α = 60°, F = 100 N.\na) Biểu diễn các lực thành phần của lực F⃗ tác dụng lên khối gỗ theo 2 phương Ox và Oy.\nb) Tính độ lớn thành phần lực kéo F⃗ theo phương ngang.\nc) Biết lực ma sát của khối gỗ với sàn nhà là 20 N. Tính gia tốc của khối gỗ. Nhận xét tính chất chuyển động của khối gỗ.",
+    "image": "data/assets/de2_essay1_block.jpg",
+    "referenceSolution": "a) Biểu diễn đúng hai vectơ thành phần F⃗_x (nằm ngang, chiều sang phải theo Ox) và F⃗_y (thẳng đứng, chiều hướng lên theo Oy) tạo thành hình chữ nhật với đường chéo F⃗.\nb) Độ lớn thành phần lực kéo theo phương ngang: F_x = F·cos(α) = 100·cos(60°) = 100×0,5 = 50 N.\nc) Chọn chiều dương là chiều chuyển động (Ox). Theo định luật 2 Newton chiếu lên Ox: F_x − F_ms = m·a ⇒ a = (50 − 20)/15 = 30/15 = 2 m/s².\nNhận xét: Vì khối gỗ chuyển động thẳng với gia tốc không đổi a = 2 m/s² > 0 (cùng chiều với F⃗_x) nên khối gỗ chuyển động thẳng nhanh dần đều theo chiều lực kéo F⃗_x.",
+    "rubric": [
+      {
+        "name": "Kiến thức",
+        "maxScore": 0.5,
+        "description": "Biểu diễn đúng hai thành phần F⃗_x, F⃗_y của F⃗ (hoặc mô tả rõ bằng lời nếu không vẽ hình) và nêu đúng định luật 2 Newton."
+      },
+      {
+        "name": "Phương pháp",
+        "maxScore": 0.5,
+        "description": "Sử dụng đúng công thức hình chiếu F_x = F·cos(α) và phương trình F_x − F_ms = m·a."
+      },
+      {
+        "name": "Các bước giải & kết quả",
+        "maxScore": 0.5,
+        "description": "Tính đúng F_x = 50 N, a = 2 m/s² và kết luận khối gỗ chuyển động thẳng nhanh dần đều."
+      }
+    ],
+    "alternativeMethods": "Chấp nhận mô tả rõ ràng phương/chiều F⃗_x, F⃗_y bằng văn bản khi học sinh không đính kèm ảnh vẽ."
+  },
+  {
+    "id": "es_d2_02",
+    "source": "Ôn tập 2",
+    "type": "essay",
+    "maxScore": 1.5,
+    "question": "Biết các lực F₁ = 25 N, F₂ = 10 N, F₃ = 10 N tác dụng vào thanh AB có trục quay tại A như hình vẽ. Biết AB = 80 cm, góc α = 25°.\na) Các lực F₁, F₂, F₃ tác dụng lên thanh làm cho thanh quay như thế nào?\nb) Xác định cánh tay đòn của các lực F₁, F₂, F₃.\nc) Tính độ lớn moment của các lực M(F₁), M(F₂), M(F₃) đối với trục quay A.",
+    "image": "data/assets/de2_essay2_rod.png",
+    "referenceSolution": "a) Lực F₁ làm thanh quay ngược chiều kim đồng hồ. Lực F₂ làm thanh quay cùng chiều kim đồng hồ. Lực F₃ không có tác dụng làm thanh quay vì giá của lực đi qua trục quay A.\nb) Cánh tay đòn:\n  d₁ = AB·sin(25°) = 0,8·sin(25°) ≈ 0,338 m\n  d₂ = AB = 0,8 m\n  d₃ = 0 m.\nc) Moment đối với trục quay A:\n  M_{F1} = F₁·d₁ = 25 × 0,8 × sin(25°) ≈ 8,45 N.m\n  M_{F2} = F₂·d₂ = 10 × 0,8 = 8 N.m\n  M_{F3} = F₃·d₃ = 10 × 0 = 0 N.m.",
+    "rubric": [
+      {
+        "name": "Kiến thức",
+        "maxScore": 0.5,
+        "description": "Xác định đúng chiều quay (hoặc không quay) của từng lực F₁, F₂, F₃ đối với trục quay A."
+      },
+      {
+        "name": "Phương pháp",
+        "maxScore": 0.5,
+        "description": "Xác định đúng cánh tay đòn d₁ = AB·sin(25°), d₂ = AB, d₃ = 0 và đổi 80 cm = 0,8 m."
+      },
+      {
+        "name": "Các bước giải & kết quả",
+        "maxScore": 0.5,
+        "description": "Tính đúng M(F₁) ≈ 8,45 N.m, M(F₂) = 8 N.m, M(F₃) = 0 N.m."
+      }
+    ],
+    "alternativeMethods": "Chấp nhận kết quả M(F₁) làm tròn từ 8,45 đến 8,5 N.m."
+  },
+  {
+    "id": "es_d3_01",
+    "source": "Ôn tập 3",
+    "type": "essay",
+    "maxScore": 1.5,
+    "question": "Khi khám nghiệm hiện trường một vụ tai nạn giao thông, cảnh sát giao thông đo được vết trượt của lốp xe do phanh gấp tạo ra trên mặt đường nằm ngang dài 16 m. Biết lực tổng hợp (theo phương nằm ngang) tác dụng lên xe trên đoạn đường này là 12000 N và khối lượng xe là 1500 kg. Tốc độ tối đa của xe trên đoạn đường này là 50 km/h.\na) Tính độ lớn gia tốc của xe trên đoạn đường trượt.\nb) Hỏi người lái xe có chạy vượt quá tốc độ cho phép không? Vì sao?\nc) Tính thời gian xe chạy trên đoạn đường trượt này.",
+    "referenceSolution": "a) Độ lớn gia tốc: a = F/m = 12000 / 1500 = 8 m/s² (chuyển động chậm dần đều nên chọn chiều dương là chiều chuyển động thì a = −8 m/s²).\nb) Áp dụng v² − v₀² = 2·a·d với v = 0, a = −8 m/s², d = 16 m: 0 − v₀² = 2×(−8)×16 ⇒ v₀ = 16 m/s = 57,6 km/h. Vì 57,6 km/h > 50 km/h nên người lái xe đã chạy vượt quá tốc độ cho phép.\nc) Thời gian xe chạy trên đoạn đường trượt: v = v₀ + a·t ⇒ 0 = 16 − 8·t ⇒ t = 2 s.",
+    "rubric": [
+      {
+        "name": "Kiến thức",
+        "maxScore": 0.5,
+        "description": "Áp dụng đúng định luật 2 Newton F = m·a để tính độ lớn gia tốc a = 8 m/s²."
+      },
+      {
+        "name": "Phương pháp",
+        "maxScore": 0.5,
+        "description": "Dùng đúng hệ thức v² − v₀² = 2ad để tìm v₀, đổi đơn vị m/s sang km/h để so sánh với 50 km/h."
+      },
+      {
+        "name": "Các bước giải & kết quả",
+        "maxScore": 0.5,
+        "description": "Kết luận đúng xe chạy quá tốc độ (v₀ = 16 m/s = 57,6 km/h) và tính đúng t = 2 s."
+      }
+    ],
+    "alternativeMethods": "Chấp nhận đổi 50 km/h ≈ 13,89 m/s rồi so sánh trực tiếp với v₀ = 16 m/s."
+  },
+  {
+    "id": "es_d3_02",
+    "source": "Ôn tập 3",
+    "type": "essay",
+    "maxScore": 1.5,
+    "question": "Một bóng đèn khối lượng 200 g được treo bởi hai sợi dây (dây không dãn, khối lượng không đáng kể) như hình vẽ. Góc hợp bởi hai sợi dây là 60°. Bóng đèn đứng yên. Lấy g = 9,8 m/s².\na) Vẽ hình các lực tác dụng lên bóng đèn.\nb) Tính độ lớn hợp lực của hai lực căng dây.\nc) Tính độ lớn của mỗi lực căng dây.",
+    "image": "data/assets/de3_essay2_lamp.png",
+    "referenceSolution": "a) Các lực tác dụng lên bóng đèn gồm: Trọng lực P⃗ (phương thẳng đứng, chiều hướng xuống) và hai lực căng dây T⃗₁, T⃗₂ hướng dọc theo hai sợi dây lên phía trên. Hợp lực T⃗ của T⃗₁ và T⃗₂ cân bằng với P⃗.\nb) Bóng đèn đứng yên cân bằng nên hợp lực của hai lực căng dây cân bằng với trọng lực:\n  T = P = m·g = 0,2 × 9,8 = 1,96 N.\nc) Do hai dây đối xứng (góc giữa hai dây α = 60°), ta có T₁ = T₂ và T = √(T₁² + T₂² + 2·T₁·T₂·cos(60°)) = T₁·√3 (hoặc 2·T₁·cos(30°)):\n  T₁ = T₂ = T / √3 = 1,96 / √3 ≈ 1,13 N.",
+    "rubric": [
+      {
+        "name": "Kiến thức",
+        "maxScore": 0.5,
+        "description": "Biểu diễn đúng trọng lực P⃗ và hai lực căng dây T⃗₁, T⃗₂; nêu được điều kiện cân bằng T⃗₁ + T⃗₂ + P⃗ = 0⃗."
+      },
+      {
+        "name": "Phương pháp",
+        "maxScore": 0.5,
+        "description": "Dùng đúng T = P = mg và công thức hợp lực hai lực đồng quy T² = T₁² + T₂² + 2T₁T₂cos(60°) hoặc hình học tam giác/hình thoi (hoặc chiếu trục đều hợp lệ)."
+      },
+      {
+        "name": "Các bước giải & kết quả",
+        "maxScore": 0.5,
+        "description": "Đổi đúng 200 g = 0,2 kg; tính đúng T = 1,96 N và T₁ = T₂ ≈ 1,13 N."
+      }
+    ],
+    "alternativeMethods": "Chấp nhận cả cách tổng hợp lực bằng hình học/công thức cosin lẫn cách chiếu lên trục Ox, Oy."
+  }
+]

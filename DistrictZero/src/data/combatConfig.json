@@ -1,0 +1,28 @@
+{
+  "bodyPartMultipliers": {
+    "head": 3.5,
+    "torso": 1.0,
+    "left_arm": 0.7,
+    "right_arm": 0.7,
+    "left_leg": 0.75,
+    "right_leg": 0.75
+  },
+  "unarmed": {
+    "damage": 24,
+    "range": 2.4,
+    "cooldown": 0.48,
+    "knockback": 2.2
+  },
+  "npcLifecycle": {
+    "corpseLifetimeSec": 150,
+    "respawnDelaySec": 35,
+    "minRespawnDistanceFromPlayer": 28,
+    "maxActiveNpcs": 6
+  },
+  "vehicleDamage": {
+    "defaultMaxHealth": 240,
+    "smokeThreshold": 0.45,
+    "bulletMultiplier": 1.0,
+    "meleeMultiplier": 0.35
+  }
+}

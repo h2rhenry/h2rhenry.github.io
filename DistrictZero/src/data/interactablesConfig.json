@@ -1,0 +1,41 @@
+{
+  "maxDistance": 3.5,
+  "items": [
+    {
+      "id": "pickup_cash_1",
+      "type": "pickup_money",
+      "label": "Xấp tiền mặt",
+      "actionText": "Nhặt",
+      "position": [9.5, 0.35, 9.5],
+      "value": 250,
+      "color": "#22c55e"
+    },
+    {
+      "id": "pickup_cash_2",
+      "type": "pickup_money",
+      "label": "Túi tiền",
+      "actionText": "Nhặt",
+      "position": [-12.5, 0.35, 11.5],
+      "value": 500,
+      "color": "#16a34a"
+    },
+    {
+      "id": "pickup_medkit_1",
+      "type": "pickup_health",
+      "label": "Hộp sơ cứu",
+      "actionText": "Sử dụng",
+      "position": [-35.5, 0.35, -1.0],
+      "value": 35,
+      "color": "#ef4444"
+    },
+    {
+      "id": "terminal_gas_1",
+      "type": "toggle_object",
+      "label": "Bảng điện trạm xăng",
+      "actionText": "Kích hoạt",
+      "position": [22.0, 1.15, 26.2],
+      "value": 0,
+      "color": "#f59e0b"
+    }
+  ]
+}

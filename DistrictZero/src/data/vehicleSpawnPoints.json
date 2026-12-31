@@ -1,0 +1,14 @@
+{
+  "roadHalfWidth": 7.0,
+  "laneOffset": 3.5,
+  "spawnPoints": [
+    { "id": "sp_ns_south_1", "position": [-3.5, 0.05, 18], "rotationY": 0, "roadId": "main_ns", "lane": "southbound", "allowedTypes": ["sedan", "suv"], "probability": 1.0 },
+    { "id": "sp_ns_south_2", "position": [3.5, 0.05, 34], "rotationY": 3.14159265, "roadId": "main_ns", "lane": "northbound", "allowedTypes": ["sedan", "suv"], "probability": 0.9 },
+    { "id": "sp_ns_north_1", "position": [-3.5, 0.05, -28], "rotationY": 0, "roadId": "main_ns", "lane": "southbound", "allowedTypes": ["sedan", "suv"], "probability": 0.95 },
+    { "id": "sp_ns_north_2", "position": [3.5, 0.05, -46], "rotationY": 3.14159265, "roadId": "main_ns", "lane": "northbound", "allowedTypes": ["sedan", "suv"], "probability": 0.85 },
+    { "id": "sp_ew_east_1", "position": [18, 0.05, -3.5], "rotationY": -1.57079632, "roadId": "cross_ew", "lane": "westbound", "allowedTypes": ["sedan", "suv"], "probability": 1.0 },
+    { "id": "sp_ew_east_2", "position": [38, 0.05, 3.5], "rotationY": 1.57079632, "roadId": "cross_ew", "lane": "eastbound", "allowedTypes": ["sedan", "suv"], "probability": 0.85 },
+    { "id": "sp_ew_west_1", "position": [-24, 0.05, 3.5], "rotationY": 1.57079632, "roadId": "cross_ew", "lane": "eastbound", "allowedTypes": ["sedan", "suv"], "probability": 0.95 },
+    { "id": "sp_ew_west_2", "position": [-46, 0.05, -3.5], "rotationY": -1.57079632, "roadId": "cross_ew", "lane": "westbound", "allowedTypes": ["sedan", "suv"], "probability": 0.85 }
+  ]
+}

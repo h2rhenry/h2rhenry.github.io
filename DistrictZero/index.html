@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>District Zero — v1.0 RC</title>
+    <link rel="stylesheet" href="/src/styles/main.css" />
+  </head>
+  <body>
+    <div id="game-root">
+      <canvas id="game-canvas" aria-label="District Zero 3D Open World Canvas"></canvas>
+
+      <div id="hud-layer" class="hud-layer">
+        <!-- Crosshair System -->
+        <div class="crosshair" id="crosshair" data-style="dot" aria-hidden="true">
+          <span class="ch-dot"></span>
+          <span class="ch-line ch-top"></span>
+          <span class="ch-line ch-bottom"></span>
+          <span class="ch-line ch-left"></span>
+          <span class="ch-line ch-right"></span>
+          <span class="ch-ring"></span>
+        </div>
+        <div class="hit-marker" id="hit-marker" aria-hidden="true">
+          <span></span><span></span><span></span><span></span>
+        </div>
+
+        <!-- Toast Notification -->
+        <div class="hud-toast" id="hud-toast"></div>
+
+        <!-- Interaction Prompt -->
+        <div class="interaction-prompt" id="interaction-prompt">
+          <kbd>E</kbd>
+          <span id="prompt-action">Tương tác</span>
+          <strong id="prompt-label">Vật thể</strong>
+        </div>
+
+        <!-- Debug Panel (H) -->
+        <div class="debug-panel" id="debug-panel">
+          <div class="debug-header">
+            <span class="badge">v1.0 RC</span>
+            <span class="fps" id="stat-fps">-- FPS</span>
+          </div>
+          <div class="debug-grid">
+            <span>State</span><strong id="stat-state">IDLE</strong>
+            <span>Grounded</span><strong id="stat-ground">YES</strong>
+            <span>Camera</span><strong id="stat-cam">1ST PERSON</strong>
+            <span>Graphics</span><strong id="stat-gfx">MEDIUM</strong>
+            <span>Pos</span><strong id="stat-pos">0.0, 0.0, 0.0</strong>
+            <span>Zone</span><strong id="stat-chunk">residential</strong>
+          </div>
+        </div>
+
+        <!-- Top-Right Mission & District Panel -->
+        <div class="mission-panel" id="mission-panel">
+          <div class="mission-meta">
+            <span class="district-tag" id="hud-district-name">Residential Area</span>
+            <span class="env-tag" id="hud-env-status">CLEAR</span>
+          </div>
+          <div class="mission-title" id="mission-title">Đêm Mất Điện</div>
+          <div class="mission-objective" id="mission-objective">Nói chuyện với Maya (Cửa hàng)</div>
+        </div>
+
+        <!-- Vehicle Speedometer HUD (only while driving) -->
+        <div class="vehicle-hud" id="vehicle-hud">
+          <div class="veh-name" id="veh-name">Apex GT Sedan</div>
+          <div class="veh-speed-row">
+            <span id="veh-speed">0</span>
+            <small>KM/H</small>
+          </div>
+          <div class="veh-hint"><kbd>F</kbd> Còi · <kbd>Space</kbd> Phanh · <kbd>E</kbd> Xuống xe</div>
+        </div>
+
+        <!-- Bottom-Left Vitals -->
+        <div class="hud-vitals">
+          <div class="money-pill" id="hud-money-text">$500</div>
+          <div class="health-wrap">
+            <div class="health-bar">
+              <div class="health-fill" id="hud-health-fill" style="width: 100%"></div>
+            </div>
+            <span class="health-text" id="hud-health-text">100</span>
+          </div>
+        </div>
+
+        <!-- Bottom-Right Weapon HUD -->
+        <div class="hud-weapon">
+          <div class="weapon-slots">
+            <span class="w-slot active" id="hud-slot-1"><kbd>1</kbd> AKM</span>
+            <span class="w-slot" id="hud-slot-2"><kbd>2</kbd> M700</span>
+          </div>
+          <div class="weapon-main">
+            <div>
+              <div class="weapon-name" id="hud-weapon-name">AKM</div>
+              <div class="weapon-mode" id="hud-weapon-mode">AUTO</div>
+            </div>
+            <div class="weapon-ammo" id="hud-ammo-text">∞</div>
+          </div>
+        </div>
+
+        <div class="controls-bar" id="controls-bar">
+          <span><kbd>WASD</kbd> Đi/Lái</span>
+          <span><kbd>Shift</kbd> Sprint</span>
+          <span><kbd>Ctrl</kbd> Trượt</span>
+          <span><kbd>1/2/3</kbd> Vũ khí</span>
+          <span><kbd>E</kbd> Tương tác</span>
+          <span><kbd>I</kbd> Túi</span>
+          <span><kbd>M</kbd> Bản đồ</span>
+          <span><kbd>O</kbd> Cài đặt</span>
+          <span><kbd>K/L</kbd> Lưu/Tải</span>
+          <span><kbd>V</kbd> Cam</span>
+          <span><kbd>H</kbd> Debug</span>
+        </div>
+      </div>
+
+      <div class="lock-overlay" id="lock-overlay">
+        <div class="lock-card">
+          <p class="lock-eyebrow">DISTRICT ZERO — v1.0 RELEASE CANDIDATE</p>
+          <h1>District Zero</h1>
+          <p class="lock-desc">
+            Thành phố 4 khu vực (<strong>Downtown, Commercial, Residential, Industrial</strong>),
+            chiến dịch <strong>7 nhiệm vụ</strong>, 4 loại xe có gara độ màu, thời tiết động 5 trạng thái,
+            nội thất, 5 bí mật khám phá và hệ thống lưu game v7.
+          </p>
+          <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:12px 0;">
+            <button id="btn-play" class="btn-play" type="button">Bắt đầu chơi</button>
+            <button id="btn-continue" class="btn-play" type="button" style="background:#0f766e;" disabled>Tiếp tục</button>
+          </div>
+          <div style="display:flex;gap:10px;justify-content:center;margin-bottom:8px;">
+            <button id="btn-menu-settings" class="dz-btn-sm" type="button">Cài đặt (O)</button>
+            <button id="btn-menu-credits" class="dz-btn-sm" type="button">Credits</button>
+          </div>
+          <p class="lock-note" id="loading-status">Đang khởi tạo engine &amp; thế giới…</p>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

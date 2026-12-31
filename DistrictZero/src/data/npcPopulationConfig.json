@@ -1,0 +1,27 @@
+{
+  "maxTotalAmbient": 8,
+  "maxPerZone": 3,
+  "dayDensityMultiplier": 1.0,
+  "nightDensityMultiplier": 0.45,
+  "spawnDistanceMin": 18,
+  "spawnDistanceMax": 70,
+  "despawnDistance": 95,
+  "checkIntervalSec": 6.0,
+  "zones": [
+    {
+      "id": "zone_commercial_walk",
+      "waypoints": [[9.5, -16], [9.5, -44], [14, -44], [14, -16]],
+      "colors": ["#0284c7", "#16a34a", "#9333ea"]
+    },
+    {
+      "id": "zone_residential_walk",
+      "waypoints": [[-9.5, 16], [-9.5, 44], [-14, 44], [-14, 16]],
+      "colors": ["#ea580c", "#4f46e5", "#0d9488"]
+    },
+    {
+      "id": "zone_downtown_plaza",
+      "waypoints": [[-10, -14], [-10, -40], [-14, -40], [-14, -14]],
+      "colors": ["#475569", "#b91c1c", "#ca8a04"]
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "fov": 62,
+  "near": 0.1,
+  "far": 260,
+  "sensitivity": 0.0022,
+  "pitchMinDeg": -68,
+  "pitchMaxDeg": 58,
+  "thirdPerson": {
+    "defaultDistance": 5.2,
+    "minDistance": 2.2,
+    "maxDistance": 9.5,
+    "zoomStep": 0.55,
+    "shoulderOffsetX": 0.55,
+    "pivotHeight": 1.55,
+    "positionDamping": 16.0,
+    "rotationDamping": 22.0,
+    "collisionRadius": 0.28,
+    "minWallClearance": 0.32
+  },
+  "firstPerson": {
+    "eyeHeight": 1.62,
+    "pitchMinDeg": -80,
+    "pitchMaxDeg": 80
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "weapons": {
+    "akm": {
+      "id": "akm",
+      "slot": 1,
+      "name": "AKM",
+      "category": "Assault Rifle",
+      "fireMode": "auto",
+      "damage": 28,
+      "fireRateRpm": 600,
+      "range": 140,
+      "spreadDeg": 0.65,
+      "adsSpreadDeg": 0.2,
+      "recoil": {
+        "pitchUp": 0.011,
+        "yawRandom": 0.0045,
+        "weaponKickBack": 0.065,
+        "weaponKickUp": 0.032,
+        "recoverySpeed": 12.0
+      },
+      "ads": {
+        "fov": 48,
+        "offset": [0, -0.095, 0.14]
+      },
+      "hipOffset": [0.22, -0.22, -0.44],
+      "muzzleOffset": [0, 0.045, -0.62],
+      "tracerColor": "#ffd180",
+      "infiniteAmmo": true,
+      "visualReloadDuration": 1.15,
+      "equipDuration": 0.28,
+      "modelPath": null,
+      "audioKey": "akm_fire"
+    },
+    "m700": {
+      "id": "m700",
+      "slot": 2,
+      "name": "M700",
+      "category": "Bolt-Action Rifle",
+      "fireMode": "semi",
+      "damage": 95,
+      "fireRateRpm": 56,
+      "range": 220,
+      "spreadDeg": 0.18,
+      "adsSpreadDeg": 0.03,
+      "recoil": {
+        "pitchUp": 0.042,
+        "yawRandom": 0.008,
+        "weaponKickBack": 0.13,
+        "weaponKickUp": 0.075,
+        "recoverySpeed": 6.5
+      },
+      "ads": {
+        "fov": 34,
+        "offset": [0, -0.108, 0.18]
+      },
+      "hipOffset": [0.23, -0.22, -0.48],
+      "muzzleOffset": [0, 0.055, -0.78],
+      "tracerColor": "#fff1c2",
+      "infiniteAmmo": true,
+      "visualReloadDuration": 1.45,
+      "equipDuration": 0.36,
+      "modelPath": null,
+      "audioKey": "m700_fire"
+    }
+  }
+}

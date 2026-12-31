@@ -1,0 +1,17 @@
+{
+  "initialHour": 10.5,
+  "dayDurationSec": 600,
+  "nightDurationSec": 360,
+  "weathers": ["clear", "cloudy", "overcast", "rain", "fog"],
+  "initialWeather": "clear",
+  "weatherAutoCycle": true,
+  "weatherDurationSec": 180,
+  "rainParticleCount": 650,
+  "streetLights": {
+    "maxActiveLights": 8,
+    "color": "#ffcf87",
+    "intensity": 28,
+    "distance": 26,
+    "decay": 2.0
+  }
+}

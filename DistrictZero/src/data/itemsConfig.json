@@ -1,0 +1,53 @@
+{
+  "maxSlots": 16,
+  "items": {
+    "medkit": {
+      "id": "medkit",
+      "name": "Hộp sơ cứu",
+      "type": "consumable",
+      "icon": "✚",
+      "description": "Hồi ngay 45 máu.",
+      "price": 60,
+      "healAmount": 45,
+      "droppable": true
+    },
+    "energy_drink": {
+      "id": "energy_drink",
+      "name": "Nước tăng lực",
+      "type": "consumable",
+      "icon": "⚡",
+      "description": "Hồi 20 máu và giúp tỉnh táo.",
+      "price": 25,
+      "healAmount": 20,
+      "droppable": true
+    },
+    "repair_kit": {
+      "id": "repair_kit",
+      "name": "Bộ sửa xe",
+      "type": "utility",
+      "icon": "🔧",
+      "description": "Dùng khi gần xe để sửa 60% độ bền.",
+      "price": 90,
+      "repairRatio": 0.6,
+      "droppable": true
+    },
+    "city_keycard": {
+      "id": "city_keycard",
+      "name": "Thẻ ra vào kho",
+      "type": "quest",
+      "icon": "💳",
+      "description": "Vật phẩm nhiệm vụ — không thể bỏ.",
+      "price": 0,
+      "droppable": false
+    },
+    "gold_watch": {
+      "id": "gold_watch",
+      "name": "Đồng hồ cổ",
+      "type": "collectible",
+      "icon": "⌚",
+      "description": "Vật phẩm sưu tầm có giá trị ($120).",
+      "price": 120,
+      "droppable": true
+    }
+  }
+}

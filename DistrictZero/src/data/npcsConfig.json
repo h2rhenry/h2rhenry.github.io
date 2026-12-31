@@ -1,0 +1,154 @@
+{
+  "alertRadius": 28,
+  "interactDistance": 3.4,
+  "npcs": [
+    {
+      "id": "npc_citizen_1",
+      "name": "Alex (Cư dân)",
+      "role": "pedestrian",
+      "category": "civilian",
+      "isProtected": false,
+      "isQuestNPC": false,
+      "isEssential": false,
+      "canBeDamaged": true,
+      "canBeKilled": true,
+      "canRespawn": true,
+      "jacketColor": "#c2410c",
+      "pantsColor": "#334155",
+      "hairColor": "#3b2f2f",
+      "health": 100,
+      "walkSpeed": 2,
+      "fleeSpeed": 5.4,
+      "dialogue": "Khu phố này dạo này yên ắng lắm… cho đến khi có tiếng súng!",
+      "waypoints": [
+        [
+          -10,
+          -10
+        ],
+        [
+          -10,
+          -34
+        ],
+        [
+          -30,
+          -34
+        ],
+        [
+          -30,
+          -10
+        ]
+      ]
+    },
+    {
+      "id": "npc_citizen_2",
+      "name": "Maya (Cửa hàng)",
+      "role": "vendor",
+      "category": "quest",
+      "isProtected": false,
+      "isQuestNPC": true,
+      "isEssential": true,
+      "canBeDamaged": true,
+      "canBeKilled": true,
+      "canRespawn": false,
+      "jacketColor": "#0f766e",
+      "pantsColor": "#1e293b",
+      "hairColor": "#1f1d1d",
+      "health": 100,
+      "walkSpeed": 1.85,
+      "fleeSpeed": 5.2,
+      "dialogue": "Bạn cần gì? Cửa hàng góc đường đang mở cửa đó.",
+      "waypoints": [
+        [
+          10,
+          -10
+        ],
+        [
+          32,
+          -10
+        ],
+        [
+          32,
+          -32
+        ],
+        [
+          10,
+          -32
+        ]
+      ]
+    },
+    {
+      "id": "npc_park_1",
+      "name": "Ken (Dạo công viên)",
+      "role": "walker",
+      "category": "civilian",
+      "isProtected": false,
+      "isQuestNPC": false,
+      "isEssential": false,
+      "canBeDamaged": true,
+      "canBeKilled": true,
+      "canRespawn": true,
+      "jacketColor": "#4338ca",
+      "pantsColor": "#27272a",
+      "hairColor": "#4a3728",
+      "health": 100,
+      "walkSpeed": 1.65,
+      "fleeSpeed": 5,
+      "dialogue": "Công viên nhỏ nhưng mát mẻ thật!",
+      "waypoints": [
+        [
+          -38,
+          -18
+        ],
+        [
+          -38,
+          16
+        ],
+        [
+          -33,
+          16
+        ],
+        [
+          -33,
+          -18
+        ]
+      ]
+    },
+    {
+      "id": "npc_gas_1",
+      "name": "Sam (Trạm xăng)",
+      "role": "worker",
+      "category": "essential",
+      "isProtected": false,
+      "isQuestNPC": true,
+      "isEssential": true,
+      "canBeDamaged": true,
+      "canBeKilled": true,
+      "canRespawn": false,
+      "jacketColor": "#b91c1c",
+      "pantsColor": "#1f2937",
+      "hairColor": "#2b2118",
+      "health": 100,
+      "walkSpeed": 1.75,
+      "fleeSpeed": 5.5,
+      "dialogue": "Chào bạn! Trạm xăng đang hoạt động bình thường.",
+      "waypoints": [
+        [
+          14,
+          14
+        ],
+        [
+          30,
+          14
+        ],
+        [
+          30,
+          26
+        ],
+        [
+          14,
+          26
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,68 @@
+{
+  "dialogues": {
+    "npc_citizen_2": {
+      "speaker": "Maya (Cửa hàng)",
+      "nodes": [
+        {
+          "id": "start",
+          "text": "Cuối cùng cũng có người ghé qua! Đêm qua khu phố mất điện đúng lúc sổ cái vận chuyển biến mất khỏi kho.",
+          "choices": [
+            { "label": "Có ai khả nghi không?", "next": "clue" },
+            { "label": "Để tôi kiểm tra ngay.", "next": null }
+          ]
+        },
+        {
+          "id": "clue",
+          "text": "Tôi thấy một bóng người chạy về phía quảng trường Downtown. Hãy cẩn thận — chắc chắn có kẻ đánh rơi manh mối ở đó.",
+          "choices": [
+            { "label": "Tôi sẽ đi xem ngay.", "next": null }
+          ]
+        }
+      ]
+    },
+    "npc_citizen_1": {
+      "speaker": "Alex (Cư dân)",
+      "nodes": [
+        {
+          "id": "start",
+          "text": "Tấm thẻ từ này thuộc về Gara sửa xe bên Khu thương mại! Có vẻ chiếc xe bí ẩn đó đã được sửa lại biển số.",
+          "choices": [
+            { "label": "Tôi nên làm gì tiếp?", "next": "next_step" },
+            { "label": "Cảm ơn Alex.", "next": null }
+          ]
+        },
+        {
+          "id": "next_step",
+          "text": "Ghé Gara kiểm tra rồi lái xe tới Trạm xăng hỏi Sam. Sam trực ca đêm nên thấy rõ mọi xe chạy qua.",
+          "choices": [
+            { "label": "Rõ rồi!", "next": null }
+          ]
+        }
+      ]
+    },
+    "npc_gas_1": {
+      "speaker": "Sam (Trạm xăng)",
+      "nodes": [
+        {
+          "id": "start",
+          "text": "Đúng là chiếc xe đó có ghé đổ xăng lúc nửa đêm! Họ đang hướng về bãi container Khu công nghiệp.",
+          "choices": [
+            { "label": "Chờ camera khôi phục xong tôi sẽ đi.", "next": null }
+          ]
+        }
+      ]
+    },
+    "npc_park_1": {
+      "speaker": "Ken (Dạo công viên)",
+      "nodes": [
+        {
+          "id": "start",
+          "text": "Công viên tối nay vắng lạ thường. Nghe nói ở Khu công nghiệp hay có tiếng nhiễu sóng lắm!",
+          "choices": [
+            { "label": "Cảm ơn thông tin.", "next": null }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,4 +1,4 @@
-    document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', () => {
         const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         const lowPower = window.matchMedia('(pointer: coarse)').matches;
         const visitCountEl = document.getElementById('visit-count');
@@ -597,6 +597,10 @@
                 audio.src = MUSIC_FOLDER + track.src;
                 trackEl.textContent = track.title;
                 artistEl.textContent = track.artist || '';
+                trackEl.removeAttribute('data-vi');
+                trackEl.removeAttribute('data-en');
+                artistEl.removeAttribute('data-vi');
+                artistEl.removeAttribute('data-en');
 
                 if (track.cover) {
                     artImg.src = resolveMusicCoverUrl(track.cover);

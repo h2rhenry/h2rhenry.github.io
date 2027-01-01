@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Xem trước một file PowerPoint (.pptx) đặt cùng cấp với index.html." />
+  <meta name="color-scheme" content="light dark" />
+  <link rel="preconnect" href="https://view.officeapps.live.com" crossorigin />
+  <link rel="dns-prefetch" href="https://view.officeapps.live.com" />
+  <title>PPTX Viewer</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="app-header" role="banner">
+    <div class="header-brand">
+      <div class="brand-logo" aria-hidden="true">P</div>
+      <div class="brand-text">
+        <h1 id="active-title">slides.pptx</h1>
+        <p id="active-path" class="brand-subtitle">Đặt cùng cấp với index.html</p>
+      </div>
+    </div>
+
+    <div class="toolbar-controls" role="toolbar" aria-label="Điều khiển trình xem">
+      <div class="mode-switch" role="group" aria-label="Chế độ xem">
+        <button type="button" id="btn-mode-microsoft" class="mode-btn is-active" aria-pressed="true">
+          Microsoft
+        </button>
+        <button type="button" id="btn-mode-local" class="mode-btn" aria-pressed="false">
+          Cục bộ
+        </button>
+      </div>
+
+      <button type="button" id="btn-autoplay" class="btn btn-sm btn-secondary" aria-pressed="true" hidden>
+        <span id="autoplay-label">Tự chạy: Bật</span>
+      </button>
+
+      <div id="local-zoom-controls" class="zoom-controls" role="group" aria-label="Thu phóng slide" hidden>
+        <button type="button" id="btn-zoom-out" class="btn btn-sm btn-secondary" aria-label="Thu nhỏ">−</button>
+        <span id="zoom-value" class="zoom-value" aria-live="polite">Fit</span>
+        <button type="button" id="btn-zoom-in" class="btn btn-sm btn-secondary" aria-label="Phóng to">+</button>
+        <button type="button" id="btn-zoom-fit" class="btn btn-sm btn-secondary" aria-label="Vừa khung">Vừa</button>
+      </div>
+
+      <a id="btn-download" class="btn btn-sm btn-secondary" href="slides.pptx" download="slides.pptx" title="Tải xuống file .pptx">
+        ⬇ <span class="hide-md">Tải xuống</span>
+      </a>
+      <a id="btn-open-new-tab" class="btn btn-sm btn-secondary" href="slides.pptx" target="_blank" rel="noopener noreferrer" title="Mở tab mới">
+        ↗ <span class="hide-md">Tab mới</span>
+      </a>
+      <button type="button" id="btn-fullscreen" class="btn btn-sm btn-primary" aria-label="Xem toàn màn hình">
+        ⛶ <span class="hide-sm">Toàn màn hình</span>
+      </button>
+    </div>
+  </header>
+
+  <div id="mode-banner" class="mode-banner" role="status" aria-live="polite" hidden></div>
+
+  <main id="viewer-container" class="viewer-container" aria-label="Vùng trình chiếu">
+    <div id="state-loading" class="viewer-state" role="status" aria-live="polite">
+      <div class="spinner" aria-hidden="true"></div>
+      <h2 id="loading-title">Đang tải bài trình bày...</h2>
+      <p id="loading-subtitle">Vui lòng chờ trong giây lát.</p>
+    </div>
+
+    <div id="state-error" class="viewer-state state-error" hidden role="alert">
+      <div class="state-icon" aria-hidden="true">⚠️</div>
+      <h2 id="error-title">Không thể hiển thị bài trình bày</h2>
+      <p id="error-message"></p>
+      <div class="state-actions">
+        <button type="button" id="btn-retry" class="btn btn-secondary">Thử lại</button>
+        <button type="button" id="btn-fallback-local" class="btn btn-primary" hidden>
+          Chuyển sang xem cục bộ
+        </button>
+      </div>
+    </div>
+
+    <iframe
+      id="office-iframe"
+      class="office-iframe"
+      title="Trình xem Microsoft Office Online"
+      allowfullscreen
+      referrerpolicy="no-referrer"
+      hidden
+    ></iframe>
+
+    <div id="local-viewer-wrapper" class="local-viewer-wrapper" hidden>
+      <div id="local-viewer-host" class="local-viewer-host" aria-label="Khung trình chiếu cục bộ"></div>
+      <div class="local-bottom-bar" role="navigation" aria-label="Điều hướng slide">
+        <button type="button" id="btn-prev-slide" class="btn btn-sm btn-secondary">← Trước</button>
+        <span id="slide-indicator" class="slide-indicator" aria-live="polite">Slide 0 / 0</span>
+        <button type="button" id="btn-next-slide" class="btn btn-sm btn-secondary">Tiếp →</button>
+      </div>
+    </div>
+  </main>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
